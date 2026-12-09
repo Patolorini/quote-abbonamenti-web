@@ -208,6 +208,8 @@ html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transpar
 @keyframes wave { to { transform: translateX(-50%) } }
 #deco .bub { position: absolute; bottom: -20px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / .55); animation: bub linear infinite }
 @keyframes bub { to { transform: translateY(-110vh) } }
+html.privacy body > *:not(#lock) { visibility: hidden !important }
+html.privacy body { background: var(--bg) }
 #deco .glow { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .55; animation: drift ease-in-out infinite alternate }
 @keyframes drift { from { transform: translate(-8%, 0) scale(1) } to { transform: translate(10%, 6%) scale(1.25) } }
 #deco .branch { position: absolute; right: -10px; top: calc(env(safe-area-inset-top, 0px) + 2px); width: min(62vw, 250px); opacity: .42; animation: sway 7s ease-in-out infinite alternate; transform-origin: 100% 0 }
@@ -756,6 +758,7 @@ function save() {
   const json = JSON.stringify(S);
   try { if (A && A.saveData) A.saveData(json); } catch (e) {}
   try { localStorage.setItem(KEY, json); } catch (e) {}
+  try { if (A && A.setPrivacy) A.setPrivacy(lockActive()); } catch (e) {}
   clearTimeout(saveTimer); saveTimer = setTimeout(scheduleNotifications, 400);
 }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2400); }
@@ -1841,7 +1844,7 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row tap"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
   r9.addEventListener("click", () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.5.1 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.5.2 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 function paymentsCSV() {
   const names = Object.fromEntries(S.subs.map((s) => [s.id, s.name]));
@@ -2008,7 +2011,14 @@ function changeLockMode(to) {
   });
 }
 function greeting() { const h = now().getHours(), b = h < 12 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera", nm = S.settings.sign.trim(); return nm ? `${b}, ${nm}` : b; }
+/* Tentativi del codice: salvati a parte (non nel backup), così chiudere o ricaricare l'app non li azzera.
+   Ogni 5 errori l'attesa cresce: 30 s, 1 min, 5 min, poi 15 min. */
+const PIN_KEY = "qa.pin.v1";
 let pinFails = 0, pinWaitUntil = 0;
+try { const j = JSON.parse(localStorage.getItem(PIN_KEY) || "{}"); pinFails = +j.f || 0; pinWaitUntil = +j.w || 0; } catch (e) {}
+const savePinFails = () => { try { localStorage.setItem(PIN_KEY, JSON.stringify({ f: pinFails, w: pinWaitUntil })); } catch (e) {} };
+const pinWaitMs = () => [30, 60, 300, 900][Math.min(Math.floor(pinFails / 5) - 1, 3)] * 1000;
+const waitText = (ms) => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} secondi` : `${Math.ceil(s / 60)} minut${Math.ceil(s / 60) === 1 ? "o" : "i"}`; };
 function showLock() {
   const L = $("lock"), mode = lockMode(); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
   L.classList.remove("opening", "success"); L.classList.toggle("pinmode", mode === "pin"); L.hidden = false; void L.offsetWidth; L.classList.add("intro");
@@ -2021,9 +2031,9 @@ function showLock() {
 function showPinOnLock() {
   const L = $("lock"); L.classList.add("pinmode"); $("lockPin").hidden = false; $("unlockBtn").hidden = true; $("usePinBtn").hidden = true;
   pinPad($("lockPin"), (pin) => {
-    if (Date.now() < pinWaitUntil) { $("lockErr").textContent = `Troppi tentativi: aspetta ${Math.ceil((pinWaitUntil - Date.now()) / 1000)} secondi.`; $("lockErr").hidden = false; return false; }
-    if (!checkPin(pin)) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + 30000; $("lockErr").textContent = pinFails % 5 === 0 ? "Troppi tentativi: aspetta 30 secondi." : "Codice sbagliato"; $("lockErr").hidden = false; return false; }
-    pinFails = 0; openLock(); return true;
+    if (Date.now() < pinWaitUntil) { $("lockErr").textContent = `Troppi tentativi: aspetta ${waitText(pinWaitUntil - Date.now())}.`; $("lockErr").hidden = false; return false; }
+    if (!checkPin(pin)) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + pinWaitMs(); savePinFails(); $("lockErr").textContent = pinFails % 5 === 0 ? `Troppi tentativi: aspetta ${waitText(pinWaitMs())}.` : "Codice sbagliato"; $("lockErr").hidden = false; return false; }
+    pinFails = 0; pinWaitUntil = 0; savePinFails(); openLock(); return true;
   }, lockMode() === "bio" && !A ? { label: BIO_NAME === "Face ID" ? "Face ID" : "Dito", onClick: tryUnlock } : null);
 }
 /** Senza blocco: all'apertura mostra comunque la schermata d'entrata, poi entra da sola (o toccando). */
@@ -2087,15 +2097,19 @@ function buildLockTiles() {
 }
 lockKey = [S.settings.theme, S.settings.accent, document.documentElement.style.colorScheme === "dark"].join("|"); buildLockTiles();
 const lockActive = () => { const m = lockMode(); return m === "pin" || (m === "bio" && (A ? bioAvailable() : !!S.settings.webauthnId)); };
+try { if (A && A.setPrivacy) A.setPrivacy(lockActive()); } catch (e) {}
 // web: richiede lo sblocco quando torni nell'app dopo il tempo scelto
 let hiddenAt = 0;
 if (!A) document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (document.hidden) { hiddenAt = Date.now(); if (lockActive()) document.documentElement.classList.add("privacy"); return; }
+  document.documentElement.classList.remove("privacy");
   if (hiddenAt && lockActive() && Date.now() - hiddenAt >= (S.settings.lockDelay || 0) * 1000 && $("lock").hidden && $("sheet").hidden) showLock();
 });
 
 // ---------- chiamate da Android ----------
+window.onAppPause = () => { if (lockActive()) document.documentElement.classList.add("privacy"); };
 window.onAppResume = (msAway) => {
+  document.documentElement.classList.remove("privacy");
   applyPending();
   if (lockActive() && msAway >= (S.settings.lockDelay || 0) * 1000 && $("lock").hidden) showLock();
   if (view.y !== now().getFullYear() || view.m !== now().getMonth()) { /* resta sul mese scelto */ }

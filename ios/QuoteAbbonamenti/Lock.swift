@@ -12,8 +12,26 @@ final class LockModel {
     var introOnly = false
     var key = 0 // per far ripartire l'animazione
     @ObservationIgnored private var awayAt: Date? = nil
-    @ObservationIgnored private var fails = 0
-    @ObservationIgnored private var waitUntil = Date.distantPast
+    /// Tentativi sbagliati e attesa: salvati in UserDefaults, così chiudere l'app non li azzera.
+    private var fails: Int {
+        get { UserDefaults.standard.integer(forKey: "pinFails") }
+        set { UserDefaults.standard.set(newValue, forKey: "pinFails") }
+    }
+    private var waitUntil: Date {
+        get { Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "pinWaitUntil")) }
+        set { UserDefaults.standard.set(newValue.timeIntervalSince1970, forKey: "pinWaitUntil") }
+    }
+    /// Ogni 5 errori l'attesa cresce: 30 s, 1 min, 5 min, poi 15 min.
+    private var waitSeconds: Double {
+        let steps: [Double] = [30, 60, 300, 900]
+        return steps[min(max(fails / 5 - 1, 0), steps.count - 1)]
+    }
+    private func waitText(_ secs: Double) -> String {
+        let s = Int(secs.rounded(.up))
+        if s < 60 { return "\(s) secondi" }
+        let m = Int((Double(s) / 60).rounded(.up))
+        return m == 1 ? "1 minuto" : "\(m) minuti"
+    }
     @ObservationIgnored private var introTask: Task<Void, Never>?
 
     static var bioName: String {
@@ -70,14 +88,14 @@ final class LockModel {
 
     /// Codice inserito nella schermata di blocco.
     func checkPin(_ pin: String, _ s: Settings) -> Bool {
-        if Date() < waitUntil { error = "Troppi tentativi: aspetta \(Int(waitUntil.timeIntervalSinceNow.rounded(.up))) secondi."; return false }
+        if Date() < waitUntil { error = "Troppi tentativi: aspetta \(waitText(waitUntil.timeIntervalSinceNow))."; return false }
         if hashPin(pin, s.pinSalt) != s.pinHash {
             fails += 1
-            if fails % 5 == 0 { waitUntil = Date().addingTimeInterval(30) }
-            error = fails % 5 == 0 ? "Troppi tentativi: aspetta 30 secondi." : "Codice sbagliato"
+            if fails % 5 == 0 { waitUntil = Date().addingTimeInterval(waitSeconds) }
+            error = fails % 5 == 0 ? "Troppi tentativi: aspetta \(waitText(waitSeconds))." : "Codice sbagliato"
             return false
         }
-        fails = 0; error = nil; open(); return true
+        fails = 0; waitUntil = Date.distantPast; error = nil; open(); return true
     }
 }
 

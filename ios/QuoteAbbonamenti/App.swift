@@ -26,6 +26,8 @@ struct RootView: View {
     @State private var store = AppStore.shared
     @State private var lock = LockModel()
     @Environment(\.scenePhase) private var phase
+    /// Copre i dati quando l'app va in secondo piano (anteprima nel selettore delle app).
+    @State private var privacy = false
 
     var body: some View {
         let pal = store.pal
@@ -51,6 +53,7 @@ struct RootView: View {
             if !lock.visible && (store.data.settings.tutorialSeen != true || store.tutorialAgain) {
                 TutorialView(again: store.tutorialAgain).transition(.move(edge: .bottom).combined(with: .opacity)).zIndex(5)
             }
+            if privacy && !lock.visible { PrivacyCover().zIndex(9) }
             if lock.visible { LockScreen(lock: lock).transition(.opacity).zIndex(10) }
         }
         .animation(.easeOut(duration: 0.2), value: store.toast)
@@ -78,8 +81,21 @@ struct RootView: View {
             lock.start(store)
         }
         .onChange(of: phase) { _, p in
+            if p != .active && lock.mode(store.data.settings) != "nessuno" { privacy = true }
             if p == .background { store.saveNow(); lock.wentAway() }
-            if p == .active { lock.cameBack(store) }
+            if p == .active { lock.cameBack(store); privacy = false }
+        }
+    }
+}
+
+/// Schermata neutra al posto dei dati nell'anteprima delle app recenti.
+struct PrivacyCover: View {
+    @Environment(\.pal) private var pal
+    var body: some View {
+        ZStack {
+            pal.bg.ignoresSafeArea()
+            Image("logo-art").resizable().frame(width: 96, height: 96)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
     }
 }
