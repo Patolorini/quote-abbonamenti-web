@@ -40,3 +40,16 @@ Prova in più (`scratchpad/extra-shots.js`, 360 px):
 - il ✕ del banner salva `webNoteSeen: true`.
 
 Foto: `agenti/dopo/` (390 px) e `scratchpad/xs/` (360 px, pagina intera).
+
+## Correzioni dopo il collaudo (05-collaudo.md)
+1. **Colore del testo di `.act`**: ora è `color-mix(in srgb, var(--accent) 60%, var(--fg))`, prima era al 65%. Con Oro il contrasto sale da 4.38 a 4.80:1.
+2. **Abbonamenti, `.sub.one`**: la quota viene prima dei nomi, così il troncamento taglia i nomi e non l'importo.
+   - Diventa `tua CHF 49.50 · Giulia, Luca, Marco`.
+   - Con il rinnovo vicino diventa `rinnovo 5 gen · Marco, Giulia`.
+   - Senza persone resta `Solo tu · tua CHF x` (oppure `Solo tu · rinnovo …`).
+   - Codice: `renderSubs`.
+3. **Mese, riga "rata"**: in `monthItemRow()` la `.sub` di "rata di … " e di "rinnovo: quota intera" non ha più la classe `.one`, quindi va a capo e non si tronca. Il testo è invariato. Restano troncate solo le righe "entro …" e "scaduto il …".
+
+Esito: `run-tests.sh` passa 10/10, senza errori. Ho rifatto le foto in `agenti/dopo/` (tutte e 9) e in `scratchpad/xs/` (360 px). Ho controllato a vista:
+- x-abbonamenti-360: "tua CHF 49.50 · Giulia, Luc…";
+- x-mese-360: "rata di CHF 16.50 / all'anno" va a capo.
