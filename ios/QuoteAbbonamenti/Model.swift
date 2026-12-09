@@ -128,6 +128,18 @@ struct Settings: Codable, Hashable {
     }
 
     /// Temi e impostazioni delle versioni precedenti.
+    /// Il blocco appartiene al telefono: importando un backup si tengono quelli attuali.
+    mutating func keepLock(from o: Settings) {
+        lock = o.lock; lockDelay = o.lockDelay; lockMode = o.lockMode
+        pinHash = o.pinHash; pinSalt = o.pinSalt; webauthnId = o.webauthnId
+    }
+    /// Copia senza codice né impostazioni di blocco, per il file di backup.
+    func withoutLock() -> Settings {
+        var s = self
+        s.lock = false; s.lockDelay = 0; s.lockMode = "nessuno"
+        s.pinHash = ""; s.pinSalt = ""; s.webauthnId = ""
+        return s
+    }
     mutating func migrate() {
         let old: [String: (String, String)] = ["classico": ("#007AFF", "neutro"), "alpino": ("#0F8A7A", "tinta"), "lago": ("#1D5FD1", "tinta"),
                                                "tramonto": ("#D2522A", "tinta"), "bosco": ("#2F6B3A", "tinta"), "notte": ("#8E5BD8", "neutro")]

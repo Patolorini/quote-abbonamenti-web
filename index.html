@@ -1829,7 +1829,7 @@ function renderSettings(v) {
   const g7 = el("div", "group");
   const day = `${keyOf(now())}-${two(now().getDate())}`;
   const addRow = (text, fn) => { const r = el("div", "row tap"); r.append(el("span", "grow link", text)); r.addEventListener("click", fn); g7.append(r); };
-  addRow("Esporta backup", () => { saveFile(`QuoteAbbonamenti-backup-${day}.json`, "application/json", JSON.stringify({ ...S, exportedAt: new Date().toISOString() }, null, 2)); st.lastBackup = new Date().toISOString(); save(); });
+  addRow("Esporta backup", () => { saveFile(`QuoteAbbonamenti-backup-${day}.json`, "application/json", JSON.stringify({ ...S, settings: withoutLock(S.settings), exportedAt: new Date().toISOString() }, null, 2)); st.lastBackup = new Date().toISOString(); save(); });
   addRow("Importa backup", () => openBackup());
   addRow("Esporta pagamenti per Excel (CSV)", () => saveFile(`QuoteAbbonamenti-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
   v.append(g7, el("div", "secfoot", (A ? "I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono." : "I dati restano solo su questo dispositivo, dentro l'app: esporta ogni tanto un backup (per esempio su iCloud Drive con “Salva su File”) per non perderli se cambi telefono.") + (st.lastBackup ? ` Ultimo backup: ${fmtDate(new Date(st.lastBackup))}.` : "")));
@@ -1844,11 +1844,15 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row tap"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
   r9.addEventListener("click", () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.5.2 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.5.3 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
+/* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
+const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId"];
+const lockOnly = (st) => Object.fromEntries(LOCK_KEYS.map((k) => [k, st[k]]));
+const withoutLock = (st) => { const o = { ...st }; for (const k of LOCK_KEYS) delete o[k]; return o; };
 function paymentsCSV() {
   const names = Object.fromEntries(S.subs.map((s) => [s.id, s.name]));
-  const cell = (x) => `"${String(x).replace(/"/g, '""')}"`;
+  const cell = (x) => { let t = String(x); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }; // niente formule in Excel
   const lines = ["Mese;Persona;Abbonamento;Importo CHF;Pagato il"];
   for (const mk of Object.keys(S.payments).sort()) for (const [k, p] of Object.entries(S.payments[mk])) {
     const bar = k.indexOf("|"), sid = k.slice(0, bar), pk = k.slice(bar + 1), d = new Date(p.on);
@@ -1864,7 +1868,7 @@ function openBackup() {
     openSheet("Importa backup", (body) => {
       body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + Object.keys(o).length, 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
         el("div", "secfoot", "Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."));
-    }, () => { S = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); delete S.exportedAt; migrateTheme(S.settings); sanitize(S); settledSnap.key = ""; applyTheme(); save(); toast("Backup importato"); }, "Sostituisci");
+    }, () => { const keep = lockOnly(S.settings); S = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete S.exportedAt; migrateTheme(S.settings); sanitize(S); settledSnap.key = ""; applyTheme(); save(); toast("Backup importato"); }, "Sostituisci");
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";

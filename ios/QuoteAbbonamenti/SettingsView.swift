@@ -58,7 +58,7 @@ struct SettingsView: View {
         }
         .alert("Importa backup", isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
             Button("Sostituisci", role: .destructive) {
-                if var j = pendingImport { j.exportedAt = nil; j.settings.migrate(); if j.settings.tutorialSeen == nil { j.settings.tutorialSeen = !j.subs.isEmpty }; store.data = j; store.show("Backup importato") }
+                if var j = pendingImport { j.exportedAt = nil; j.settings.migrate(); j.settings.keepLock(from: store.data.settings); if j.settings.tutorialSeen == nil { j.settings.tutorialSeen = !j.subs.isEmpty }; store.data = j; store.show("Backup importato") }
                 pendingImport = nil
             }
             Button("Annulla", role: .cancel) { pendingImport = nil }
@@ -254,7 +254,7 @@ struct SettingsView: View {
         SecHead(text: "Backup")
         Card {
             Row(action: {
-                var d = store.data; d.exportedAt = isoString(Date())
+                var d = store.data; d.exportedAt = isoString(Date()); d.settings = d.settings.withoutLock()
                 let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
                 exportDoc = TextFile(text: String(decoding: (try? enc.encode(d)) ?? Data(), as: UTF8.self))
                 exportName = "QuoteAbbonamenti-backup-\(day).json"; exportType = .json; exporting = true

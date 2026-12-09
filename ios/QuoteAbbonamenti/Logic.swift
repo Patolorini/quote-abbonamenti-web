@@ -196,7 +196,11 @@ extension AppData {
 
     func paymentsCSV() -> String {
         let names = Dictionary(subs.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        let cell = { (x: String) in "\"" + x.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
+        // Un testo che inizia con = + - @ verrebbe letto da Excel come formula: si antepone un apostrofo.
+        let cell = { (x: String) -> String in
+            let safe = ["=", "+", "-", "@", "\t", "\r"].contains(where: { (p: String) -> Bool in x.hasPrefix(p) }) ? "'" + x : x
+            return "\"" + safe.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
         var lines = ["Mese;Persona;Abbonamento;Importo CHF;Pagato il"]
         for mk in payments.keys.sorted() { for (k, p) in payments[mk]!.sorted(by: { $0.key < $1.key }) {
             let parts = k.split(separator: "|", maxSplits: 1).map(String.init)

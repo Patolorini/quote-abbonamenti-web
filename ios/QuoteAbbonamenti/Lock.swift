@@ -43,6 +43,8 @@ final class LockModel {
     func mode(_ s: Settings) -> String {
         let m = s.lockMode ?? "nessuno"
         if m == "pin" && s.pinHash.isEmpty { return "nessuno" }
+        // Face ID scelto ma il telefono non ha più né Face ID né codice: non restare chiusi fuori.
+        if m == "bio" && !LockModel.bioAvailable { return s.pinHash.isEmpty ? "nessuno" : "pin" }
         return m
     }
 
