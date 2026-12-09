@@ -120,7 +120,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .amt.paid { color: var(--ink2) }
 .paidname { color: var(--ink2) }
 .acts { display: flex; justify-content: flex-start; gap: 8px; padding: 10px 16px; position: relative }
-.act { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 65%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
+.act { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 60%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
 .per { display: block; font-size: var(--fs-min); color: var(--ink2); text-align: right }
 
 /* calendario */
@@ -1078,7 +1078,7 @@ function monthItemRow(p, it, y, m, hdr) {
     }
     if (!line && (it.sub.cycle || 1) > 1) {
       const mem = terms(it.sub, mkey(y, m)).members.find((x) => personKey(x.name) === p.key);
-      line = el("div", "sub one", it.sub.split === "rate" ? `rata di ${chf(mem ? mem.share : it.share)} ${PER[it.sub.cycle]}` : "rinnovo: quota intera");
+      line = el("div", "sub", it.sub.split === "rate" ? `rata di ${chf(mem ? mem.share : it.share)} ${PER[it.sub.cycle]}` : "rinnovo: quota intera");
     }
     if (line) gr.append(line);
   }
@@ -1208,7 +1208,7 @@ function renderSubs(v) {
     gr.append(ttl);
     const who = t.members.length ? t.members.map((x) => x.name).join(", ") : "Solo tu";
     const c = !inTrial(s) && ((s.cycle || 1) > 1 || s.renewalAlert) ? nextCharge(s) : null;
-    gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? `${who} · rinnovo ${fmtDM(c)}` : `${who} · tua ${chf(my)}`));
+    gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? `rinnovo ${fmtDM(c)} · ${who}` : `${who} · rinnovo ${fmtDM(c)}`) : (t.members.length ? `tua ${chf(my)} · ${who}` : `${who} · tua ${chf(my)}`)));
     const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if ((s.cycle || 1) > 1) right.append(el("span", "per", PER[s.cycle]));
     row.append(tl.firstChild, gr, right);
     row.addEventListener("click", () => editSub(s));
