@@ -220,7 +220,7 @@ html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transpar
 .theme .sw svg { position: absolute; inset: 0; width: 100%; height: 100% }
 .theme .sw b { position: relative; text-shadow: 0 1px 3px rgb(0 0 0 / .45) }
 .iconprev { display: flex; justify-content: space-between; gap: 4px; padding: 2px 16px 14px }
-.iconprev .tile { width: 30px; height: 30px; border-radius: 8px }
+.iconprev .tile { width: 30px; height: 30px; border-radius: 8px; flex: 0 1 30px; min-width: 0; aspect-ratio: 1 }
 .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 12px 16px 14px; justify-items: center }
 .swatches button, .swatches label { width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: #fff; font-weight: 800; position: relative }
 .swatches .sel { box-shadow: 0 0 0 2px var(--cell), 0 0 0 4px var(--fg) }
@@ -444,7 +444,7 @@ const fmtShort = (d) => `${WD[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]
 const fmtDate = (d) => `${WDL[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 const withYear = (d) => `${fmtShort(d)} ${d.getFullYear()}`;
 const personKey = (n) => n.trim().toLowerCase();
-const parseAmount = (s) => { const v = parseFloat(String(s).replace(/'/g, "").replace(/\s/g, "").replace(",", ".")); return isFinite(v) && v >= 0 ? v : 0; };
+const parseAmount = (s) => { let t = String(s).replace(/'/g, "").replace(/\s/g, ""); if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "") : t.replace(/,/g, ""); const v = parseFloat(t.replace(",", ".")); return isFinite(v) && v >= 0 ? v : 0; };
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / 86400000);
 
 // ---------- icone ----------
@@ -719,12 +719,34 @@ function migrateTheme(st) {
   const old = { classico: ["#007AFF", "neutro"], alpino: ["#0F8A7A", "tinta"], lago: ["#1D5FD1", "tinta"], tramonto: ["#D2522A", "tinta"], bosco: ["#2F6B3A", "tinta"], notte: ["#8E5BD8", "neutro"] }[st.theme];
   if (old) { if (st.theme === "notte") st.mode = "scuro"; st.theme = "predefinito"; st.accent = old[0]; st.back = old[1]; }
 }
+// dati vecchi o incompleti (anche da un backup): completa i campi mancanti per non rompere i calcoli
+function sanitize(o) {
+  const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  if (!isObj(o.payments)) o.payments = {};
+  if (!isObj(o.contacts)) o.contacts = {};
+  if (!Array.isArray(o.reminders)) o.reminders = [];
+  if (!Array.isArray(o.subs)) o.subs = [];
+  const mems = (a) => (Array.isArray(a) ? a : []).filter(isObj).map((x) => ({ ...x, name: String(x.name == null ? "" : x.name), share: +x.share || 0 }));
+  o.subs = o.subs.filter(isObj);
+  for (const s of o.subs) {
+    s.name = String(s.name == null ? "" : s.name); s.total = +s.total || 0; s.members = mems(s.members);
+    s.history = Array.isArray(s.history) ? s.history.filter(isObj).map((h) => ({ ...h, total: +h.total || 0, members: mems(h.members) })) : [];
+    if (!CATS[s.cat]) s.cat = "altro";
+    if (!s.id) s.id = uid();
+    if (![1, 3, 6, 12].includes(s.cycle)) s.cycle = 1;
+    if (!s.createdAt || isNaN(new Date(s.createdAt))) s.createdAt = new Date(now().getFullYear(), now().getMonth(), 1).toISOString();
+  }
+  o.reminders = o.reminders.filter(isObj);
+  for (const r of o.reminders) { if (!Array.isArray(r.subs)) r.subs = []; if (!isFinite(r.h)) r.h = 9; if (!isFinite(r.m)) r.m = 0; if (!isFinite(r.day)) r.day = 1; if (!r.start || isNaN(new Date(r.start))) r.start = new Date().toISOString(); }
+  for (const k of ["twint", "sign"]) if (typeof o.settings[k] !== "string") o.settings[k] = "";
+  return o;
+}
 let S = load();
 function load() {
   let raw = null;
   try { raw = A && A.loadData ? A.loadData() : localStorage.getItem(KEY); } catch (e) {}
   if (!raw) { try { raw = localStorage.getItem(KEY); } catch (e) {} }
-  try { const j = JSON.parse(raw); if (j && j.v === 1) { const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings);
+  try { const j = JSON.parse(raw); if (j && j.v === 1) { const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings); sanitize(o);
     if (!j.settings || j.settings.tutorialSeen === undefined) o.settings.tutorialSeen = o.subs.length > 0; // chi usa già l'app non lo rivede
     return o; } } catch (e) {}
   { const o = DEFAULT(); migrateTheme(o.settings); return o; }
@@ -1233,7 +1255,7 @@ function editSub(sub) {
   const isNew = !sub;
   const k = keyOf(now());
   const cur = sub ? terms(sub, "9999-12") : null; // ultimi valori salvati
-  const d = sub ? JSON.parse(JSON.stringify({ ...sub, total: cur.total, members: cur.members })) :
+  const d = sub ? JSON.parse(JSON.stringify({ ...sub, total: cur.total, members: cur.members, alertDays: sub.alertDays || 3, notice: sub.notice || 0, renewal: sub.renewal || 1, split: sub.split || "rate" })) :
     { id: uid(), name: "", cat: "altro", total: 0, cycle: 1, renewal: now().getMonth() + 1, split: "rate", members: [{ name: "", share: 0 }], history: [], createdAt: new Date().toISOString(), billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null };
   let catTouched = !isNew, eff = 0, delConfirm = false;
   // da quando lo dividete: mesi indietro rispetto a oggi (0 = questo mese)
@@ -1332,14 +1354,14 @@ function editSub(sub) {
       sp0.addEventListener("change", () => { rem.on = sp0.checked; draw(); }); rp0.append(lp0, sp0); gp.append(rp0);
       if (rem.on) {
         const rdy = el("div", "row"); const ldy = el("label", "grow", "Giorno del mese"); ldy.htmlFor = "remDay";
-        const sdy = el("select", "in"); sdy.id = "remDay"; for (let i = 1; i <= 31; i++) sdy.append(new Option(i > 28 ? `Il ${i} (o l'ultimo giorno)` : `Il ${i}`, i)); sdy.value = rem.day;
+        const sdy = el("select", "in"); sdy.id = "remDay"; if (rem.day === 0) sdy.append(new Option("L'ultimo giorno del mese", 0)); for (let i = 1; i <= 31; i++) sdy.append(new Option(i > 28 ? `Il ${i} (o l'ultimo giorno)` : `Il ${i}`, i)); sdy.value = rem.day;
         sdy.addEventListener("change", () => { rem.day = +sdy.value; draw(); }); rdy.append(ldy, sdy); gp.append(rdy);
         const rhm = el("div", "row"); const lhm = el("label", "grow", "Ora"); lhm.htmlFor = "remTime";
         const ihm = el("input", "in link"); ihm.type = "time"; ihm.id = "remTime"; ihm.value = `${two(rem.h)}:${two(rem.m)}`;
         ihm.addEventListener("change", () => { if (!ihm.value) return; const [hh, mi] = ihm.value.split(":").map(Number); rem.h = hh; rem.m = mi; }); rhm.append(lhm, ihm); gp.append(rhm);
       }
       body.append(gp);
-      body.append(el("div", "secfoot", rem.on ? `Ogni mese il ${rem.day}${rem.day > 28 ? " (nei mesi più corti l'ultimo giorno)" : ""}: è la scadenza per pagare. ` + (shared.length ? "Con più promemoria vale il primo del mese. " : "") + "Lo trovi e lo modifichi anche in Promemoria." : shared.length ? "La scadenza per pagare è il giorno del promemoria." : "Senza promemoria la scadenza è il 1° del mese."));
+      body.append(el("div", "secfoot", rem.on ? `Ogni mese ${rem.day === 0 ? "l'ultimo giorno" : "il " + rem.day}${rem.day > 28 ? " (nei mesi più corti l'ultimo giorno)" : ""}: è la scadenza per pagare. ` + (shared.length ? "Con più promemoria vale il primo del mese. " : "") + "Lo trovi e lo modifichi anche in Promemoria." : shared.length ? "La scadenza per pagare è il giorno del promemoria." : "Senza promemoria la scadenza è il 1° del mese."));
       // rinnovo e disdetta
       body.append(el("div", "sechead", "Rinnovo e disdetta"));
       const gr = el("div", "group");
@@ -1381,7 +1403,7 @@ function editSub(sub) {
           if (!delConfirm) { delConfirm = true; lbl.textContent = "Tocca di nuovo per eliminare"; return; }
           S.subs = S.subs.filter((x) => x.id !== sub.id);
           for (const mk in S.payments) for (const pk in S.payments[mk]) if (pk.startsWith(sub.id + "|")) delete S.payments[mk][pk];
-          S.reminders.forEach((r) => (r.subs = r.subs.filter((x) => x !== sub.id)));
+          S.reminders = S.reminders.filter((r) => { const had = r.subs.includes(sub.id); r.subs = r.subs.filter((x) => x !== sub.id); return r.all || !had || r.subs.length > 0; }); // niente promemoria rimasti senza abbonamenti
           save(); closeSheet(); toast("Abbonamento eliminato");
         });
         gd.append(rdl); body.append(gd);
@@ -1444,7 +1466,7 @@ function renderStats(v) {
   setTop("Statistiche");
   if (!S.subs.length) { emptyState(v, "Ancora niente da mostrare", "Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale.", [["Prova con dati di esempio", loadSample, true]]); return; }
   const k = keyOf(now()); let mine = 0, all = 0; const byCat = new Map();
-  for (const s of S.subs) { const t = terms(s, k); mine += monthly(s, myShareOf(t)); all += monthly(s, t.total); byCat.set(s.cat, (byCat.get(s.cat) || 0) + monthly(s, myShareOf(t))); }
+  for (const s of S.subs) { const t = terms(s, k); mine += monthly(s, myShareOf(t)); all += monthly(s, t.total); const ck = CATS[s.cat] ? s.cat : "altro"; byCat.set(ck, (byCat.get(ck) || 0) + monthly(s, myShareOf(t))); }
   const g1 = el("div", "group"); g1.innerHTML = `<div class="kpis"><div><small class="sub">La tua parte</small><b class="hero">${chf(mine)}<span class="unit"> al mese</span></b><span class="sub">${chf(mine * 12)} all'anno · <span class="save">risparmi ${chf((all - mine) * 12)}</span></span><span class="sub">In tutto ≈ ${chf(all)} al mese</span></div></div>`;
   v.append(g1);
   // ciambella
@@ -1495,7 +1517,7 @@ function renderStats(v) {
   // più cari
   v.append(el("div", "sechead", "Più cari (al mese)"));
   const g5 = el("div", "group"), ranked = S.subs.map((s) => ({ s, val: monthly(s, terms(s, k).total) })).sort((a, b) => b.val - a.val).slice(0, 5), mx = ranked[0] ? ranked[0].val : 1;
-  for (const { s, val } of ranked) { const r = el("div", "row"); r.innerHTML = tile(s.cat) + `<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(s.name)}</span><span class="num">${chf(val)}</span></div><div class="hbar" style="width:${Math.max(4, val / mx * 100)}%;background:${(CATS[s.cat] || CATS.altro).color}"></div></div>`; g5.append(r); }
+  for (const { s, val } of ranked) { const r = el("div", "row"); r.innerHTML = tile(s.cat) + `<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere">${esc(s.name)}</span><span class="num" style="flex:none">${chf(val)}</span></div><div class="hbar" style="width:${Math.max(4, val / mx * 100)}%;background:${(CATS[s.cat] || CATS.altro).color}"></div></div>`; g5.append(r); }
   v.append(g5);
 }
 
@@ -1631,7 +1653,7 @@ function editReminder(rem) {
         if (d.endMode === "dopo") {
           const rc = el("div", "row"); rc.append(el("span", "grow", "Numero di avvisi"));
           const stp = el("div", "stepper"), mi = el("button", null, "−"), pl = el("button", null, "+");
-          mi.addEventListener("click", () => { d.endCount = Math.max(1, d.endCount - 1); draw(); }); pl.addEventListener("click", () => { d.endCount = Math.min(120, d.endCount + 1); draw(); });
+          mi.setAttribute("aria-label", "Un avviso in meno"); pl.setAttribute("aria-label", "Un avviso in più"); mi.addEventListener("click", () => { d.endCount = Math.max(1, d.endCount - 1); draw(); }); pl.addEventListener("click", () => { d.endCount = Math.min(120, d.endCount + 1); draw(); });
           stp.append(mi, el("span", "num", d.endCount), pl); rc.append(stp); ge.append(rc);
           const ch = el("div", "chips"); for (const [nv, lab] of [[3, "3 mesi"], [6, "6 mesi"], [12, "1 anno"], [24, "2 anni"]]) { const b = el("button", "chip" + (d.endCount === nv ? " sel" : ""), lab); b.addEventListener("click", () => { d.endCount = nv; draw(); }); ch.append(b); }
           ge.append(ch);
@@ -1814,9 +1836,10 @@ function renderSettings(v) {
   v.append(gh, el("div", "secfoot", "Un mini video di 30 secondi su come usare l'app."));
   v.append(el("div", "sechead", "Dati"));
   const g8 = el("div", "group");
-  const r8 = el("div", "row tap"); r8.append(el("span", "grow link", "Carica dati di esempio")); r8.addEventListener("click", loadSample); g8.append(r8);
+  const r8 = el("div", "row tap"), l8 = el("span", "grow link", "Carica dati di esempio"); let smp = false; r8.append(l8);
+  r8.addEventListener("click", () => { if (S.subs.length && !smp) { smp = true; l8.textContent = "Sostituisce i tuoi dati: tocca di nuovo"; return; } loadSample(); }); g8.append(r8);
   let wipe = false; const r9 = el("div", "row tap"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
-  r9.addEventListener("click", () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; save(); render(); toast("Dati cancellati"); });
+  r9.addEventListener("click", () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
   v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.5 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
@@ -1825,7 +1848,7 @@ function paymentsCSV() {
   const cell = (x) => `"${String(x).replace(/"/g, '""')}"`;
   const lines = ["Mese;Persona;Abbonamento;Importo CHF;Pagato il"];
   for (const mk of Object.keys(S.payments).sort()) for (const [k, p] of Object.entries(S.payments[mk])) {
-    const [sid, pk] = k.split("|"), d = new Date(p.on);
+    const bar = k.indexOf("|"), sid = k.slice(0, bar), pk = k.slice(bar + 1), d = new Date(p.on);
     lines.push([cell(mk), cell(cap(pk)), cell(names[sid] || "(eliminato)"), p.amount.toFixed(2), `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`].join(";"));
   }
   return "﻿" + lines.join("\r\n");
@@ -1838,7 +1861,7 @@ function openBackup() {
     openSheet("Importa backup", (body) => {
       body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + Object.keys(o).length, 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
         el("div", "secfoot", "Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."));
-    }, () => { S = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); delete S.exportedAt; migrateTheme(S.settings); applyTheme(); save(); toast("Backup importato"); }, "Sostituisci");
+    }, () => { S = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); delete S.exportedAt; migrateTheme(S.settings); sanitize(S); settledSnap.key = ""; applyTheme(); save(); toast("Backup importato"); }, "Sostituisci");
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";
@@ -1859,7 +1882,7 @@ function loadSample() {
   S.reminders = [
     { id: "ex-r1", day: 3, h: 9, m: 0, we: "no", rep: "mese", onceY: n.getFullYear(), onceM: n.getMonth(), endMode: "mai", endCount: 12, endDate: null, start: created, label: "", all: true, subs: [], on: true },
   ];
-  S.payments = {};
+  S.payments = {}; settledSnap.key = "";
   // Giulia paga puntuale, Luca 2 giorni dopo, Marco 6 giorni dopo.
   const delay = { giulia: 0, luca: 2, marco: 6 };
   const pay = (y, m, onlyKey) => { for (const p of peopleFor(y, m)) { if (onlyKey && p.key !== onlyKey) continue; for (const it of p.items) {
