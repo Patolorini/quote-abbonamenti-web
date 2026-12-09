@@ -17,9 +17,11 @@
 <style>
 /* Una sola schermata: titolo in alto, contenuto che scorre, barra delle schede in basso. Fogli a schermo intero per le modifiche. */
 :root {
-  --bg: #eaf2f0; --cell: #ffffff; --fg: #14201e; --ink2: #6f7c79; --sep: #dcdfe0;
+  --bg: #eaf2f0; --cell: #ffffff; --fg: #14201e; --ink2: #636F6C; --sep: #dcdfe0;
   --accent: #0f8a7a; --accent-soft: #d8efeb; --on-accent: #ffffff;
   --late: #d7372f; --ok: #1f9d5c; --warn: #b4540a; --switch-off: #e3e3e8; --banner: rgb(245 245 247 / .96);
+  --fs-title: 1.6rem; --fs-hero: 2rem; --fs-body: 1rem; --fs-sub: .8rem; --fs-min: .7rem;
+  --track: color-mix(in srgb, var(--accent) 35%, var(--cell));
   --f: system-ui, -apple-system, "Roboto", "Segoe UI", sans-serif;
   color-scheme: light;
 }
@@ -31,27 +33,31 @@ button, input, select { font: inherit; color: inherit }
 
 #app { position: fixed; inset: 0; display: flex; flex-direction: column }
 .top { padding: calc(14px + env(safe-area-inset-top, 0px)) var(--sr) 4px var(--sl); display: flex; align-items: center; gap: 8px; flex: none }
-.top h1 { font-size: 1.8rem; font-weight: 800; margin: 0; flex: 1; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.top h1 { font-size: var(--fs-title); font-weight: 800; margin: 0; flex: 1; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .iconbtn { border: 0; background: none; color: var(--accent); font-size: 1rem; padding: 8px 6px; cursor: pointer; border-radius: 8px; white-space: nowrap }
 .iconbtn.big { font-size: 1.7rem; line-height: 1; padding: 2px 8px }
 .view { flex: 1; overflow-y: auto; padding: 4px var(--sr) 24px var(--sl); overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch }
 .view > * { flex-shrink: 0 }
-.sechead { font-size: .78rem; text-transform: uppercase; color: var(--ink2); padding: 14px 16px 6px; letter-spacing: .02em; display: flex; justify-content: space-between; gap: 8px }
-.sechead .st { text-transform: none; letter-spacing: 0; font-weight: 600 }
-.secfoot { font-size: .8rem; color: var(--ink2); padding: 6px 16px 4px }
-.group { background: var(--cell); border-radius: 12px; overflow: hidden }
-.row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; position: relative; min-height: 46px }
-.row + .row::before, .row + .acts::before, .acts + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep) }
+.sechead { font-size: var(--fs-sub); font-weight: 600; color: var(--ink2); padding: 24px 16px 8px; display: flex; justify-content: space-between; gap: 8px }
+.sechead .st { font-weight: 600; text-align: right }
+.sechead .nm { color: var(--fg); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.secfoot { font-size: var(--fs-sub); color: var(--ink2); padding: 6px 16px 4px }
+.group { background: var(--cell); border-radius: 14px; overflow: hidden }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; position: relative; min-height: 48px }
+.row + .row::before, .row + .acts::before, .acts + .row::before, .pastdrop + .row::before, .settled + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep) }
 .row .grow { flex: 1; min-width: 0 }
-.sub { font-size: .8rem; color: var(--ink2) }
+.sub { font-size: var(--fs-sub); color: var(--ink2) }
+.sub.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.hero { display: block; font-size: var(--fs-hero); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1 }
 .sub.late, .st.late { color: var(--late) } .sub.ok, .st.ok { color: var(--ok) } .st.due, .change { color: var(--warn) }
-.change { font-size: .74rem; font-weight: 600 }
+.change { font-size: var(--fs-sub); font-weight: 600 }
 .tap { cursor: pointer }
 .row.off .grow { opacity: .45 }
 .link { color: var(--accent) }
 .danger { color: var(--late) }
 .empty { text-align: center; padding: 28px 16px; color: var(--ink2); display: flex; flex-direction: column; gap: 12px; align-items: center }
-.empty b { color: var(--fg); font-size: 1.05rem }
+.empty b { color: var(--fg); font-size: var(--fs-body); font-weight: 600 }
+.empty span { font-size: var(--fs-sub); color: var(--ink2); max-width: 32ch }
 .btn { border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 700; padding: 12px 18px; cursor: pointer }
 .btn.ghost { background: var(--accent-soft); color: var(--accent) }
 .hint { background: var(--accent-soft); color: var(--fg); border-radius: 12px; padding: 12px 14px; font-size: .86rem; display: flex; gap: 10px; align-items: flex-start }
@@ -94,26 +100,28 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .cat.sel { box-shadow: 0 0 0 2px var(--accent); font-weight: 700 }
 
 /* questo mese */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 16px 8px }
-.stats div { display: flex; flex-direction: column; min-width: 0 }
-.stats small { font-size: .72rem; color: var(--ink2) }
-.stats b { font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.bar { height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; margin: 0 16px 12px }
+.summary { padding: 16px; display: flex; flex-direction: column }
+.summary .hero { margin-top: 2px }
+.summary .allok { font-size: 1.1rem; font-weight: 600; color: var(--ok); margin: 2px 0 8px }
+.bar { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; margin: 10px 0 8px }
 .bar i { display: block; height: 100%; background: var(--ok) }
-.pastdrop { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-top: 0.5px solid var(--sep); background: none; padding: 12px 16px; text-align: left; color: var(--late); font-weight: 700; cursor: pointer }
-.pastdrop .grow { flex: 1; min-width: 0 }
-.pastdrop .amt { font-weight: 700 }
-.pastdrop .chev { font-size: 1.3rem; line-height: 1; transition: transform .2s; color: var(--ink2) }
-.pastdrop.open .chev { transform: rotate(90deg) }
-.latebar { padding: 0 16px 12px; font-size: .85rem; font-weight: 700; color: var(--late) }
+.pastdrop, .settled { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; border: 0; border-top: 0.5px solid var(--sep); background: none; padding: 12px 16px; text-align: left; color: var(--fg); font-weight: 400; cursor: pointer }
+.settled:first-child { border-top: 0 }
+.pastdrop .grow, .settled .grow { flex: 1; min-width: 0 }
+.pastdrop .amt { color: var(--late); font-weight: 600 }
+.settled .nm, .settled .amt { color: var(--ink2) }
+.settled .okm { color: var(--ok); font-weight: 600 }
+.pastdrop .chev, .settled .chev { font-size: 1.3rem; line-height: 1; transition: transform .2s; color: var(--ink2) }
+.pastdrop.open .chev, .settled.open .chev { transform: rotate(90deg) }
+.row.indent { padding-left: 44px }
 .ck { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sep); background: transparent; display: grid; place-items: center; color: #fff; cursor: pointer; flex: none; font-size: .85rem; padding: 0 }
 .ck.on { background: var(--ok); border-color: var(--ok) }
 .amt { font-variant-numeric: tabular-nums; flex: none }
 .amt.paid { color: var(--ink2) }
-.paidname { text-decoration: line-through; color: var(--ink2) }
-.acts { display: flex; gap: 8px; padding: 10px 16px; position: relative }
-.act { flex: 1; text-align: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); padding: 9px 4px; font-size: .85rem; font-weight: 700; border: 0; cursor: pointer }
-.per { display: block; font-size: .7rem; color: var(--ink2); text-align: right }
+.paidname { color: var(--ink2) }
+.acts { display: flex; justify-content: flex-start; gap: 8px; padding: 10px 16px; position: relative }
+.act { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 65%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
+.per { display: block; font-size: var(--fs-min); color: var(--ink2); text-align: right }
 
 /* calendario */
 .cal { padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 6px }
@@ -121,10 +129,10 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .calhead button { border: 0; background: none; color: var(--accent); font-size: 1.3rem; cursor: pointer; width: 38px; height: 32px; border-radius: 8px }
 .wk, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px }
 .wk span { text-align: center; font-size: .68rem; font-weight: 700; color: var(--ink2) }
-.wk span:nth-child(n+6) { color: var(--warn) }
+.wk span:nth-child(n+6) { color: var(--ink2) }
 .d { aspect-ratio: 1; border: 0; border-radius: 50%; background: transparent; font-size: .92rem; font-variant-numeric: tabular-nums; position: relative; display: grid; place-items: center; padding: 0 }
 button.d { cursor: pointer }
-.d.we { color: var(--warn) }
+.d.we { color: var(--ink2) }
 .d.today { font-weight: 800; color: var(--accent) }
 .d.today::before { content: "oggi"; position: absolute; top: 1px; font-size: .5rem; font-weight: 700 }
 .d.dot::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink2) }
@@ -132,10 +140,16 @@ button.d { cursor: pointer }
 .d.on::after { background: var(--on-accent) }
 .d.paused { background: var(--accent-soft); color: var(--accent); font-weight: 700 }
 .d.past { border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent); color: var(--accent); font-weight: 700 }
-.calnote.pastlist { color: var(--ink2); padding-top: 0 }
+.calnote.pastlist { color: var(--fg); padding: 0 16px 12px }
+.calnote.pastlist div:first-child { font-weight: 600 }
+.lg { display: flex; gap: 14px; padding: 0 16px 8px; font-size: var(--fs-min); color: var(--ink2) }
+.lg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: -1px; box-sizing: border-box }
+.lg i.on { background: var(--accent) }
+.lg i.paused { background: var(--accent-soft) }
+.lg i.past { border: 1.5px dashed var(--accent) }
 .d.fires { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 800 }
 .d.ghost { color: var(--ink2); text-decoration: line-through }
-.calnote { font-size: .8rem; color: var(--ink2); padding: 2px 6px 0 }
+.calnote { font-size: var(--fs-sub); color: var(--ink2); padding: 2px 6px 0 }
 .calnote b { color: var(--fg) }
 .lastday { width: 100%; border: 0; border-radius: 10px; padding: 9px; background: var(--bg); cursor: pointer }
 .lastday.sel { background: var(--accent); color: var(--on-accent); font-weight: 700 }
@@ -149,14 +163,13 @@ button.d { cursor: pointer }
 .notif p { margin: 2px 0 0; font-size: .85rem; white-space: pre-line }
 
 /* statistiche */
-.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 12px 16px }
-.kpis div { display: flex; flex-direction: column; min-width: 0 }
-.kpis div:first-child { grid-column: 1 / -1; padding-bottom: 10px; border-bottom: 0.5px solid var(--sep) }
-.kpis div:first-child b { font-size: 1.5rem }
-.kpis small { font-size: .72rem; color: var(--ink2) }
-.kpis b { font-size: 1.05rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.kpis { padding: 16px }
+.kpis div { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.kpis div:first-child b { font-size: var(--fs-hero); margin-bottom: 6px; overflow-wrap: anywhere }
+.kpis .unit { font-size: var(--fs-body); font-weight: 400; color: var(--ink2) }
+.kpis .save { color: var(--ok); font-weight: 600 }
 .donut { display: flex; gap: 14px; align-items: center; padding: 12px 16px }
-.donut svg { width: 116px; height: 116px; flex: none }
+.donut svg { width: 96px; height: 96px; flex: none }
 .legend { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; font-size: .8rem }
 .legend div { display: flex; align-items: center; gap: 6px }
 .legend i { width: 8px; height: 8px; border-radius: 50%; flex: none }
@@ -164,9 +177,12 @@ button.d { cursor: pointer }
 .legend em { font-style: normal; color: var(--ink2); font-variant-numeric: tabular-nums }
 .chart { padding: 10px 12px 4px }
 .chart svg { width: 100%; height: auto; display: block }
-.key { display: flex; gap: 14px; font-size: .74rem; color: var(--ink2); padding: 0 16px 10px }
+.key { display: flex; gap: 14px; font-size: var(--fs-min); color: var(--ink2); padding: 0 16px 10px }
 .key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px }
-.badge { font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex: none }
+.badge { font-size: var(--fs-min); font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex: none }
+.ttl { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0 }
+.ttl > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ttl .badge { font-weight: 700 }
 .badge.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok) }
 .badge.mid { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn) }
 .badge.bad { background: color-mix(in srgb, var(--late) 15%, transparent); color: var(--late) }
@@ -178,7 +194,7 @@ button.d { cursor: pointer }
 html.has-deco #deco { display: block }
 #app { z-index: 1 }
 html.has-deco #app { background: transparent }
-html.has-deco #app .group { background: color-mix(in srgb, var(--cell) 84%, transparent) }
+html.has-deco #app .group { background: color-mix(in srgb, var(--cell) 92%, transparent) }
 html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
 #deco .p { position: absolute; top: -40px; animation: fall linear infinite; will-change: transform }
 #deco .p svg { display: block; width: 100%; height: 100% }
@@ -194,7 +210,7 @@ html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transpar
 @keyframes bub { to { transform: translateY(-110vh) } }
 #deco .glow { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .55; animation: drift ease-in-out infinite alternate }
 @keyframes drift { from { transform: translate(-8%, 0) scale(1) } to { transform: translate(10%, 6%) scale(1.25) } }
-#deco .branch { position: absolute; right: -10px; top: calc(env(safe-area-inset-top, 0px) + 2px); width: min(62vw, 250px); opacity: .5; animation: sway 7s ease-in-out infinite alternate; transform-origin: 100% 0 }
+#deco .branch { position: absolute; right: -10px; top: calc(env(safe-area-inset-top, 0px) + 2px); width: min(62vw, 250px); opacity: .42; animation: sway 7s ease-in-out infinite alternate; transform-origin: 100% 0 }
 @keyframes sway { from { transform: rotate(-2deg) } to { transform: rotate(2.5deg) } }
 #deco .moon { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); right: 22px; width: 54px; height: 54px }
 @media (prefers-reduced-motion: reduce) { #deco * { animation: none !important } #deco .p { display: none } }
@@ -216,7 +232,7 @@ html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transpar
 .tabbar { display: flex; border-top: 0.5px solid var(--sep); background: var(--cell); padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px)); flex: none }
 .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .64rem; color: var(--ink2); border: 0; background: none; cursor: pointer; padding: 2px 0 }
 .tabbar button svg { width: 24px; height: 24px }
-.tabbar button.on { color: var(--accent); font-weight: 700 }
+.tabbar button.on { color: var(--accent); font-weight: 600 }
 
 /* foglio a schermo intero */
 .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: flex; flex-direction: column; animation: up .25s ease-out }
@@ -630,7 +646,7 @@ function applyTheme() {
   const { accent, bg, cell, t } = themeColors(dark);
   const v = { "--bg": bg, "--cell": cell, "--accent": accent, "--accent-soft": mix(accent, cell, .2),
     "--on-accent": t.onAccent || (lum(accent) > .55 ? "#0B0B0B" : "#FFFFFF"), "--fg": dark ? "#F2F2F7" : "#14201E", "--sep": dark ? mix(cell, "#FFFFFF", .8) : "#DCDFE0",
-    "--ink2": dark ? "#8D8D93" : "#6F7C79", "--late": dark ? "#FF6961" : "#D7372F", "--ok": dark ? "#5FD38D" : "#1F9D5C",
+    "--ink2": dark ? "#8D8D93" : "#636F6C", "--late": dark ? "#FF6961" : "#D7372F", "--ok": dark ? "#5FD38D" : "#1F9D5C",
     "--warn": dark ? "#F0A35A" : "#B4540A", "--switch-off": dark ? "#39393D" : "#E3E3E8", "--banner": dark ? "rgb(44 44 46 / .96)" : "rgb(245 245 247 / .96)" };
   const root = document.documentElement;
   for (const k in v) root.style.setProperty(k, v[k]);
@@ -696,7 +712,7 @@ mq.addEventListener && mq.addEventListener("change", applyTheme);
 // ---------- dati ----------
 const KEY = "qa.data.v1";
 const DEFAULT = () => ({ v: 1, subs: [], payments: {}, reminders: [], contacts: {},
-  settings: { theme: "predefinito", accent: "#0F8A7A", back: "tinta", mode: "sistema", twint: "", sign: "", fu: 5, lock: true, lockDelay: 0, tutorialSeen: false, lockMode: null, pinHash: "", pinSalt: "", webauthnId: "" } });
+  settings: { theme: "predefinito", accent: "#0F8A7A", back: "tinta", mode: "sistema", twint: "", sign: "", fu: 5, lock: true, lockDelay: 0, tutorialSeen: false, webNoteSeen: false, lockMode: null, pinHash: "", pinSalt: "", webauthnId: "" } });
 // temi delle versioni precedenti → Predefinito con lo stesso colore
 function migrateTheme(st) {
   if (st.mode !== "chiaro" && st.mode !== "scuro") { let d = false; try { d = A && A.isNightMode ? A.isNightMode() : window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) {} st.mode = d ? "scuro" : "chiaro"; }
@@ -1003,7 +1019,7 @@ function renderTabbar() {
   for (const [id, label] of TABS) {
     const b = el("button", tab === id ? "on" : null); b.innerHTML = icon(id) + `<span>${label}</span>`;
     b.setAttribute("aria-current", tab === id ? "page" : "false");
-    b.addEventListener("click", () => { tab = id; render(); $("view").scrollTop = 0; });
+    b.addEventListener("click", () => { if (tab !== id) settledSnap.key = ""; tab = id; render(); $("view").scrollTop = 0; });
     nav.append(b);
   }
 }
@@ -1032,12 +1048,51 @@ function emptyState(v, title, text, actions) {
 
 // ---------- Questo mese ----------
 const expandedPast = new Set();
+const expandedPaid = new Set(); // persone "In pari" aperte (solo in memoria)
+// istantanea di chi è in pari: si calcola entrando nella scheda o cambiando mese, così una spunta non sposta nessuno
+let settledSnap = { key: "", set: new Set() };
+const fmtDM = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+function savePhone(pk, val, fromMonth) {
+  const vv = val.trim(); if (vv) S.contacts[pk] = vv; else delete S.contacts[pk];
+  save(); render(); if (vv) toast(fromMonth ? "Numero salvato · lo cambi in Impostazioni" : "Numero salvato");
+}
+/** Riga di un abbonamento da pagare (o pagato) nel mese. hdr = { late, due }: lo stato già scritto nell'intestazione. */
+function monthItemRow(p, it, y, m, hdr) {
+  const row = el("div", "row");
+  const ck = el("button", "ck" + (it.paid ? " on" : ""), it.paid ? "✓" : "");
+  ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", !!it.paid); ck.setAttribute("aria-label", `${it.sub.name} pagato`);
+  if (it.paid) ck.title = `Pagato il ${fmtShort(new Date(it.paid.on))}`;
+  ck.addEventListener("click", () => { setPaid(y, m, it.sub, p.key, it.share, !it.paid); if (A && A.vibrate) A.vibrate(); save(); render(); });
+  const gr = el("div", "grow");
+  gr.append(el("div", it.paid ? "paidname" : null, it.sub.name));
+  if (!it.paid) {
+    // una sola riga secondaria: nuovo prezzo > scadenza diversa > rata
+    let line = null;
+    const nk = keyOf(new Date(y, m + 1, 1)), h = (it.sub.history || []).find((c) => c.from === nk);
+    if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(it.sub, ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004) line = el("div", "change", `Da ${MONTHS[(m + 1) % 12]}: ${chf(nv)} (nuovo prezzo)`); }
+    if (!line) {
+      let txt = null;
+      if (it.late) { if (!(hdr.late && it.late === hdr.late)) txt = `scaduto il ${fmtDM(it.due)} · ${it.late} g di ritardo`; }
+      else if (!(hdr.due && sameDay(it.due, hdr.due))) txt = `entro ${fmtDM(it.due)}`;
+      if (txt) line = el("div", "sub one", txt);
+    }
+    if (!line && (it.sub.cycle || 1) > 1) {
+      const mem = terms(it.sub, mkey(y, m)).members.find((x) => personKey(x.name) === p.key);
+      line = el("div", "sub one", it.sub.split === "rate" ? `rata di ${chf(mem ? mem.share : it.share)} ${PER[it.sub.cycle]}` : "rinnovo: quota intera");
+    }
+    if (line) gr.append(line);
+  }
+  const t = el("span"); t.innerHTML = tile(it.sub.cat);
+  row.append(ck, t.firstChild, gr, el("span", "amt" + (it.paid ? " paid" : ""), chf(it.share)));
+  return row;
+}
 function renderMonth(v) {
-  const { y, m } = view, key = mkey(y, m);
-  setTop(`${cap(MONTHS[m])} ${y}`,
-    topBtn("‹", () => { const d = new Date(y, m - 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, "Mese precedente"),
-    topBtn("Oggi", () => { view.y = now().getFullYear(); view.m = now().getMonth(); render(); }),
-    topBtn("›", () => { const d = new Date(y, m + 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, "Mese successivo"));
+  const { y, m } = view, key = mkey(y, m), n0 = now();
+  const isCur = y === n0.getFullYear() && m === n0.getMonth(), isFuture = new Date(y, m, 1) > new Date(n0.getFullYear(), n0.getMonth(), 1);
+  const btns = [topBtn("‹", () => { const d = new Date(y, m - 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, "Mese precedente")];
+  if (!isCur) btns.push(topBtn("Oggi", () => { view.y = now().getFullYear(); view.m = now().getMonth(); render(); }));
+  btns.push(topBtn("›", () => { const d = new Date(y, m + 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, "Mese successivo"));
+  setTop(`${cap(MONTHS[m])} ${y}`, ...btns);
   homeHint(v);
   if (!S.subs.length) {
     emptyState(v, "Benvenuto!", "Aggiungi gli abbonamenti che dividi con altre persone: l'app ti ricorda chi deve pagare e quanto.",
@@ -1052,36 +1107,34 @@ function renderMonth(v) {
   const all = people.flatMap((p) => p.items);
   const total = all.reduce((a, i) => a + i.share, 0), paid = all.filter((i) => i.paid).reduce((a, i) => a + i.share, 0);
   const lateCount = people.filter((p) => p.items.some((i) => i.late > 0) || arr.has(p.key)).length;
-  const sum = el("div", "group");
-  sum.innerHTML = `<div class="stats"><div><small>Da incassare</small><b>${chf(total)}</b></div><div><small>Incassato</small><b style="color:var(--ok)">${chf(paid)}</b></div><div><small>Mancante</small><b style="color:var(--warn)">${chf(total - paid)}</b></div></div>
-    <div class="bar"><i style="width:${total ? paid / total * 100 : 0}%"></i></div>${lateCount ? `<div class="latebar">${lateCount === 1 ? "1 persona è in ritardo" : lateCount + " persone sono in ritardo"}${pastTotal ? ` · ${chf(pastTotal)} dai mesi passati` : ""}</div>` : ""}`;
+  if (!people.length || (total < .005 && !pastTotal)) { v.append(el("div", "secfoot", "Questo mese nessuno deve pagare niente.")); return; }
+  // card riassunto
+  const sum = el("div", "group summary"), due = Math.max(0, total - paid);
+  if (due < .005 && !pastTotal) sum.innerHTML = `<small class="sub">${cap(MONTHS[m])}</small><div class="allok">✓ Tutti in pari</div><div class="sub">Incassati ${chf(paid)}</div>`;
+  else {
+    let r2 = "";
+    if (!isFuture && (lateCount || pastTotal)) r2 = (lateCount ? (lateCount === 1 ? "1 persona in ritardo" : `${lateCount} persone in ritardo`) : "") + (pastTotal ? (lateCount ? " · " : "") + `${chf(pastTotal)} dai mesi passati` : "");
+    sum.innerHTML = `<small class="sub">Da incassare a ${MONTHS[m]}</small><b class="hero">${chf(due)}</b><div class="bar"><i style="width:${total ? paid / total * 100 : 0}%"></i></div><div class="sub">Incassati ${chf(paid)} su ${chf(total)}</div>${r2 ? `<div class="sub late">${r2}</div>` : ""}`;
+  }
   v.append(sum);
-  if (!people.length) { v.append(el("div", "secfoot", "Questo mese nessuno deve pagare niente.")); return; }
+  if (settledSnap.key !== key) settledSnap = { key, set: new Set(people.filter((p) => p.items.length && p.items.every((i) => i.paid) && !arr.has(p.key)).map((p) => p.key)) };
+  const settled = [];
 
   for (const p of people) {
+    if (settledSnap.set.has(p.key)) { settled.push(p); continue; }
     const past = arr.has(p.key) ? arr.get(p.key).items : [];
     const owed = p.items.filter((i) => !i.paid), owedSum = owed.reduce((a, i) => a + i.share, 0) + past.reduce((a, i) => a + i.share, 0), late = Math.max(0, ...owed.map((i) => i.late), ...past.map((i) => i.late));
-    const head = el("div", "sechead"); head.append(el("span", null, p.name));
-    head.append(el("span", "st " + (!owedSum ? "ok" : late ? "late" : "due"), !owedSum ? "Pagato" : past.length ? `${past.length} ${past.length === 1 ? "mese arretrato" : "mesi arretrati"} · ${chf(owedSum)}` : late ? `in ritardo di ${late} ${late === 1 ? "giorno" : "giorni"} · ${chf(owedSum)}` : `Deve ${chf(owedSum)}`));
+    const head = el("div", "sechead"); head.append(el("span", "nm", p.name));
+    const hdr = {};
+    let stTxt, stCls = "st";
+    if (!owedSum) stTxt = "Pagato";
+    else if (past.length) { stTxt = `${past.length} ${past.length === 1 ? "mese arretrato" : "mesi arretrati"} · ${chf(owedSum)}`; stCls += " late"; }
+    else if (late) { stTxt = `in ritardo di ${late} ${late === 1 ? "giorno" : "giorni"} · ${chf(owedSum)}`; stCls += " late"; hdr.late = late; }
+    else { hdr.due = new Date(Math.min(...owed.map((i) => +i.due))); stTxt = `entro ${fmtDM(hdr.due)} · ${chf(owedSum)}`; }
+    head.append(el("span", stCls, stTxt));
     v.append(head);
     const g = el("div", "group");
-    for (const it of p.items) {
-      const row = el("div", "row");
-      const ck = el("button", "ck" + (it.paid ? " on" : ""), it.paid ? "✓" : "");
-      ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", !!it.paid); ck.setAttribute("aria-label", `${it.sub.name} pagato`);
-      ck.addEventListener("click", () => { setPaid(y, m, it.sub, p.key, it.share, !it.paid); if (A && A.vibrate) A.vibrate(); save(); render(); });
-      const gr = el("div", "grow");
-      gr.append(el("div", it.paid ? "paidname" : null, it.sub.name));
-      if (it.paid) gr.append(el("div", "sub ok", `Pagato il ${fmtShort(new Date(it.paid.on))}`));
-      else if (it.late) gr.append(el("div", "sub late", `Scaduto il ${fmtShort(it.due)} · in ritardo di ${it.late} ${it.late === 1 ? "giorno" : "giorni"}`));
-      else gr.append(el("div", "sub", `Da pagare entro ${fmtShort(it.due)}`));
-      if ((it.sub.cycle || 1) > 1) gr.append(el("div", "sub", it.sub.split === "rate" ? `Rata mensile (si paga ${PER[it.sub.cycle]})` : "Rinnovo: quota intera"));
-      const nk = keyOf(new Date(y, m + 1, 1)), h = (it.sub.history || []).find((c) => c.from === nk);
-      if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(it.sub, ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004 && !it.paid) gr.append(el("div", "change", `Da ${MONTHS[(m + 1) % 12]}: ${chf(nv)} (nuovo prezzo)`)); }
-      const t = el("span"); t.innerHTML = tile(it.sub.cat);
-      row.append(ck, t.firstChild, gr, el("span", "amt" + (it.paid ? " paid" : ""), chf(it.share)));
-      g.append(row);
-    }
+    for (const it of p.items) g.append(monthItemRow(p, it, y, m, hdr));
     if (past.length) {
       // menu a tendina: chiuso di default, si apre toccando
       const open = expandedPast.has(p.key), pastSum = past.reduce((a, i) => a + i.share, 0);
@@ -1091,13 +1144,13 @@ function renderMonth(v) {
       dr.addEventListener("click", () => { if (open) expandedPast.delete(p.key); else expandedPast.add(p.key); render(); });
       g.append(dr);
       for (const it of open ? past : []) {
-        const row = el("div", "row");
+        const row = el("div", "row indent");
         const ck = el("button", "ck", "");
         ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", `${it.sub.name} di ${MONTHS[it.m]} pagato`);
         ck.addEventListener("click", () => { setPaid(it.y, it.m, it.sub, p.key, it.share, true); if (A && A.vibrate) A.vibrate(); save(); render(); toast(`${p.name}: ${it.sub.name} di ${MONTHS[it.m]} pagato`); });
         const gr = el("div", "grow");
         gr.append(el("div", null, `${it.sub.name} · ${MONTHS[it.m]}${it.y !== y ? " " + it.y : ""}`));
-        gr.append(el("div", "sub late", `Scaduto il ${fmtShort(it.due)} · in ritardo di ${it.late} ${it.late === 1 ? "giorno" : "giorni"}`));
+        gr.append(el("div", "sub late one", `${it.late} g di ritardo`));
         const t = el("span"); t.innerHTML = tile(it.sub.cat);
         row.append(ck, t.firstChild, gr, el("span", "amt", chf(it.share)));
         g.append(row);
@@ -1111,15 +1164,31 @@ function renderMonth(v) {
       const cp = el("button", "act", "Copia"); cp.addEventListener("click", () => copyText(text));
       acts.append(wa, sms, cp); g.append(acts);
       const allRow = el("div", "row tap"); allRow.append(el("span", "grow link", "Segna tutto pagato"));
-      if (past.length) allRow.firstChild.textContent = `Segna tutto pagato (${chf(owedSum)})`;
+      if (past.length) allRow.firstChild.textContent = `Segna tutto pagato · ${chf(owedSum)}`;
       allRow.addEventListener("click", () => { owed.forEach((i) => setPaid(y, m, i.sub, p.key, i.share, true)); past.forEach((i) => setPaid(i.y, i.m, i.sub, p.key, i.share, true)); save(); render(); toast(`${p.name} ha pagato tutto`); });
       g.append(allRow);
+      if (!S.contacts[p.key]) {
+        const pr = el("div", "row");
+        const lab = el("label", null, "Numero"); lab.htmlFor = "ph-" + p.key;
+        const inp = el("input", "in link"); inp.type = "tel"; inp.id = "ph-" + p.key; inp.placeholder = "Aggiungi numero"; inp.value = ""; inp.inputMode = "tel";
+        inp.addEventListener("change", () => savePhone(p.key, inp.value, true));
+        pr.append(lab, inp); g.append(pr);
+      }
     }
-    const pr = el("div", "row");
-    const lab = el("label", null, "Numero"); lab.htmlFor = "ph-" + p.key;
-    const inp = el("input", "in link"); inp.type = "tel"; inp.id = "ph-" + p.key; inp.placeholder = `Aggiungi il numero di ${p.name}`; inp.value = S.contacts[p.key] || ""; inp.inputMode = "tel";
-    inp.addEventListener("change", () => { const vv = inp.value.trim(); if (vv) S.contacts[p.key] = vv; else delete S.contacts[p.key]; save(); render(); });
-    pr.append(lab, inp); g.append(pr);
+    v.append(g);
+  }
+  // persone in pari: una riga compressa per persona, si apre toccando
+  if (settled.length) {
+    v.append(el("div", "sechead", "In pari"));
+    const g = el("div", "group");
+    for (const p of settled) {
+      const open = expandedPaid.has(p.key), paidSum = p.items.filter((i) => i.paid).reduce((a, i) => a + i.share, 0);
+      const b = el("button", "settled" + (open ? " open" : "")); b.setAttribute("aria-expanded", open);
+      b.innerHTML = `<span class="grow nm">${esc(p.name)}</span><span class="okm">✓</span><span class="amt">${chf(paidSum)}</span><span class="chev">›</span>`;
+      b.addEventListener("click", () => { if (open) expandedPaid.delete(p.key); else expandedPaid.add(p.key); render(); });
+      g.append(b);
+      if (open) for (const it of p.items) g.append(monthItemRow(p, it, y, m, {}));
+    }
     v.append(g);
   }
 }
@@ -1133,22 +1202,19 @@ function renderSubs(v) {
     const t = terms(s, k), my = myShareOf(t); tot += monthly(s, t.total); mine += monthly(s, my);
     const row = el("div", "row tap"); const tl = el("span"); tl.innerHTML = tile(s.cat);
     const gr = el("div", "grow");
-    gr.append(el("div", null, s.name)); gr.firstChild.style.fontWeight = "700";
-    gr.append(el("div", "sub", t.members.length ? `Con ${t.members.map((x) => x.name).join(", ")} · tua quota ${chf(my)}` : "Solo tu"));
-    if ((s.cycle || 1) > 1) {
-      const rn = (() => { for (let i = 0; i < 13; i++) { const d = new Date(now().getFullYear(), now().getMonth() + i, 1); if (isRenewal(s, d.getMonth() + 1)) return MONTHS[d.getMonth()]; } return ""; })();
-      gr.append(el("div", "sub", s.split === "rate" ? `≈ ${chf(monthly(s, t.total))} al mese · rate mensili · rinnovo a ${rn}` : `Si chiede tutto al rinnovo · ${rn}`));
-    }
-    if (inTrial(s)) gr.append(el("div", "change", `Prova gratuita fino a ${fmtShort(new Date(s.trialEnd))}`));
-    else if (s.renewalAlert) { const c = nextCharge(s); if (c) gr.append(el("div", "sub", `Rinnovo ${fmtShort(c)} · avviso ${fmtShort(alertDate(c, s.notice, s.alertDays || 3))}`)); }
-    const fut = (s.history || []).filter((c) => c.from > k).sort((a, b) => (a.from < b.from ? -1 : 1))[0];
-    if (fut) gr.append(el("div", "change", `Da ${MONTHS[+fut.from.slice(5) - 1]} ${fut.from.slice(0, 4)}: ${chf(fut.total)}`));
+    // al massimo 2 righe: titolo (con l'eventuale prova gratuita) e una riga secondaria
+    const ttl = el("div", "ttl"); ttl.append(el("span", null, s.name));
+    if (inTrial(s)) ttl.append(el("span", "badge mid", `prova fino ${fmtDM(new Date(s.trialEnd))}`));
+    gr.append(ttl);
+    const who = t.members.length ? t.members.map((x) => x.name).join(", ") : "Solo tu";
+    const c = !inTrial(s) && ((s.cycle || 1) > 1 || s.renewalAlert) ? nextCharge(s) : null;
+    gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? `${who} · rinnovo ${fmtDM(c)}` : `${who} · tua ${chf(my)}`));
     const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if ((s.cycle || 1) > 1) right.append(el("span", "per", PER[s.cycle]));
     row.append(tl.firstChild, gr, right);
     row.addEventListener("click", () => editSub(s));
     g.append(row);
   }
-  v.append(g, el("div", "secfoot", `Totale ≈ ${chf(tot)} al mese. La tua parte: ≈ ${chf(mine)} al mese, ${chf(mine * 12)} all'anno.`));
+  v.append(g, el("div", "secfoot", `La tua parte ≈ ${chf(mine)} al mese`));
 }
 
 // ---------- foglio a schermo intero ----------
@@ -1216,7 +1282,7 @@ function editSub(sub) {
         sp.addEventListener("change", () => { pastPaid = sp.checked; draw(); }); rp.append(lp, sp); gs.append(rp);
       }
       body.append(gs);
-      body.append(el("div", "secfoot", `Dal ${fmtDate(startDate)}` + (startDate.getDate() > 1 ? ": nel primo mese la scadenza è quel giorno." : ".") + ` L'addebito è il ${startDate.getDate()} di ogni ${d.cycle === 1 ? "mese" : "rinnovo"}.`));
+      body.append(el("div", "secfoot", `L'addebito è il ${startDate.getDate()} di ogni ${d.cycle === 1 ? "mese" : "rinnovo"}.`));
       if (newPast) body.append(el("div", "secfoot", pastPaid ? "I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato." : "I mesi passati restano da pagare: in Questo mese, con ‹, vedi chi è in ritardo."));
       if (d.cycle > 1) {
         body.append(el("div", "sechead", "Rinnovo"));
@@ -1379,15 +1445,15 @@ function renderStats(v) {
   if (!S.subs.length) { emptyState(v, "Ancora niente da mostrare", "Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale.", [["Prova con dati di esempio", loadSample, true]]); return; }
   const k = keyOf(now()); let mine = 0, all = 0; const byCat = new Map();
   for (const s of S.subs) { const t = terms(s, k); mine += monthly(s, myShareOf(t)); all += monthly(s, t.total); byCat.set(s.cat, (byCat.get(s.cat) || 0) + monthly(s, myShareOf(t))); }
-  const g1 = el("div", "group"); g1.innerHTML = `<div class="kpis"><div><small>La tua parte</small><b>${chf(mine)}</b><small>al mese</small></div><div><small>All'anno</small><b>${chf(mine * 12)}</b><small>la tua parte</small></div><div><small>Risparmi</small><b>${chf((all - mine) * 12)}</b><small>all'anno dividendo</small></div></div>`;
-  v.append(g1, el("div", "secfoot", `In tutto gli abbonamenti costano ≈ ${chf(all)} al mese.`));
+  const g1 = el("div", "group"); g1.innerHTML = `<div class="kpis"><div><small class="sub">La tua parte</small><b class="hero">${chf(mine)}<span class="unit"> al mese</span></b><span class="sub">${chf(mine * 12)} all'anno · <span class="save">risparmi ${chf((all - mine) * 12)}</span></span><span class="sub">In tutto ≈ ${chf(all)} al mese</span></div></div>`;
+  v.append(g1);
   // ciambella
   const slices = [...byCat].filter((x) => x[1] > .004).sort((a, b) => b[1] - a[1]);
   v.append(el("div", "sechead", "La tua spesa per tipo"));
   const g2 = el("div", "group"), dn = el("div", "donut");
   const sum = slices.reduce((a, x) => a + x[1], 0) || 1, R = 40, C = 2 * Math.PI * R; let off = 0, arcs = "";
   for (const [c, val] of slices) { const len = val / sum * C; arcs += `<circle cx="58" cy="58" r="${R}" fill="none" stroke="${CATS[c].color}" stroke-width="16" stroke-dasharray="${Math.max(0, len - 1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 58 58)"/>`; off += len; }
-  dn.innerHTML = `<svg viewBox="0 0 116 116" role="img" aria-label="La tua spesa per tipo"><circle cx="58" cy="58" r="${R}" fill="none" stroke="var(--bg)" stroke-width="16"/>${arcs}<text x="58" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${mine.toFixed(2)}</text><text x="58" y="70" text-anchor="middle" font-size="8.5" fill="var(--ink2)">CHF al mese</text></svg>`;
+  dn.innerHTML = `<svg viewBox="0 0 116 116" role="img" aria-label="La tua spesa per tipo"><circle cx="58" cy="58" r="${R}" fill="none" stroke="var(--bg)" stroke-width="16"/>${arcs}<text x="58" y="63" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${mine.toFixed(2)}</text></svg>`;
   const lg = el("div", "legend"); for (const [c, val] of slices) lg.insertAdjacentHTML("beforeend", `<div><i style="background:${CATS[c].color}"></i><span>${CATS[c].name}</span><em>${chf(val)}</em></div>`);
   if (!slices.length) lg.append(el("span", "sub", "La tua parte è zero: paghi tutto con gli altri."));
   dn.append(lg); g2.append(dn); v.append(g2);
@@ -1400,11 +1466,11 @@ function renderStats(v) {
   for (let val = 0; val <= top; val += step) { const yy = H - B - (val / top) * (H - B - T); svg += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width=".6"/><text x="${L - 5}" y="${yy + 3}" text-anchor="end" font-size="8.5" fill="var(--ink2)">${val}</text>`; }
   data.forEach((d, i) => { const x = L + i * bw + bw * .2, w = bw * .6, hp = d.paid / top * (H - B - T), hm = d.miss / top * (H - B - T), base = H - B;
     svg += `<rect x="${x}" y="${base - hp}" width="${w}" height="${hp}" rx="2" fill="var(--accent)"/>`;
-    if (hm > .5) svg += `<rect x="${x}" y="${base - hp - hm}" width="${w}" height="${hm}" rx="2" fill="color-mix(in srgb, var(--warn) 55%, transparent)"/>`;
+    if (hm > .5) svg += `<rect x="${x}" y="${base - hp - hm}" width="${w}" height="${hm}" rx="2" fill="var(--track)"/>`;
     svg += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--ink2)">${MONTHS[d.m].slice(0, 3)}</text>`; });
   v.append(el("div", "sechead", "Incassi degli ultimi 6 mesi (CHF)"));
   const g3 = el("div", "group"); const ch = el("div", "chart"); ch.innerHTML = svg + "</svg>"; g3.append(ch);
-  g3.insertAdjacentHTML("beforeend", `<div class="key"><span><i style="background:var(--accent)"></i>Incassato</span><span><i style="background:color-mix(in srgb, var(--warn) 55%, transparent)"></i>Mancante</span></div>`);
+  g3.insertAdjacentHTML("beforeend", `<div class="key"><span><i style="background:var(--accent)"></i>Incassato</span><span><i style="background:var(--track)"></i>Mancante</span></div>`);
   v.append(g3);
   // puntualità
   const st = new Map();
@@ -1462,7 +1528,11 @@ function calendar(container, cv, opts) {
 // ---------- Promemoria ----------
 function renderReminders(v) {
   setTop("Promemoria", topBtn("+", () => editReminder(null), true, "Nuovo promemoria"));
-  if (!A) v.append(el("div", "hint", "Nella versione web le notifiche non sono disponibili: i promemoria decidono le scadenze e i ritardi, e li vedi aprendo l'app."));
+  if (!A && !S.settings.webNoteSeen) {
+    const h = el("div", "hint"); h.append(el("span", null, "Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app."));
+    const x = el("button", null, "✕"); x.setAttribute("aria-label", "Chiudi"); x.addEventListener("click", () => { S.settings.webNoteSeen = true; save(); render(); });
+    h.append(x); v.append(h);
+  }
   if (A && A.notificationsAllowed && !A.notificationsAllowed()) {
     const g = el("div", "group"), r = el("div", "row tap"); r.append(el("span", "grow link", "Attiva le notifiche"));
     r.addEventListener("click", () => { A.requestNotifications(); }); g.append(r);
@@ -1481,32 +1551,34 @@ function renderReminders(v) {
     mark: (d) => { const cls = []; const { y, m } = remView, n = now();
       for (const r of S.reminders) for (const x of shownIn(r, y, m)) if (x.getDate() === d) cls.push(x < n ? "past" : r.on ? "on" : "paused");
       return cls.includes("on") ? ["on"] : cls.includes("paused") ? ["paused"] : cls.length ? ["past"] : []; },
-    extra: (w) => {
-      const { y, m } = remView, n = now(), past = [];
-      for (const r of S.reminders) for (const x of shownIn(r, y, m)) if (x < n) past.push(`${r.label || subsLabel(r)}: ${fmtShort(x)} alle ${two(x.getHours())}:${two(x.getMinutes())}`);
-      w.append(el("div", "calnote", `${cap(MONTHS[m])} ha ${daysIn(y, m)} giorni. Pieno = promemoria in arrivo, chiaro = in pausa, tratteggiato = già passato.`));
-      if (past.length) { const pn = el("div", "calnote pastlist"); pn.innerHTML = `<b>Già passati a ${MONTHS[m]}:</b><br>` + past.map(esc).join("<br>"); w.append(pn); }
-    },
   });
+  // legenda (fuori da .cal) e promemoria già passati nel mese
+  g.insertAdjacentHTML("beforeend", `<div class="lg"><span><i class="on"></i>in arrivo</span><span><i class="paused"></i>in pausa</span><span><i class="past"></i>passato</span></div>`);
+  {
+    const { y, m } = remView, n = now(), past = [];
+    for (const r of S.reminders) for (const x of shownIn(r, y, m)) if (x < n) past.push(`${r.label || subsLabel(r)} · ${fmtShort(x)}, ${two(x.getHours())}:${two(x.getMinutes())}`);
+    if (past.length) { const pn = el("div", "calnote pastlist"); pn.innerHTML = `<div>Già passati a ${MONTHS[m]}</div>` + past.map((t) => `<div>${esc(t)}</div>`).join(""); g.append(pn); }
+  }
   v.append(g, el("div", "sechead", "I tuoi promemoria"));
   const list = el("div", "group");
   const rank = (r) => isEnded(r) ? 2 : r.on ? 0 : 1;
   [...S.reminders].sort((a, b) => rank(a) - rank(b) || ((nextOcc(a, 1)[0] || 0) - (nextOcc(b, 1)[0] || 0))).forEach((r) => {
     const ended = isEnded(r), row = el("div", "row tap" + (r.on && !ended ? "" : " off")), gg = el("div", "grow");
-    gg.append(el("div", null, r.label || whenText(r))); gg.firstChild.style.fontWeight = "700";
+    gg.append(el("div", null, r.label || whenText(r))); gg.firstChild.style.fontWeight = "600";
     if (r.label) gg.append(el("div", "sub", whenText(r)));
     const parts = [], last = lastOcc(r), nx = nextOcc(r, 1)[0];
     if (ended) parts.push(`Terminato il ${last ? withYear(last) : ""}`); else if (!r.on) parts.push("In pausa");
     else { if (nx && r.rep === "mese") parts.push(`Prossimo: ${fmtShort(nx)}`); if (last && r.rep === "mese") parts.push(`fino a ${withYear(last)}`); }
-    parts.push(r.all ? "Tutti gli abbonamenti" : (subsOf(r).map((s) => s.name).join(", ") || "Nessun abbonamento"));
-    gg.append(el("div", "sub", parts.join(" · ")));
+    if (!r.all) parts.push(subsOf(r).map((s) => s.name).join(", ") || "Nessun abbonamento");
+    if (parts.length) gg.append(el("div", "sub", parts.join(" · ")));
     gg.addEventListener("click", () => editReminder(r));
     row.append(gg);
     if (ended) row.append(el("span", "badge mid", "Terminato"));
     else { const sw = el("input", "switch"); sw.type = "checkbox"; sw.checked = r.on; sw.setAttribute("aria-label", "Attivo"); sw.addEventListener("change", () => { r.on = sw.checked; save(); render(); }); row.append(sw); }
     list.append(row);
   });
-  v.append(list, el("div", "secfoot", A ? "Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato." : "Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo."));
+  v.append(list);
+  if (A) v.append(el("div", "secfoot", "Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato."));
 }
 
 function editReminder(rem) {
@@ -1543,7 +1615,7 @@ function editReminder(rem) {
           const cn = el("div", "calnote"); cn.innerHTML = note; w.append(cn);
         },
       });
-      body.append(gc);
+      body.append(gc, el("div", "secfoot", "Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo."));
       // ripetizione
       body.append(el("div", "sechead", "Ripetizione"));
       const gr = el("div", "group"), rr = el("div", "row"), sg = el("div", "seg");
@@ -1709,7 +1781,16 @@ function renderSettings(v) {
     const i = el("input", "in link"); i.id = "set-" + k; i.type = type; i.placeholder = ph; i.value = st[k];
     i.addEventListener("change", () => { st[k] = i.value.trim(); save(); }); r.append(l, i); g5.append(r);
   }
-  v.append(g5, el("div", "secfoot", "Il numero viene aggiunto ai messaggi, così chi deve pagare sa subito dove mandare i soldi."));
+  // un numero per ogni persona nota (contatti salvati e persone degli abbonamenti)
+  const known = new Map();
+  for (const sb of S.subs) for (const t of [sb, ...(sb.history || [])]) for (const mm of t.members || []) { const pk = personKey(mm.name); if (pk && !known.has(pk)) known.set(pk, mm.name.trim()); }
+  for (const pk of Object.keys(S.contacts)) if (!known.has(pk)) known.set(pk, cap(pk));
+  for (const [pk, name] of [...known].sort((a, b) => a[1].localeCompare(b[1]))) {
+    const r = el("div", "row"), l = el("label", null, name); l.htmlFor = "phs-" + pk;
+    const i = el("input", "in link"); i.id = "phs-" + pk; i.type = "tel"; i.inputMode = "tel"; i.placeholder = "Aggiungi numero"; i.value = S.contacts[pk] || ""; i.setAttribute("aria-label", `Numero di ${name}`);
+    i.addEventListener("change", () => savePhone(pk, i.value, false)); r.append(l, i); g5.append(r);
+  }
+  v.append(g5, el("div", "secfoot", "Il numero viene usato per WhatsApp e SMS."));
   // sollecito (solo dove ci sono le notifiche)
   if (A) {
   v.append(el("div", "sechead", "Sollecito automatico"));
