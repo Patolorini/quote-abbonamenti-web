@@ -1,7 +1,9 @@
 # 05 · Collaudo (giro 1)
 
 Autore: revisore-lead (livello 3), 9 dicembre 2026.
-Verdetto giro 1: **DA CORREGGERE**. Le correzioni sono 3, piccole e solo di CSS o testo. Il resto è approvato.
+## Verdetto finale: **APPROVATO** (dopo il giro 1 di correzioni)
+
+Giro 1: DA CORREGGERE, 3 correzioni piccole (vedi sotto). Giro 2: tutte e 3 fatte e verificate.
 
 ## Cosa ho verificato
 - **Test.** Ho lanciato io `run-tests.sh`. Passano tutte e 10 le prove: test-themes, test-lock, test-intro, test-arrears, test-start, test-subrem, test-tutorial, test-rem-past, web-iphone e android-ui. Nessun errore.
@@ -54,3 +56,13 @@ Con la mescola al **60%** Oro sale a 4.80, Blu a 5.60, Aurora a 7.84 e Stelle a 
 3. **Mese, riga "rata" (decisione 7):** a 360 px "rata di CHF 16.50 all'anno" viene troncata in "all'a…" e perde il senso. La `.sub` della rata (e di "rinnovo: quota intera") **non si tronca**: `white-space: normal`, può andare a capo come `.change`. Il testo resta lo stesso.
 
 Dopo le correzioni: rilanciare `run-tests.sh` e rifare le foto 1, 2 e `xs/x-mese-360`, `xs/x-abbonamenti-360`.
+
+## Ricollaudo (giro 2): APPROVATO
+- `run-tests.sh` rilanciato da me: 10/10 senza errori.
+- Correzione 1: in `index.html` riga 123 `.act` ha `color-mix(in srgb, var(--accent) 60%, var(--fg))`. Contrasto minimo misurato: Oro 4.80:1.
+- Correzione 2: `xs/x-abbonamenti-360` mostra `tua CHF 49.50 · Giulia, Luc…` e `rinnovo 5 gen · Marco, Giulia`. L'importo è sempre intero e il troncamento colpisce i nomi.
+- Correzione 3: `xs/x-mese-360` mostra "rata di CHF 16.50 / all'anno" a capo, senza troncamento.
+
+## Per il prossimo giro (lista "Dopo")
+- Voci P2/P3 di `03-decisioni.md` §D.
+- Link in `--accent` puro con l'accento Oro: 2.95:1 su bianco. Il problema c'era già prima di questo giro. Va valutato un accento Oro più scuro per il testo.
