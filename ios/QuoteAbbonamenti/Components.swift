@@ -2,13 +2,22 @@ import SwiftUI
 
 // Mattoncini dell'interfaccia: schede, titoli di sezione, righe, controlli segmentati, icone.
 
+/// Scala dei caratteri (come --fs-title, --fs-hero, --fs-body, --fs-sub, --fs-min della versione web).
+enum FS {
+    static let title: CGFloat = 27
+    static let hero: CGFloat = 32
+    static let body: CGFloat = 17
+    static let sub: CGFloat = 13
+    static let min: CGFloat = 11.5
+}
+
 struct Card<Content: View>: View {
     @Environment(\.pal) private var pal
     let content: Content
     init(@ViewBuilder _ content: () -> Content) { self.content = content() }
     var body: some View {
         VStack(spacing: 0) { content }
-            .background(pal.cell, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(pal.cell, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -17,13 +26,17 @@ struct SecHead: View {
     let text: String
     var trailing: String? = nil
     var trailingColor: Color? = nil
+    /// Nome di una persona: colore del testo invece del grigio.
+    var strong: Bool = false
     var body: some View {
-        HStack {
-            Text(text.uppercased()).font(.system(size: 12.5)).foregroundStyle(pal.ink2).kerning(0.3)
-            Spacer()
-            if let trailing { Text(trailing).font(.system(size: 13, weight: .semibold)).foregroundStyle(trailingColor ?? pal.ink2) }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(text).font(.system(size: FS.sub, weight: .semibold)).foregroundStyle(strong ? pal.fg : pal.ink2).lineLimit(1)
+            Spacer(minLength: 0)
+            if let trailing {
+                Text(trailing).font(.system(size: FS.sub, weight: .semibold)).foregroundStyle(trailingColor ?? pal.ink2).multilineTextAlignment(.trailing)
+            }
         }
-        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
+        .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 8)
     }
 }
 
@@ -33,7 +46,7 @@ struct SecFoot: View {
     var color: Color? = nil
     init(_ text: String, color: Color? = nil) { self.text = text; self.color = color }
     var body: some View {
-        Text(text).font(.system(size: 13)).foregroundStyle(color ?? pal.ink2)
+        Text(text).font(.system(size: FS.sub)).foregroundStyle(color ?? pal.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
     }
@@ -48,8 +61,8 @@ struct Row<Content: View>: View {
     init(last: Bool = false, action: (() -> Void)? = nil, @ViewBuilder _ content: () -> Content) { self.last = last; self.action = action; self.content = content() }
     var body: some View {
         let inner = HStack(spacing: 12) { content }
-            .padding(.horizontal, 16).padding(.vertical, 11)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .contentShape(Rectangle())
         VStack(spacing: 0) {
             if let action { Button(action: action) { inner }.buttonStyle(.plain) } else { inner }
@@ -122,40 +135,25 @@ struct Badge: View {
     let kind: String // ok, mid, bad
     var body: some View {
         let c = kind == "ok" ? pal.ok : kind == "bad" ? pal.late : pal.warn
-        Text(text).font(.system(size: 12, weight: .bold)).foregroundStyle(c)
+        Text(text).font(.system(size: FS.min, weight: .bold)).foregroundStyle(c).lineLimit(1).fixedSize()
             .padding(.horizontal, 9).padding(.vertical, 3)
             .background(c.opacity(0.14), in: Capsule())
     }
 }
 
-struct ActButton: View {
+/// Pillola WhatsApp / SMS / Copia: larga quanto il testo, allineata a sinistra.
+struct ActPill: View {
     @Environment(\.pal) private var pal
     let title: String
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 9)
-                .background(pal.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .foregroundStyle(pal.accent)
+            Text(title).font(.system(size: FS.sub, weight: .semibold)).lineLimit(1)
+                .padding(.horizontal, 14).frame(height: 34)
+                .background(pal.accentSoft, in: Capsule())
+                .foregroundStyle(pal.actText)
+                .contentShape(Capsule())
         }.buttonStyle(.plain)
-    }
-}
-
-/// Campo per gli importi (accetta virgola e punto).
-struct AmountField: View {
-    @Environment(\.pal) private var pal
-    let placeholder: String
-    @Binding var value: Double
-    @State private var text = ""
-    @FocusState private var focused: Bool
-    var body: some View {
-        TextField(placeholder, text: $text)
-            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
-            .focused($focused)
-            .onAppear { text = amountText(value) }
-            .onChange(of: text) { _, t in value = parseAmount(t) }
-            .onChange(of: value) { _, v in if !focused && parseAmount(text) != v { text = amountText(v) } }
-            .onChange(of: focused) { _, f in if !f { text = amountText(value) } }
     }
 }
 
@@ -167,7 +165,7 @@ struct TopBar<Trailing: View>: View {
     init(_ title: String, @ViewBuilder trailing: () -> Trailing) { self.title = title; self.trailing = trailing() }
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 30, weight: .heavy)).foregroundStyle(pal.fg).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.system(size: FS.title, weight: .heavy)).foregroundStyle(pal.fg).lineLimit(1).minimumScaleFactor(0.7)
             Spacer()
             trailing.foregroundStyle(pal.accent)
         }
@@ -185,8 +183,9 @@ struct EmptyState: View {
         VStack(spacing: 10) {
             Image("logo-art").resizable().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 4).padding(.bottom, 6)
-            Text(title).font(.system(size: 22, weight: .bold)).foregroundStyle(pal.fg)
-            Text(text).font(.system(size: 15)).foregroundStyle(pal.ink2).multilineTextAlignment(.center).padding(.horizontal, 20)
+            Text(title).font(.system(size: FS.body, weight: .semibold)).foregroundStyle(pal.fg)
+            Text(text).font(.system(size: FS.sub)).foregroundStyle(pal.ink2).multilineTextAlignment(.center)
+                .frame(maxWidth: 260).padding(.horizontal, 20)
             ForEach(actions.indices, id: \.self) { i in
                 let a = actions[i]
                 Button(action: a.2) {

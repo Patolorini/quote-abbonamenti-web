@@ -108,9 +108,12 @@ struct Settings: Codable, Hashable {
     var webauthnId: String = ""
     var lastBackup: String? = nil
     var tutorialSeen: Bool? = nil
+    /// Solo per la versione web (banner sulle notifiche chiuso). Su iPhone non si usa:
+    /// si conserva così com'è, perché un backup importato e riesportato resti uguale.
+    var webNoteSeen: Bool? = nil
 
     init() {}
-    enum CodingKeys: String, CodingKey { case theme, accent, back, mode, twint, sign, fu, lock, lockDelay, lockMode, pinHash, pinSalt, webauthnId, lastBackup, tutorialSeen }
+    enum CodingKeys: String, CodingKey { case theme, accent, back, mode, twint, sign, fu, lock, lockDelay, lockMode, pinHash, pinSalt, webauthnId, lastBackup, tutorialSeen, webNoteSeen }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         theme = c.v(.theme, "predefinito"); accent = c.v(.accent, "#0F8A7A"); back = c.v(.back, "tinta")
@@ -120,6 +123,7 @@ struct Settings: Codable, Hashable {
         pinHash = c.v(.pinHash, ""); pinSalt = c.v(.pinSalt, ""); webauthnId = c.v(.webauthnId, "")
         lastBackup = try? c.decodeIfPresent(String.self, forKey: .lastBackup)
         tutorialSeen = try? c.decodeIfPresent(Bool.self, forKey: .tutorialSeen)
+        webNoteSeen = try? c.decodeIfPresent(Bool.self, forKey: .webNoteSeen)
         migrate()
     }
 

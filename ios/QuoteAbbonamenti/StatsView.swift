@@ -31,14 +31,7 @@ struct StatsView: View {
             return m.filter { $0.value > 0.004 }.sorted { $0.value > $1.value }
         }()
 
-        Card {
-            VStack(alignment: .leading, spacing: 0) {
-                kpi("La tua parte", chf(mine), "al mese", big: true).padding(16)
-                Rectangle().fill(pal.sep).frame(height: 0.5).padding(.horizontal, 16)
-                HStack(alignment: .top) { kpi("All'anno", chf(mine * 12), "la tua parte"); kpi("Risparmi", chf((all - mine) * 12), "all'anno dividendo") }.padding(16)
-            }
-        }
-        SecFoot("In tutto gli abbonamenti costano ≈ \(chf(all)) al mese.")
+        Card { summary(mine: mine, all: all) }
 
         SecHead(text: "La tua spesa per tipo")
         Card {
@@ -46,11 +39,9 @@ struct StatsView: View {
                 ZStack {
                     Chart(byCat, id: \.0) { c in
                         SectorMark(angle: .value("CHF", c.1), innerRadius: .ratio(0.62), angularInset: 1).foregroundStyle(Color(hex: CATS[c.0]?.color ?? "#8A8A8E"))
-                    }.frame(width: 116, height: 116)
-                    VStack(spacing: 0) {
-                        Text(String(format: "%.2f", mine)).font(.system(size: 14, weight: .bold)).foregroundStyle(pal.fg)
-                        Text("CHF al mese").font(.system(size: 9)).foregroundStyle(pal.ink2)
-                    }
+                    }.frame(width: 96, height: 96)
+                    Text(String(format: "%.2f", mine)).font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(pal.fg)
+                        .lineLimit(1).minimumScaleFactor(0.7).frame(width: 54)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     if byCat.isEmpty { Text("La tua parte è zero: paghi tutto con gli altri.").font(.system(size: 13)).foregroundStyle(pal.ink2) }
@@ -80,7 +71,7 @@ struct StatsView: View {
                     .foregroundStyle(by: .value("Tipo", b.kind))
                     .cornerRadius(3)
             }
-            .chartForegroundStyleScale(["Incassato": pal.accent, "Mancante": pal.warn.opacity(0.55)])
+            .chartForegroundStyleScale(["Incassato": pal.accent, "Mancante": pal.track])
             .chartLegend(position: .bottom, alignment: .leading)
             .frame(height: 190).padding(16)
         }
@@ -133,11 +124,19 @@ struct StatsView: View {
         }
     }
 
-    private func kpi(_ label: String, _ value: String, _ sub: String, big: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 12)).foregroundStyle(pal.ink2)
-            Text(value).font(.system(size: big ? 26 : 18, weight: .bold)).monospacedDigit().foregroundStyle(pal.fg).lineLimit(1).minimumScaleFactor(0.6)
-            Text(sub).font(.system(size: 12)).foregroundStyle(pal.ink2)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+    /// Card a colonna unica: la tua parte al mese, all'anno, il risparmio e il totale.
+    private func summary(mine: Double, all: Double) -> some View {
+        let heroText: Text = Text(chf(mine)).font(.system(size: FS.hero, weight: .heavy)).foregroundColor(pal.fg)
+            + Text(" al mese").font(.system(size: FS.body, weight: .regular)).foregroundColor(pal.ink2)
+        let yearText: Text = Text("\(chf(mine * 12)) all'anno · ").foregroundColor(pal.ink2)
+            + Text("risparmi \(chf((all - mine) * 12))").fontWeight(.semibold).foregroundColor(pal.ok)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("La tua parte").font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
+            heroText.monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).padding(.bottom, 6)
+            yearText.font(.system(size: FS.sub))
+            Text("In tutto ≈ \(chf(all)) al mese").font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
     }
 }

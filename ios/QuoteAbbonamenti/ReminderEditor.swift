@@ -74,6 +74,7 @@ struct ReminderEditor: View {
             Text(dayNote(s, active: active, last: last)).font(.system(size: 13)).foregroundStyle(pal.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 12)
         }
+        SecFoot("Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo.")
     }
 
     private func dayNote(_ s: Reminder, active: Bool, last: Date?) -> String {

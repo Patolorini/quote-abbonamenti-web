@@ -154,7 +154,7 @@ struct DecoPainter {
     private func drawBranch(_ ctx: inout GraphicsContext, _ size: CGSize, _ t: Double, _ cols: [String]) {
         var g = ctx
         let w = min(size.width * 0.62, 250.0), k = w / 220
-        g.opacity = 0.5
+        g.opacity = 0.42
         g.translateBy(x: size.width + 10, y: 2)
         g.rotate(by: .degrees(sin(t / 7 * .pi) * 2.2))
         g.translateBy(x: -w, y: 0)

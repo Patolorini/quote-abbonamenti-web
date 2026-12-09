@@ -75,3 +75,5 @@ func intlDigits(_ phone: String) -> String {
     if d.hasPrefix("0") { return "41" + d.dropFirst() }
     return d
 }
+/// "3 gen": giorno e mese abbreviato, senza giorno della settimana.
+func fmtDM(_ d: Date) -> String { "\(d.d) \(MONTHS[d.mo].prefix(3))" }

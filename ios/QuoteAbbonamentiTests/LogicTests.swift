@@ -88,4 +88,21 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(back.payments["2026-01"]?["x|giulia"]?.amount, 4.95)
         XCTAssertEqual(back.settings.twint, "079 123")
     }
+
+    func testWebNoteSeenKeptInBackup() throws {
+        let web = """
+        {"v":1,"subs":[],"settings":{"theme":"predefinito","webNoteSeen":true}}
+        """
+        let d = try JSONDecoder().decode(AppData.self, from: Data(web.utf8))
+        XCTAssertEqual(d.settings.webNoteSeen, true)
+        let again = try JSONDecoder().decode(AppData.self, from: JSONEncoder().encode(d))
+        XCTAssertEqual(again.settings.webNoteSeen, true)
+        let old = try JSONDecoder().decode(AppData.self, from: Data(#"{"v":1,"subs":[],"settings":{}}"#.utf8))
+        XCTAssertNil(old.settings.webNoteSeen)
+    }
+
+    func testShortDayMonth() {
+        XCTAssertEqual(fmtDM(D(2027, 0, 3)), "3 gen")
+        XCTAssertEqual(fmtDM(D(2026, 11, 18)), "18 dic")
+    }
 }

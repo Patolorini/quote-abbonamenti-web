@@ -210,12 +210,36 @@ struct SettingsView: View {
                 Text("Numero TWINT")
                 TextField("079 123 45 67", text: $st.data.settings.twint).keyboardType(.phonePad).multilineTextAlignment(.trailing).foregroundStyle(pal.accent)
             }
-            Row(last: true) {
+            let people = knownPeople()
+            Row(last: people.isEmpty) {
                 Text("Firma")
                 TextField("Il tuo nome", text: $st.data.settings.sign).multilineTextAlignment(.trailing).foregroundStyle(pal.accent)
             }
+            ForEach(Array(people.enumerated()), id: \.element.id) { i, person in
+                Row(last: i == people.count - 1) {
+                    Text(person.name).foregroundStyle(pal.fg).lineLimit(1)
+                    PhoneField(pk: person.key, name: person.name)
+                }
+            }
         }
-        SecFoot("Il numero viene aggiunto ai messaggi, così chi deve pagare sa subito dove mandare i soldi.")
+        SecFoot("Il numero viene usato per WhatsApp e SMS.")
+    }
+
+    /// Tutte le persone note: quelle degli abbonamenti (anche nei cambi di prezzo) e quelle con un numero salvato.
+    private func knownPeople() -> [KnownPerson] {
+        var names: [String: String] = [:]
+        for sb in store.data.subs {
+            let lists: [[Member]] = [sb.members] + sb.history.map(\.members)
+            for list in lists {
+                for mm in list {
+                    let pk = personKey(mm.name)
+                    if !pk.isEmpty && names[pk] == nil { names[pk] = mm.name.trimmingCharacters(in: .whitespaces) }
+                }
+            }
+        }
+        for pk in store.data.contacts.keys where names[pk] == nil && !pk.isEmpty { names[pk] = cap(pk) }
+        let out: [KnownPerson] = names.map { KnownPerson(key: $0.key, name: $0.value) }
+        return out.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
     }
 
     @ViewBuilder private var followUp: some View {
@@ -257,6 +281,13 @@ struct SettingsView: View {
         }
         SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
     }
+}
+
+/// Persona nota, con la chiave usata per i contatti (nome in minuscolo).
+struct KnownPerson: Identifiable {
+    let key: String
+    let name: String
+    var id: String { key }
 }
 
 /// Icona del tema nella scelta dei temi.

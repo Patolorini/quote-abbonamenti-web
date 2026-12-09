@@ -99,13 +99,12 @@ struct RemindersView: View {
                                 for r in store.data.reminders { for x in shownIn(r, store.remY, store.remM) where x.d == d { if x < n { past = true } else if r.on { on = true } else { paused = true } } }
                                 return on ? ["on"] : paused ? ["paused"] : past ? ["past"] : []
                             })
-                            Text("\(cap(MONTHS[store.remM])) ha \(daysIn(store.remY, store.remM)) giorni. Pieno = promemoria in arrivo, chiaro = in pausa, tratteggiato = già passato.")
-                                .font(.system(size: 13)).foregroundStyle(pal.ink2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 8)
-                            let pastList = store.data.reminders.flatMap { r in shownIn(r, store.remY, store.remM).filter { $0 < now() }.map { x in "\(r.label.isEmpty ? (r.all ? "Tutti gli abbonamenti" : store.data.subsOf(r).map(\.name).joined(separator: ", ")) : r.label): \(fmtShort(x)) alle \(two(x.hh)):\(two(x.mi))" } }
+                            CalendarLegend()
+                            let pastList: [String] = pastReminders(store.remY, store.remM)
                             if !pastList.isEmpty {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Già passati a \(MONTHS[store.remM]):").font(.system(size: 13, weight: .bold)).foregroundStyle(pal.fg)
-                                    ForEach(pastList.indices, id: \.self) { i in Text(pastList[i]).font(.system(size: 13)).foregroundStyle(pal.ink2) }
+                                    Text("Già passati a \(MONTHS[store.remM])").font(.system(size: FS.sub, weight: .semibold)).foregroundStyle(pal.fg)
+                                    ForEach(pastList.indices, id: \.self) { i in Text(pastList[i]).font(.system(size: FS.sub)).foregroundStyle(pal.fg) }
                                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 12)
                             }
                         }
@@ -126,6 +125,17 @@ struct RemindersView: View {
         Notifications.requestPermission { _ in Notifications.status { auth = $0 } }
     }
 
+    /// Promemoria già passati nel mese mostrato: "Tutti gli abbonamenti · gio 3 dic, 09:00".
+    private func pastReminders(_ y: Int, _ m: Int) -> [String] {
+        let n = now()
+        var out: [String] = []
+        for r in store.data.reminders {
+            let name = r.label.isEmpty ? (r.all ? "Tutti gli abbonamenti" : store.data.subsOf(r).map(\.name).joined(separator: ", ")) : r.label
+            for x in shownIn(r, y, m) where x < n { out.append("\(name) · \(fmtShort(x)), \(two(x.hh)):\(two(x.mi))") }
+        }
+        return out
+    }
+
     @ViewBuilder private var list: some View {
         let rank = { (r: Reminder) in isEnded(r) ? 2 : r.on ? 0 : 1 }
         let sorted = store.data.reminders.sorted { a, b in
@@ -137,9 +147,10 @@ struct RemindersView: View {
                 Row(last: i == sorted.count - 1) {
                     Button { editing = r } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(r.label.isEmpty ? whenText(r) : r.label).fontWeight(.bold).foregroundStyle(pal.fg)
-                            if !r.label.isEmpty { Text(whenText(r)).font(.system(size: 13)).foregroundStyle(pal.ink2) }
-                            Text(details(r, ended)).font(.system(size: 13)).foregroundStyle(pal.ink2)
+                            Text(r.label.isEmpty ? whenText(r) : r.label).fontWeight(.semibold).foregroundStyle(pal.fg)
+                            if !r.label.isEmpty { Text(whenText(r)).font(.system(size: FS.sub)).foregroundStyle(pal.ink2) }
+                            let det = details(r, ended)
+                            if !det.isEmpty { Text(det).font(.system(size: FS.sub)).foregroundStyle(pal.ink2) }
                         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }.buttonStyle(.plain).opacity(r.on && !ended ? 1 : 0.55)
                     if ended { Badge(text: "Terminato", kind: "mid") }
@@ -161,8 +172,33 @@ struct RemindersView: View {
             if let nx, r.rep == "mese" { parts.append("Prossimo: \(fmtShort(nx))") }
             if let last, r.rep == "mese" { parts.append("fino a \(withYear(last))") }
         }
-        let names = store.data.subsOf(r).map(\.name).joined(separator: ", ")
-        parts.append(r.all ? "Tutti gli abbonamenti" : names.isEmpty ? "Nessun abbonamento" : names)
+        if !r.all {
+            let names = store.data.subsOf(r).map(\.name).joined(separator: ", ")
+            parts.append(names.isEmpty ? "Nessun abbonamento" : names)
+        }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Legenda del calendario dei promemoria: pieno = in arrivo, chiaro = in pausa, tratteggiato = passato.
+struct CalendarLegend: View {
+    @Environment(\.pal) private var pal
+    var body: some View {
+        HStack(spacing: 14) {
+            item("in arrivo") { Circle().fill(pal.accent) }
+            item("in pausa") { Circle().fill(pal.accentSoft) }
+            item("passato") { Circle().strokeBorder(pal.accent, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])) }
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: FS.min)).foregroundStyle(pal.ink2)
+        .padding(.horizontal, 16).padding(.bottom, 8)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func item<Dot: View>(_ label: String, @ViewBuilder dot: () -> Dot) -> some View {
+        HStack(spacing: 5) {
+            dot().frame(width: 10, height: 10)
+            Text(label)
+        }
     }
 }

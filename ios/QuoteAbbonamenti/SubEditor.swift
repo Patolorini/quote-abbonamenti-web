@@ -121,7 +121,7 @@ struct SubEditor: View {
                 }
             }
         }
-        SecFoot("Dal \(fmtDate(startDate))" + (startDate.d > 1 ? ": nel primo mese la scadenza è quel giorno." : ".") + " L'addebito è il \(startDate.d) di ogni \(d.cycle == 1 ? "mese" : "rinnovo").")
+        SecFoot("L'addebito è il \(startDate.d) di ogni \(d.cycle == 1 ? "mese" : "rinnovo").")
         if newPast > 0 { SecFoot(pastPaid ? "I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato." : "I mesi passati restano da pagare: in Questo mese li trovi tra gli arretrati.") }
     }
 

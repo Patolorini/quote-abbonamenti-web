@@ -82,12 +82,17 @@ struct Palette {
 
     var accent: Color { Color(hex: accentHex) }
     var bg: Color { Color(hex: bgHex) }
-    var cell: Color { deco != nil ? Color(hex: cellHex, opacity: 0.86) : Color(hex: cellHex) }
+    var cell: Color { deco != nil ? Color(hex: cellHex, opacity: 0.92) : Color(hex: cellHex) }
     var cellSolid: Color { Color(hex: cellHex) }
     var accentSoft: Color { Color(hex: mix(accentHex, cellHex, 0.2)) }
     var onAccent: Color = .white
-    var fg: Color { dark ? Color(hex: "#F2F2F7") : Color(hex: "#14201E") }
-    var ink2: Color { dark ? Color(hex: "#8D8D93") : Color(hex: "#6F7C79") }
+    var fgHex: String { dark ? "#F2F2F7" : "#14201E" }
+    var fg: Color { Color(hex: fgHex) }
+    var ink2: Color { dark ? Color(hex: "#8D8D93") : Color(hex: "#636F6C") }
+    /// Traccia delle barre (parte non ancora incassata): accento al 35% sulla cella.
+    var track: Color { Color(hex: mix(accentHex, cellHex, 0.35)) }
+    /// Testo delle pillole WhatsApp/SMS/Copia: accento al 60% mescolato al testo, per il contrasto.
+    var actText: Color { Color(hex: mix(accentHex, fgHex, 0.6)) }
     var sep: Color { dark ? Color(hex: mix(cellHex, "#FFFFFF", 0.8)) : Color(hex: "#DCDFE0") }
     var late: Color { dark ? Color(hex: "#FF6961") : Color(hex: "#D7372F") }
     var ok: Color { dark ? Color(hex: "#5FD38D") : Color(hex: "#1F9D5C") }

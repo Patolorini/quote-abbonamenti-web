@@ -94,7 +94,7 @@ struct TabBar: View {
                 Button { store.tab = t.id } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon).font(.system(size: 21, weight: .regular)).frame(height: 26)
-                        Text(t.title).font(.system(size: 10.5, weight: on ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(t.title).font(.system(size: 10.5, weight: on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 4)
                     .foregroundStyle(on ? pal.accent : pal.ink2)
