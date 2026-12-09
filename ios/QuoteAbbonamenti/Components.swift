@@ -214,3 +214,21 @@ extension View {
     /// Contenuto di una schermata che scorre, con larghezza massima su iPad.
     func screen() -> some View { self.frame(maxWidth: 640).frame(maxWidth: .infinity).padding(.horizontal, 16) }
 }
+
+/// Campo per gli importi (accetta virgola e punto).
+struct AmountField: View {
+    @Environment(\.pal) private var pal
+    let placeholder: String
+    @Binding var value: Double
+    @State private var text = ""
+    @FocusState private var focused: Bool
+    var body: some View {
+        TextField(placeholder, text: $text)
+            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
+            .focused($focused)
+            .onAppear { text = amountText(value) }
+            .onChange(of: text) { _, t in value = parseAmount(t) }
+            .onChange(of: value) { _, v in if !focused && parseAmount(text) != v { text = amountText(v) } }
+            .onChange(of: focused) { _, f in if !f { text = amountText(value) } }
+    }
+}
