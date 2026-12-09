@@ -8,7 +8,6 @@ struct TutorialView: View {
     let again: Bool
     @State private var player: AVPlayer? = Bundle.main.url(forResource: "tutorial", withExtension: "mp4").map { AVPlayer(url: $0) }
     @State private var ended = false
-    @State private var newSub = false
 
     var body: some View {
         let first = !again && store.data.subs.isEmpty
@@ -32,7 +31,7 @@ struct TutorialView: View {
             VStack(spacing: 10) {
                 Button {
                     close()
-                    if first { store.tab = "abbonamenti"; newSub = true }
+                    if first { store.tab = "abbonamenti"; store.openNewSub = true }
                 } label: {
                     Text(first ? "Aggiungi il primo abbonamento" : "Fatto").font(.system(size: 17, weight: .heavy))
                         .frame(maxWidth: .infinity).padding(.vertical, 15)
@@ -58,7 +57,6 @@ struct TutorialView: View {
             withAnimation(.easeInOut(duration: 0.4).repeatCount(3, autoreverses: true)) { ended = true }
         }
         .onDisappear { player?.pause() }
-        .sheet(isPresented: $newSub) { SubEditor(sub: nil).environment(store).environment(\.pal, pal) }
     }
 
     private func close() {

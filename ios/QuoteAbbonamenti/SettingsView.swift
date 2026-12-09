@@ -58,7 +58,7 @@ struct SettingsView: View {
         }
         .alert("Importa backup", isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
             Button("Sostituisci", role: .destructive) {
-                if var j = pendingImport { j.exportedAt = nil; j.settings.migrate(); store.data = j; store.show("Backup importato") }
+                if var j = pendingImport { j.exportedAt = nil; j.settings.migrate(); if j.settings.tutorialSeen == nil { j.settings.tutorialSeen = !j.subs.isEmpty }; store.data = j; store.show("Backup importato") }
                 pendingImport = nil
             }
             Button("Annulla", role: .cancel) { pendingImport = nil }

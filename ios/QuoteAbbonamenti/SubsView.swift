@@ -21,6 +21,7 @@ struct SubsView: View {
                 }.screen().padding(.bottom, 24).padding(.top, 6)
             }
         }
+        .onAppear { if store.openNewSub { store.openNewSub = false; newSub = true } }
         .sheet(item: $editing) { s in SubEditor(sub: s).environment(store).environment(\.pal, pal) }
         .sheet(isPresented: $newSub) { SubEditor(sub: nil).environment(store).environment(\.pal, pal) }
     }

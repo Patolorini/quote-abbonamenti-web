@@ -104,7 +104,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { pending in
             center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(prefix) })
-            var cats = Set<UNNotificationCategory>()
+            var cats: [String: UNNotificationCategory] = [:]
             let enc = JSONEncoder()
             for (i, n) in plan.enumerated() {
                 let content = UNMutableNotificationContent()
@@ -112,12 +112,12 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
                 content.body = n.body
                 content.sound = .default
                 if !n.actions.isEmpty {
-                    let catId = "qa-cat-\(i)"
+                    let catId = "qa-cat-" + n.actions.map { $0.title }.joined(separator: "|")
                     var acts = n.actions.enumerated().map { j, a in
                         UNNotificationAction(identifier: "pay\(j)", title: a.title, options: [.authenticationRequired])
                     }
                     acts.append(UNNotificationAction(identifier: "snooze", title: "Ricordamelo domani", options: []))
-                    cats.insert(UNNotificationCategory(identifier: catId, actions: acts, intentIdentifiers: [], options: []))
+                    cats[catId] = UNNotificationCategory(identifier: catId, actions: acts, intentIdentifiers: [], options: [])
                     content.categoryIdentifier = catId
                     let payload = n.actions.map { $0.items }
                     if let j = try? enc.encode(payload) { content.userInfo = ["pay": String(decoding: j, as: UTF8.self)] }
@@ -126,7 +126,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
                 let req = UNNotificationRequest(identifier: "\(prefix)\(i)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false))
                 center.add(req)
             }
-            center.setNotificationCategories(cats)
+            center.setNotificationCategories(Set(cats.values))
         }
     }
 

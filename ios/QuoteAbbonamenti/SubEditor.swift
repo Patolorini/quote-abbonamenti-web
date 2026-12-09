@@ -103,7 +103,7 @@ struct SubEditor: View {
             Row(last: true) { Seg(options: [("rate", "Una rata al mese"), ("unica", "Tutto al rinnovo")], value: $d.split) }
         }
         SecFoot(d.split == "rate" ? "La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza."
-                : "Nel mese del rinnovo (\(MONTHS[d.renewal - 1])) ognuno paga la quota intera; negli altri mesi niente.")
+                : "Nel mese del rinnovo (\(MONTHS[((d.renewal - 1) % 12 + 12) % 12])) ognuno paga la quota intera; negli altri mesi niente.")
     }
 
     @ViewBuilder private var startSection: some View {
@@ -149,11 +149,11 @@ struct SubEditor: View {
         Card {
             ForEach(d.members.indices, id: \.self) { i in
                 Row {
-                    TextField("Nome", text: $d.members[i].name)
+                    TextField("Nome", text: Binding<String>(get: { i < d.members.count ? d.members[i].name : "" }, set: { v in if i < d.members.count { d.members[i].name = v } }))
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8))
-                    AmountField(placeholder: "0.00", value: $d.members[i].share)
+                    AmountField(placeholder: "0.00", value: Binding<Double>(get: { i < d.members.count ? d.members[i].share : 0 }, set: { v in if i < d.members.count { d.members[i].share = v } }))
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8)).frame(maxWidth: 96)
-                    Button { d.members.remove(at: i) } label: { Image(systemName: "xmark").foregroundStyle(pal.accent) }.buttonStyle(.plain).accessibilityLabel("Rimuovi persona")
+                    Button { if i < d.members.count { d.members.remove(at: i) } } label: { Image(systemName: "xmark").foregroundStyle(pal.accent) }.buttonStyle(.plain).accessibilityLabel("Rimuovi persona")
                 }
             }
             Row(action: { d.members.append(Member(name: "", share: 0)) }) { LinkText("+ Aggiungi persona") }

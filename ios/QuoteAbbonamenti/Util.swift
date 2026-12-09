@@ -11,7 +11,7 @@ let COST: [Int: String] = [1: "Costo mensile", 3: "Costo trimestrale", 6: "Costo
 let cal: Calendar = {
     var c = Calendar(identifier: .gregorian)
     c.locale = Locale(identifier: "it_CH")
-    c.timeZone = .current
+    c.timeZone = TimeZone.autoupdatingCurrent
     c.firstWeekday = 2
     return c
 }()
@@ -60,10 +60,11 @@ func amountText(_ v: Double) -> String { v > 0 ? String(format: "%.2f", v) : "" 
 
 private let isoFrac: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f }()
 private let isoPlain: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f }()
+private let isoDay: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withFullDate]; f.timeZone = TimeZone.current; return f }()
 func isoString(_ d: Date) -> String { isoFrac.string(from: d) }
 func parseISO(_ s: String?) -> Date? {
     guard let s, !s.isEmpty else { return nil }
-    return isoFrac.date(from: s) ?? isoPlain.date(from: s)
+    return isoFrac.date(from: s) ?? isoPlain.date(from: s) ?? isoDay.date(from: s)
 }
 func dateOf(_ s: String?) -> Date { parseISO(s) ?? Date(timeIntervalSince1970: 0) }
 

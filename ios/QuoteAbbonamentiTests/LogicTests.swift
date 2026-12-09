@@ -105,4 +105,24 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(fmtDM(D(2027, 0, 3)), "3 gen")
         XCTAssertEqual(fmtDM(D(2026, 11, 18)), "18 dic")
     }
+
+    func testDateOnlyISOIsAccepted() {
+        guard let d = parseISO("2026-05-01") else { return XCTFail("data senza ora non letta") }
+        XCTAssertEqual("\(d.y)-\(d.mo + 1)-\(d.d)", "2026-5-1")
+    }
+
+    func testSQLiteSaveWithDuplicateIdsKeepsData() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("test-dup-\(UUID().uuidString).sqlite")
+        var d = AppData()
+        var a = Sub(id: "dup", name: "Uno"); a.total = 10
+        var b = Sub(id: "dup", name: "Due"); b.total = 12
+        d.subs = [a, b]
+        var r1 = Reminder(); r1.id = "rr"
+        var r2 = Reminder(); r2.id = "rr"; r2.day = 7
+        d.reminders = [r1, r2]
+        Database(url: url).save(d)
+        let back = Database(url: url).load()
+        XCTAssertEqual(back.subs.count, 1, "id doppio: non deve perdere tutto il salvataggio")
+        XCTAssertEqual(back.reminders.count, 1)
+    }
 }

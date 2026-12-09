@@ -14,6 +14,7 @@ final class AppStore {
     var remY = Date().y
     var remM = Date().mo
     var tutorialAgain = false
+    var openNewSub = false // chiesto dal tutorial: la scheda "Abbonamenti" apre il nuovo abbonamento
 
     @ObservationIgnored private let db = Database()
     @ObservationIgnored private var saveTask: Task<Void, Never>?

@@ -80,7 +80,7 @@ struct StatsView: View {
 
         SecHead(text: "Più cari (al mese)")
         let ranked = data.subs.map { ($0, monthly($0, terms($0, k).total)) }.sorted { $0.1 > $1.1 }.prefix(5)
-        let mx = ranked.first?.1 ?? 1
+        let mx: Double = max(0.01, ranked.first?.1 ?? 1)
         Card {
             ForEach(Array(ranked.enumerated()), id: \.offset) { i, r in
                 Row(last: i == ranked.count - 1) {

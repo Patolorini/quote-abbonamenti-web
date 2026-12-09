@@ -87,10 +87,10 @@ final class Database {
         exec("BEGIN IMMEDIATE;")
         var ok = exec("DELETE FROM subs; DELETE FROM reminders; DELETE FROM payments; DELETE FROM contacts;")
         for (i, s) in data.subs.enumerated() {
-            if let j = try? enc.encode(s) { ok = ok && query("INSERT INTO subs (id, pos, data) VALUES (?, ?, ?)", [s.id, i, String(decoding: j, as: UTF8.self)]) }
+            if let j = try? enc.encode(s) { ok = ok && query("INSERT OR REPLACE INTO subs (id, pos, data) VALUES (?, ?, ?)", [s.id, i, String(decoding: j, as: UTF8.self)]) }
         }
         for (i, r) in data.reminders.enumerated() {
-            if let j = try? enc.encode(r) { ok = ok && query("INSERT INTO reminders (id, pos, data) VALUES (?, ?, ?)", [r.id, i, String(decoding: j, as: UTF8.self)]) }
+            if let j = try? enc.encode(r) { ok = ok && query("INSERT OR REPLACE INTO reminders (id, pos, data) VALUES (?, ?, ?)", [r.id, i, String(decoding: j, as: UTF8.self)]) }
         }
         for (mk, items) in data.payments { for (k, p) in items {
             ok = ok && query("INSERT INTO payments (month, item, paid_on, amount) VALUES (?, ?, ?, ?)", [mk, k, p.on, p.amount])
