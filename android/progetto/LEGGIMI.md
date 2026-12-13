@@ -41,7 +41,7 @@ L'interfaccia è in `assets/www/index.html` (HTML e JavaScript), la parte Androi
 Per provare l'interfaccia basta aprire `assets/www/index.html` nel browser del computer.
 
 ### Chiave di firma — importante
-`keystore/quote-abbonamenti.jks` (password `quoteabbonamenti`) firma l'APK. **Conservala**: per installare un aggiornamento sopra la versione già installata (senza perdere i dati) l'APK nuovo deve essere firmato con la stessa chiave. Se pubblichi sul Play Store, crea una chiave tua con una password segreta.
+`keystore/quote-abbonamenti.jks` (non è nel repository; la password si passa con la variabile `KS_PASS`) firma l'APK. **Conservala**: per installare un aggiornamento sopra la versione già installata (senza perdere i dati) l'APK nuovo deve essere firmato con la stessa chiave. Se pubblichi sul Play Store, crea una chiave tua con una password segreta.
 
 ## Pubblicare sul Google Play Store
 Serve un account Google Play Console (25 USD una volta sola). Il Play Store richiede un pacchetto AAB con target Android recente e la compilazione con Android Studio: questo progetto è pensato per l'installazione diretta dell'APK. Per il Play Store conviene importare `assets/` e `src/` in un progetto Android Studio.
