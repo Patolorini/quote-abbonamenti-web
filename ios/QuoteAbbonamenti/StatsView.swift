@@ -40,17 +40,17 @@ struct StatsView: View {
                     Chart(byCat, id: \.0) { c in
                         SectorMark(angle: .value("CHF", c.1), innerRadius: .ratio(0.62), angularInset: 1).foregroundStyle(Color(hex: CATS[c.0]?.color ?? "#8A8A8E"))
                     }.frame(width: 96, height: 96)
-                    Text(String(format: "%.2f", mine)).font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(pal.fg)
+                    Text(String(format: "%.2f", mine)).fs(13, .bold).monospacedDigit().foregroundStyle(pal.fg)
                         .lineLimit(1).minimumScaleFactor(0.7).frame(width: 54)
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    if byCat.isEmpty { Text("La tua parte è zero: paghi tutto con gli altri.").font(.system(size: 13)).foregroundStyle(pal.ink2) }
+                    if byCat.isEmpty { Text("La tua parte è zero: paghi tutto con gli altri.").fs(13).foregroundStyle(pal.ink2) }
                     ForEach(byCat, id: \.0) { c in
                         HStack(spacing: 6) {
                             Circle().fill(Color(hex: CATS[c.0]?.color ?? "#8A8A8E")).frame(width: 8, height: 8)
-                            Text(CATS[c.0]?.name ?? c.0).font(.system(size: 13)).foregroundStyle(pal.fg)
+                            Text(CATS[c.0]?.name ?? c.0).fs(13).foregroundStyle(pal.fg)
                             Spacer()
-                            Text(chf(c.1)).font(.system(size: 13)).monospacedDigit().foregroundStyle(pal.ink2)
+                            Text(chf(c.1)).fs(13).monospacedDigit().foregroundStyle(pal.ink2)
                         }
                     }
                 }
@@ -59,7 +59,7 @@ struct StatsView: View {
 
         let months = (0..<6).reversed().map { i in D(now().y, now().mo - i, 1) }
         let bars: [Bar] = months.flatMap { dd -> [Bar] in
-            let its = data.peopleFor(dd.y, dd.mo).flatMap(\.items)
+            let its = store.people(dd.y, dd.mo).flatMap(\.items)
             let paid = its.filter { $0.paid != nil }.reduce(0) { $0 + $1.share }, tot = its.reduce(0) { $0 + $1.share }
             let lab = String(MONTHS[dd.mo].prefix(3))
             return [Bar(month: lab, kind: "Incassato", value: paid), Bar(month: lab, kind: "Mancante", value: tot - paid)]
@@ -97,7 +97,7 @@ struct StatsView: View {
     @ViewBuilder private func punctuality(_ months: [Date]) -> some View {
         let rows: [(name: String, n: Int, unpaid: Int, avg: Double)] = {
             var st: [String: (name: String, delays: [Int], unpaid: Int)] = [:]
-            for dd in months { for p in store.data.peopleFor(dd.y, dd.mo) { for i in p.items {
+            for dd in months { for p in store.people(dd.y, dd.mo) { for i in p.items {
                 var e: (name: String, delays: [Int], unpaid: Int) = st[p.key] ?? (name: p.name, delays: [Int](), unpaid: 0)
                 if let pd = i.paid { e.delays.append(max(0, daysBetween(i.due, dateOf(pd.on)))) } else if i.due < now() { e.unpaid += 1 }
                 st[p.key] = e
@@ -113,7 +113,7 @@ struct StatsView: View {
                     Row(last: i == rows.count - 1) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(x.name).fontWeight(.bold).foregroundStyle(pal.fg)
-                            Text("\(x.n) pagamenti" + (x.unpaid > 0 ? " · \(x.unpaid) scaduti non pagati" : "")).font(.system(size: 13)).foregroundStyle(x.unpaid > 0 ? pal.late : pal.ink2)
+                            Text("\(x.n) pagamenti" + (x.unpaid > 0 ? " · \(x.unpaid) scaduti non pagati" : "")).fs(13).foregroundStyle(x.unpaid > 0 ? pal.late : pal.ink2)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         let dd = Int(x.avg.rounded())
                         Badge(text: x.n == 0 ? "—" : x.avg < 1 ? "Puntuale" : "in media \(dd) \(dd == 1 ? "giorno" : "giorni") dopo", kind: x.n == 0 ? "mid" : x.avg < 1 ? "ok" : x.avg > 7 ? "bad" : "mid")
@@ -131,10 +131,10 @@ struct StatsView: View {
         let yearText: Text = Text("\(chf(mine * 12)) all'anno · ").foregroundColor(pal.ink2)
             + Text("risparmi \(chf((all - mine) * 12))").fontWeight(.semibold).foregroundColor(pal.ok)
         return VStack(alignment: .leading, spacing: 2) {
-            Text("La tua parte").font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
+            Text("La tua parte").fs(FS.sub).foregroundStyle(pal.ink2)
             heroText.monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).padding(.bottom, 6)
-            yearText.font(.system(size: FS.sub))
-            Text("In tutto ≈ \(chf(all)) al mese").font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
+            yearText.fs(FS.sub)
+            Text("In tutto ≈ \(chf(all)) al mese").fs(FS.sub).foregroundStyle(pal.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

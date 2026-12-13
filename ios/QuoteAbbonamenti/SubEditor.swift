@@ -34,7 +34,7 @@ struct SubEditor: View {
         _d = State(initialValue: draft)
         _origKeys = State(initialValue: draft.members.map { (m: Member) -> String in sub == nil ? "" : personKey(m.name) })
         _catTouched = State(initialValue: sub != nil)
-        let od = sub.map { startOfDay(dateOf($0.createdAt)) } ?? startOfDay(now())
+        let od = sub?.startDate ?? startOfDay(now())
         origDate = od
         let viewFirst = D(st.viewY, st.viewM, 1)
         _startDate = State(initialValue: sub == nil && monthsAgo(viewFirst) > 0 ? viewFirst : od)
@@ -48,7 +48,7 @@ struct SubEditor: View {
     }
 
     private var isNew: Bool { original == nil }
-    private func cleanMembers() -> [Member] { d.members.map { Member(name: $0.name.trimmingCharacters(in: .whitespaces), share: round2($0.share)) }.filter { !$0.name.isEmpty && $0.share > 0 } }
+    private func cleanMembers() -> [Member] { d.members.map { Member(name: $0.name.jsTrimmed, share: round2($0.share)) }.filter { !$0.name.isEmpty && $0.share > 0 } }
     private var dup: String? { var seen = Set<String>(); for x in cleanMembers() { let k = personKey(x.name); if seen.contains(k) { return x.name }; seen.insert(k) }; return nil }
     /// Periodicità, mese di rinnovo o divisione cambiati: vanno nello storico come totale e persone, così i mesi passati restano com'erano.
     private var structChanged: Bool {
@@ -63,11 +63,14 @@ struct SubEditor: View {
     /// La data d'inizio è cambiata (o l'abbonamento è nuovo): solo allora il giorno d'addebito si ricalcola.
     private var startChanged: Bool { isNew || startOfDay(startDate) != origDate }
     private var billing: Int { startChanged ? startDate.d : d.billingDay }
-    private var canSave: Bool { !d.name.trimmingCharacters(in: .whitespaces).isEmpty && d.total > 0 && dup == nil }
+    /// Le quote delle persone superano il costo: non si può salvare (il messaggio rosso sotto l'elenco dice di quanto).
+    private var exceeds: Bool { sharesExceedTotal(total: d.total, shares: d.members.map(\.share)) }
+    private var canSave: Bool { !d.name.jsTrimmed.isEmpty && d.total > 0 && dup == nil && !exceeds }
+    private var saveHint: String { dup != nil ? "Due persone hanno lo stesso nome" : exceeds ? "Le quote delle persone superano il costo" : d.total <= 0 ? "Inserisci il costo" : "Inserisci il nome" }
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetBar(title: isNew ? "Nuovo abbonamento" : "Modifica", saveEnabled: canSave, onCancel: { dismiss() }, onSave: save)
+            SheetBar(title: isNew ? "Nuovo abbonamento" : "Modifica", saveEnabled: canSave, disabledHint: saveHint, onCancel: { dismiss() }, onSave: save)
             ScrollView {
                 VStack(spacing: 6) {
                     nameCost
@@ -99,7 +102,7 @@ struct SubEditor: View {
             Row(last: true) {
                 Text(COST[d.cycle] ?? "Costo").frame(maxWidth: .infinity, alignment: .leading)
                 AmountField(placeholder: "0.00", value: $d.total).frame(maxWidth: 110)
-                Text("CHF").font(.system(size: 13)).foregroundStyle(pal.ink2)
+                Text("CHF").fs(13).foregroundStyle(pal.ink2)
             }
         }
     }
@@ -144,7 +147,7 @@ struct SubEditor: View {
                     Button { d.cat = c; catTouched = true } label: {
                         VStack(spacing: 6) {
                             Tile(cat: c, size: 42)
-                            Text(CATS[c]!.name).font(.system(size: 12, weight: d.cat == c ? .bold : .regular)).multilineTextAlignment(.center).lineLimit(2).foregroundStyle(pal.fg)
+                            Text(CATS[c]!.name).fs(12, d.cat == c ? .bold : .regular).multilineTextAlignment(.center).lineLimit(2).foregroundStyle(pal.fg)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(d.cat == c ? pal.accent : .clear, lineWidth: 2))
@@ -164,19 +167,19 @@ struct SubEditor: View {
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8))
                     AmountField(placeholder: "0.00", value: Binding<Double>(get: { i < d.members.count ? d.members[i].share : 0 }, set: { v in if i < d.members.count { d.members[i].share = v } }))
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8)).frame(maxWidth: 96)
-                    Button { if i < d.members.count { d.members.remove(at: i); if i < origKeys.count { origKeys.remove(at: i) } } } label: { Image(systemName: "xmark").foregroundStyle(pal.accent) }.buttonStyle(.plain).accessibilityLabel("Rimuovi persona")
+                    Button { if i < d.members.count { d.members.remove(at: i); if i < origKeys.count { origKeys.remove(at: i) } } } label: { Image(systemName: "xmark").foregroundStyle(pal.accentText) }.buttonStyle(.plain).accessibilityLabel("Rimuovi persona")
                 }
             }
             Row(action: { d.members.append(Member(name: "", share: 0)); origKeys.append("") }) { LinkText("+ Aggiungi persona") }
             Row(last: true, action: divideEqually) { LinkText("Dividi in parti uguali (te incluso)") }
         }
         if let dp = dup { SecFoot("\(dp) compare due volte: usa nomi diversi.", color: pal.late) }
-        else if mine < -0.001 { SecFoot("Le quote superano il costo di \(chf(-mine)).", color: pal.late) }
+        else if exceeds { SecFoot("Le quote superano il costo di \(chf(-mine)): riduci le quote per poter salvare.", color: pal.late) }
         else { SecFoot("La tua quota: \(chf(mine)) \(PER[d.cycle] ?? "").") }
     }
 
     private func divideEqually() {
-        let named = d.members.indices.filter { !d.members[$0].name.trimmingCharacters(in: .whitespaces).isEmpty }
+        let named = d.members.indices.filter { !d.members[$0].name.jsTrimmed.isEmpty }
         guard d.total > 0, !named.isEmpty else { store.show("Inserisci prima il costo e almeno un nome"); return }
         let each = rappen(d.total / Double(named.count + 1))
         for i in named { d.members[i].share = each }
@@ -209,7 +212,7 @@ struct SubEditor: View {
                 Row {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.label.isEmpty ? whenText(r) : r.label)
-                        Text(r.all ? "Promemoria per tutti gli abbonamenti" : "Promemoria condiviso con altri abbonamenti").font(.system(size: 13)).foregroundStyle(pal.ink2)
+                        Text(r.all ? "Promemoria per tutti gli abbonamenti" : "Promemoria condiviso con altri abbonamenti").fs(13).foregroundStyle(pal.ink2)
                     }
                 }
             }
@@ -304,12 +307,13 @@ struct SubEditor: View {
         var data = store.data
         let members = cleanMembers()
         var out = d
-        out.name = d.name.trimmingCharacters(in: .whitespaces)
+        out.name = d.name.jsTrimmed
         out.total = round2(d.total)
         out.members = members
         out.billingDay = billing
         let ago = max(0, monthsAgo(startDate))
-        if startChanged { out.createdAt = dayISO(startDate) } // mezzogiorno locale: cambiando fuso il giorno non slitta
+        if startChanged { out.createdAt = dayISO(startDate); out.startDay = dayOnly(startDate) } // createdAt a mezzogiorno locale; startDay è il giorno vero (come il web)
+        else if isoDayParts(out.startDay) == nil { out.startDay = dayOnly(origDate) } // vecchi dati: da ora il giorno non dipende più dal fuso
         if let o = original, let cur {
             if termsChanged {
                 var hist = o.history

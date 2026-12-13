@@ -119,11 +119,11 @@ struct TabBar: View {
                 let on = store.tab == t.id
                 Button { store.tab = t.id } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: t.icon).font(.system(size: 21, weight: .regular)).frame(height: 26)
-                        Text(t.title).font(.system(size: 10.5, weight: on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                        Image(systemName: t.icon).fs(21, .regular).frame(height: 26)
+                        Text(t.title).fs(10.5, on ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 4)
-                    .foregroundStyle(on ? pal.accent : pal.ink2)
+                    .foregroundStyle(on ? pal.accentText : pal.ink2)
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }

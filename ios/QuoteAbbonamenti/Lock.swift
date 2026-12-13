@@ -100,7 +100,7 @@ final class LockModel {
         introTask?.cancel()
         guard visible, !unlocking else { return }
         unlocking = true
-        withAnimation(.easeIn(duration: 0.45).delay(0.35)) { visible = false }
+        withMotion(.easeIn(duration: 0.45).delay(0.35)) { visible = false }
         Task { @MainActor in try? await Task.sleep(nanoseconds: 900_000_000); self.unlocking = false }
     }
 
@@ -134,7 +134,7 @@ final class LockModel {
 func greeting(_ s: Settings) -> String {
     let h = Date().hh
     let b = h < 12 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera"
-    let nm = s.sign.trimmingCharacters(in: .whitespaces)
+    let nm = s.sign.jsTrimmed
     return nm.isEmpty ? b : "\(b), \(nm)"
 }
 
@@ -161,11 +161,11 @@ struct LockScreen: View {
                         .shadow(color: .black.opacity(0.45), radius: 14, y: 10)
                         .scaleEffect(shown ? 1 : 0.4).opacity(shown ? 1 : 0)
                 }
-                Text("Quote Abbonamenti").font(.system(size: lock.showPin ? 22 : 26, weight: .heavy)).padding(.top, 22)
+                Text("Quote Abbonamenti").fs(lock.showPin ? 22 : 26, .heavy).padding(.top, 22)
                 Text(greeting(store.data.settings)).opacity(0.85).padding(.top, 4)
                 Spacer()
                 if let e = lock.error {
-                    Text(e).font(.system(size: 13, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 5)
+                    Text(e).fs(13, .bold).padding(.horizontal, 12).padding(.vertical, 5)
                         .background(Color(hex: "#D7372F", opacity: 0.8), in: Capsule()).padding(.bottom, 12)
                 }
                 if lock.showPin {
@@ -179,16 +179,16 @@ struct LockScreen: View {
                     Button {
                         if lock.introOnly { lock.open() } else { lock.tryBio() }
                     } label: {
-                        Text(lock.introOnly ? "Entra" : "Sblocca con \(LockModel.bioName)").font(.system(size: 17, weight: .heavy))
+                        Text(lock.introOnly ? "Entra" : "Sblocca con \(LockModel.bioName)").fs(17, .heavy)
                             .frame(maxWidth: .infinity).padding(.vertical, 15)
                             .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .foregroundStyle(pal.lockButtonText)
                     }.buttonStyle(.plain)
                     if mode == "bio" && !store.data.settings.pinHash.isEmpty {
-                        Button("Usa il codice") { lock.showPin = true }.font(.system(size: 15, weight: .bold)).foregroundStyle(.white.opacity(0.85)).padding(.top, 12)
+                        Button("Usa il codice") { lock.showPin = true }.fs(15, .bold).foregroundStyle(.white.opacity(0.85)).padding(.top, 12)
                     }
                 }
-                Text("I tuoi dati restano solo su questo telefono.").font(.system(size: 13)).opacity(0.75).padding(.top, 12).padding(.bottom, 10)
+                Text("I tuoi dati restano solo su questo telefono.").fs(13).opacity(0.75).padding(.top, 12).padding(.bottom, 10)
             }
             .padding(.horizontal, 28)
             .foregroundStyle(.white)
@@ -198,8 +198,8 @@ struct LockScreen: View {
         .onTapGesture { if lock.introOnly { lock.open() } }
         .scaleEffect(lock.unlocking ? 1.04 : 1)
         .onAppear {
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.6)) { shown = true }
-            withAnimation(.easeOut(duration: 1.6).delay(0.25)) { ring = true }
+            withMotion(.spring(response: 0.6, dampingFraction: 0.6)) { shown = true }
+            withMotion(.easeOut(duration: 1.6).delay(0.25)) { ring = true }
         }
     }
 }
@@ -248,14 +248,14 @@ struct PinPad: View {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(78), spacing: 22), count: 3), spacing: 14) {
                 ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "x", "0", "⌫"], id: \.self) { k in
                     if k == "x" {
-                        if let extra { Button(extra.0, action: extra.1).font(.system(size: 14, weight: .bold)).foregroundStyle(light ? .white : pal.accent).frame(width: 74, height: 74) }
+                        if let extra { Button(extra.0, action: extra.1).fs(14, .bold).foregroundStyle(light ? .white : pal.accentText).frame(width: 74, height: 74) }
                         else { Color.clear.frame(width: 74, height: 74) }
                     } else {
                         Button { press(k) } label: {
-                            Group { if k == "⌫" { Image(systemName: "delete.left").font(.system(size: 22)) } else { Text(k).font(.system(size: 30)) } }
+                            Group { if k == "⌫" { Image(systemName: "delete.left").fs(22) } else { Text(k).fs(30) } }
                                 .frame(width: 74, height: 74)
                                 .background(k == "⌫" ? Color.clear : (light ? Color.white.opacity(0.2) : pal.cellSolid), in: Circle())
-                                .foregroundStyle(light ? .white : (k == "⌫" ? pal.accent : pal.fg))
+                                .foregroundStyle(light ? .white : (k == "⌫" ? pal.accentText : pal.fg))
                         }.buttonStyle(.plain).accessibilityLabel(k == "⌫" ? "Cancella" : k)
                     }
                 }
@@ -270,7 +270,7 @@ struct PinPad: View {
         if code.count == 4 {
             let pin = code
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-                if !onPin(pin) { code = ""; withAnimation(.linear(duration: 0.4)) { shake += 1 }; UINotificationFeedbackGenerator().notificationOccurred(.error) }
+                if !onPin(pin) { code = ""; withMotion(.linear(duration: 0.4)) { shake += 1 }; UINotificationFeedbackGenerator().notificationOccurred(.error) }
             }
         }
     }
@@ -296,8 +296,8 @@ struct SetPinSheet: View {
     var body: some View {
         VStack(spacing: 6) {
             SheetBar(title: "Codice d'accesso", saveTitle: nil, onCancel: { dismiss() }, onSave: nil)
-            Text(first == nil ? title : "Ripeti il codice").font(.system(size: 19, weight: .bold)).foregroundStyle(pal.fg).padding(.top, 18)
-            Text(msg).font(.system(size: 14)).foregroundStyle(pal.ink2).frame(minHeight: 20)
+            Text(first == nil ? title : "Ripeti il codice").fs(19, .bold).foregroundStyle(pal.fg).padding(.top, 18)
+            Text(msg).fs(14).foregroundStyle(pal.ink2).frame(minHeight: 20)
             PinPad { pin in
                 if first == nil {
                     if Set(pin).count == 1 || pin == "1234" { msg = "Troppo facile: scegline un altro."; return false }
@@ -325,8 +325,8 @@ struct VerifyPinSheet: View {
     var body: some View {
         VStack(spacing: 6) {
             SheetBar(title: "Conferma", saveTitle: nil, onCancel: { dismiss() }, onSave: nil)
-            Text("Inserisci il codice attuale").font(.system(size: 19, weight: .bold)).foregroundStyle(pal.fg).padding(.top, 18)
-            Text(msg).font(.system(size: 14)).foregroundStyle(pal.late).frame(minHeight: 20)
+            Text("Inserisci il codice attuale").fs(19, .bold).foregroundStyle(pal.fg).padding(.top, 18)
+            Text(msg).fs(14).foregroundStyle(pal.late).frame(minHeight: 20)
             PinPad { pin in
                 let cur = store.data.settings
                 if !pinMatches(pin, cur) { msg = "Codice sbagliato"; return false }
@@ -345,16 +345,19 @@ struct SheetBar: View {
     let title: String
     var saveTitle: String? = "Salva"
     var saveEnabled = true
+    /// Perché il Salva è spento (lo legge VoiceOver).
+    var disabledHint: String? = nil
     let onCancel: () -> Void
     var onSave: (() -> Void)? = nil
     var body: some View {
         HStack {
-            Button("Annulla", action: onCancel).foregroundStyle(pal.accent)
+            Button("Annulla", action: onCancel).foregroundStyle(pal.accentText)
             Spacer()
-            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(pal.fg).lineLimit(1)
+            Text(title).fs(17, .bold).foregroundStyle(pal.fg).lineLimit(1)
             Spacer()
             if let saveTitle, let onSave {
-                Button(saveTitle, action: onSave).font(.system(size: 17, weight: .heavy)).foregroundStyle(pal.accent).disabled(!saveEnabled).opacity(saveEnabled ? 1 : 0.35)
+                Button(saveTitle, action: onSave).fs(17, .heavy).foregroundStyle(pal.accentText).disabled(!saveEnabled).opacity(saveEnabled ? 1 : 0.35)
+                    .accessibilityHint(saveEnabled ? "" : (disabledHint ?? ""))
             } else { Text("Annulla").opacity(0) }
         }
         .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
