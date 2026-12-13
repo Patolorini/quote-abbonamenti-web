@@ -950,7 +950,11 @@ const isRenewal = (sub, m1) => (sub.cycle || 1) === 1 || cyclePos(sub, m1) === 0
 function dueShare(sub, share, m1) { // sub: anche solo le condizioni del mese (terms)
   const c = sub.cycle || 1;
   if (c === 1) return share;
-  if (sub.split === "rate") { const rate = rappen(share / c); return cyclePos(sub, m1) === c - 1 ? round2(share - rate * (c - 1)) : rate; }
+  if (sub.split === "rate") {
+    let rate = rappen(share / c), last = round2(share - rate * (c - 1));
+    if (last < 0) { rate = Math.floor(share / c * 100 + 1e-9) / 100; last = Math.max(0, round2(share - rate * (c - 1))); } // stessa regola dell'app iPhone: l'ultima rata non è mai negativa (1.00 in 12 = 11 x 0.08 + 0.12)
+    return cyclePos(sub, m1) === c - 1 ? last : rate;
+  }
   return cyclePos(sub, m1) === 0 ? share : 0;
 }
 const monthly = (sub, v) => v / (sub.cycle || 1);
