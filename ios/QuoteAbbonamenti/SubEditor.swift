@@ -17,6 +17,8 @@ struct SubEditor: View {
     @State private var remTime: Date
     @State private var trialEnd: Date
     @State private var delConfirm = false
+    /// Chiave originale di ogni persona (vuota se nuova), per riconoscere una persona rinominata.
+    @State private var origKeys: [String]
     private let cur: Terms?
     private let origDate: Date
     private let ownRem: Reminder?
@@ -30,6 +32,7 @@ struct SubEditor: View {
         if let c { draft.total = c.total; draft.members = c.members }
         if sub == nil { draft.members = [Member(name: "", share: 0)] }
         _d = State(initialValue: draft)
+        _origKeys = State(initialValue: draft.members.map { (m: Member) -> String in sub == nil ? "" : personKey(m.name) })
         _catTouched = State(initialValue: sub != nil)
         let od = sub.map { startOfDay(dateOf($0.createdAt)) } ?? startOfDay(now())
         origDate = od
@@ -153,10 +156,10 @@ struct SubEditor: View {
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8))
                     AmountField(placeholder: "0.00", value: Binding<Double>(get: { i < d.members.count ? d.members[i].share : 0 }, set: { v in if i < d.members.count { d.members[i].share = v } }))
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8)).frame(maxWidth: 96)
-                    Button { if i < d.members.count { d.members.remove(at: i) } } label: { Image(systemName: "xmark").foregroundStyle(pal.accent) }.buttonStyle(.plain).accessibilityLabel("Rimuovi persona")
+                    Button { if i < d.members.count { d.members.remove(at: i); if i < origKeys.count { origKeys.remove(at: i) } } } label: { Image(systemName: "xmark").foregroundStyle(pal.accent) }.buttonStyle(.plain).accessibilityLabel("Rimuovi persona")
                 }
             }
-            Row(action: { d.members.append(Member(name: "", share: 0)) }) { LinkText("+ Aggiungi persona") }
+            Row(action: { d.members.append(Member(name: "", share: 0)); origKeys.append("") }) { LinkText("+ Aggiungi persona") }
             Row(last: true, action: divideEqually) { LinkText("Dividi in parti uguali (te incluso)") }
         }
         if let dp = dup { SecFoot("\(dp) compare due volte: usa nomi diversi.", color: pal.late) }
@@ -297,6 +300,12 @@ struct SubEditor: View {
                 out.history = hist
             } else { out.history = o.history }
             if let i = data.subs.firstIndex(where: { $0.id == o.id }) { data.subs[i] = out }
+            let oldKeys = Set(cur.members.map { (m: Member) -> String in personKey(m.name) })
+            let newKeys = Set(members.map { (m: Member) -> String in personKey(m.name) })
+            for (m, ok) in zip(d.members, origKeys) {
+                let nk = personKey(m.name)
+                if !ok.isEmpty, !nk.isEmpty, nk != ok, !oldKeys.contains(nk), !newKeys.contains(ok) { data.followRename(out, from: ok, to: nk) }
+            }
         } else {
             data.subs.append(out)
         }

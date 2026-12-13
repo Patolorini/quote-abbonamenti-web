@@ -15,6 +15,10 @@ final class AppStore {
     var remM = Date().mo
     var tutorialAgain = false
     var openNewSub = false // chiesto dal tutorial: la scheda "Abbonamenti" apre il nuovo abbonamento
+    /// Copertura dei dati quando l'app non è attiva (anche dentro i fogli aperti).
+    var privacy = false
+    /// Aumenta ogni volta che compare il blocco: le viste chiudono i fogli aperti.
+    var lockEpoch = 0
 
     @ObservationIgnored private let db = Database()
     @ObservationIgnored private var saveTask: Task<Void, Never>?

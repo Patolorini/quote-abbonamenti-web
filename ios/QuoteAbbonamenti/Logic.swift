@@ -114,6 +114,17 @@ struct Person: Identifiable {
 }
 
 extension AppData {
+    /// Persona rinominata in un abbonamento: i pagamenti dei mesi in cui vale il nuovo nome e il numero la seguono (come sul web).
+    mutating func followRename(_ sub: Sub, from ok: String, to nk: String) {
+        for mk in Array(payments.keys) {
+            let mem = Set(terms(sub, mk).members.map { (m: Member) -> String in personKey(m.name) })
+            guard mem.contains(nk), !mem.contains(ok) else { continue }
+            let a = "\(sub.id)|\(ok)", b = "\(sub.id)|\(nk)"
+            if let p = payments[mk]?[a], payments[mk]?[b] == nil { payments[mk]?[b] = p; payments[mk]?[a] = nil }
+        }
+        if let ph = contacts[ok], contacts[nk] == nil { contacts[nk] = ph }
+    }
+
     func subsOf(_ r: Reminder) -> [Sub] { r.all ? subs : subs.filter { r.subs.contains($0.id) } }
 
     func dueDate(_ sub: Sub, _ y: Int, _ m: Int) -> Date {
@@ -203,9 +214,9 @@ extension AppData {
         }
         var lines = ["Mese;Persona;Abbonamento;Importo CHF;Pagato il"]
         for mk in payments.keys.sorted() { for (k, p) in payments[mk]!.sorted(by: { $0.key < $1.key }) {
-            let parts = k.split(separator: "|", maxSplits: 1).map(String.init)
+            let parts = k.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
             let d = dateOf(p.on)
-            lines.append([cell(mk), cell(cap(parts.count > 1 ? parts[1] : "")), cell(names[parts[0]] ?? "(eliminato)"), String(format: "%.2f", p.amount), "\(two(d.d)).\(two(d.mo + 1)).\(d.y)"].joined(separator: ";"))
+            lines.append([cell(mk), cell(cap(parts.count > 1 ? parts[1] : "")), cell(names[parts.first ?? ""] ?? "(eliminato)"), String(format: "%.2f", p.amount), "\(two(d.d)).\(two(d.mo + 1)).\(d.y)"].joined(separator: ";"))
         } }
         return "\u{FEFF}" + lines.joined(separator: "\r\n")
     }

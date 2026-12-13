@@ -68,13 +68,16 @@ func parseISO(_ s: String?) -> Date? {
 }
 func dateOf(_ s: String?) -> Date { parseISO(s) ?? Date(timeIntervalSince1970: 0) }
 
-/// Numero in formato internazionale per WhatsApp (svizzero se inizia con 0).
+/// Numero in formato internazionale per WhatsApp/SMS (svizzero se inizia con 0). Stessa regola della versione web.
 func intlDigits(_ phone: String) -> String {
-    var d = phone.filter(\.isNumber)
-    if phone.trimmingCharacters(in: .whitespaces).hasPrefix("+") { return d }
-    if d.hasPrefix("00") { d.removeFirst(2); return d }
-    if d.hasPrefix("0") { return "41" + d.dropFirst() }
-    return d
+    let t = phone.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "(0)", with: "")
+    let d = String(String.UnicodeScalarView(t.unicodeScalars.filter { (u: Unicode.Scalar) -> Bool in u.value >= 48 && u.value <= 57 }))
+    let r: String
+    if t.hasPrefix("+") { r = d }
+    else if d.hasPrefix("00") { r = String(d.dropFirst(2)) }
+    else if d.hasPrefix("0") { r = "41" + String(d.dropFirst()) }
+    else { r = d.count >= 11 ? d : "" }
+    return r.count >= 8 ? r : ""
 }
 /// "3 gen": giorno e mese abbreviato, senza giorno della settimana.
 func fmtDM(_ d: Date) -> String { "\(d.d) \(MONTHS[d.mo].prefix(3))" }
