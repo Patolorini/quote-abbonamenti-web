@@ -44,19 +44,19 @@ PASS foglio modifica emoji @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:
 PASS foglio modifica arabo (RTL) @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS foglio modifica Zalgo @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS nomi estremi @320px: nessun errore in console
-FAIL importi estremi @390px mese: nessun sbordo - {"p":0,"out":["SPAN.amt 404"]} 
+PASS importi estremi @390px mese: nessun sbordo - {"p":0,"out":[]} 
 PASS importi estremi @390px abbonamenti: nessun sbordo - {"p":0,"out":[]} 
 PASS importi estremi @390px statistiche: nessun sbordo - {"p":0,"out":[]} 
 PASS importi estremi @390px promemoria: nessun sbordo - {"p":0,"out":[]} 
 PASS importi estremi @390px impostazioni: nessun sbordo - {"p":0,"out":[]} 
 INFO formattazione chf() - CHF 0.00 | CHF 0.01 | CHF 0.05 | CHF 99999.95 | CHF 33.33 | CHF 1234567.89 | CHF 999999999999999868928.00
-FAIL importi estremi @390px: nessun errore - pageerror: Invalid string length
-FAIL importi estremi @320px mese: nessun sbordo - {"p":0,"out":["SPAN.amt 369"]} 
-FAIL importi estremi @320px abbonamenti: nessun sbordo - {"p":0,"out":["DIV.amt 331","SPAN. 331"]} 
-FAIL importi estremi @320px statistiche: nessun sbordo - {"p":0,"out":["EM. 332"]} 
+PASS importi estremi @390px: nessun errore
+PASS importi estremi @320px mese: nessun sbordo - {"p":0,"out":[]} 
+PASS importi estremi @320px abbonamenti: nessun sbordo - {"p":0,"out":[]} 
+PASS importi estremi @320px statistiche: nessun sbordo - {"p":0,"out":[]} 
 PASS importi estremi @320px promemoria: nessun sbordo - {"p":0,"out":[]} 
 PASS importi estremi @320px impostazioni: nessun sbordo - {"p":0,"out":[]} 
-FAIL importi estremi @320px: nessun errore - pageerror: Invalid string length
+PASS importi estremi @320px: nessun errore
 PASS parseAmount("5,75") = 5.75 - risultato 5.75
 PASS parseAmount("5.75") = 5.75 - risultato 5.75
 PASS parseAmount("0,01") = 0.01 - risultato 0.01
@@ -86,7 +86,7 @@ PASS foglio nuovo abbonamento: "Salva" attivo con dati validi
 PASS costo non numerico: "Salva" disattivato
 INFO data di inizio 0001-01-01: ridisegno del foglio - 2 ms
 INFO data di inizio 0001-01-01: avviso - I 1511 mesi passati sono già stati pagati
-PASS abbonamento con inizio nell'anno 1 (o 1900): salvataggio sotto 3 s e dati contenuti - tempo 515 ms, {"subs":1,"pay":1511,"size":125995}
+PASS abbonamento con inizio nell'anno 1 (o 1900): salvataggio sotto 3 s e dati contenuti - tempo 516 ms, {"subs":1,"pay":1511,"size":126019}
 PASS prova virgola/date: nessun errore
 PASS Europe/Zurich de-CH passa all'ora legale: il titolo e il mese giusto - Marzo 2026 (atteso Marzo 2026)
 PASS Europe/Zurich passa all'ora legale: "oggi" nel calendario = giorno 29 - trovato 29
@@ -163,4 +163,4 @@ PASS Europe/Zurich orologio al limite del 2038: "oggi" nel calendario = giorno 1
 PASS Europe/Zurich orologio al limite del 2038: "Pagato il" mostra il giorno locale - Pagato il mar 19 gen (atteso ...mar 19)
 PASS Europe/Zurich orologio al limite del 2038: promemoria alle 02:30 ha una data valida - {"d":19,"h":2,"valid":true}
 PASS Europe/Zurich it-IT orologio al limite del 2038: nessun errore
-TOTALE 139 PASS, 21 FAIL
+TOTALE 145 PASS, 15 FAIL

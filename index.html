@@ -2064,7 +2064,7 @@ const unb64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
 const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
 /* Nuovo formato `p2$<giri>$<hash>` con sale casuale in pinSalt: PBKDF2-SHA256 (WebCrypto), lento di proposito.
    Resta una barriera davanti ai dati, non una cifratura: chi legge i file dell'app ha comunque i dati. */
-const PIN_ITER = 200000;
+const PIN_ITER = 300000;
 const subtleOk = () => !!(window.crypto && crypto.subtle && crypto.subtle.deriveBits && crypto.subtle.importKey);
 async function pbkdf2Pin(pin, salt, iter) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);

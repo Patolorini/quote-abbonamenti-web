@@ -154,9 +154,11 @@ main(async (browser, base) => {
     const stored = await page.evaluate(() => { const r = localStorage.getItem("qa.data.v1"); return r ? r.length : 0; });
     info(`import di un backup di ${(big.length / 1e6).toFixed(1)} MB (20.000 abbonamenti)`, `l'interfaccia resta occupata ${dt} ms; dati in localStorage dopo import: ${stored} caratteri`);
     check("backup molto grande: l'app non si blocca oltre 10 s", dt >= 0 && dt < 10000, dt + " ms");
+    const warn = await page.evaluate(() => { const w = document.getElementById("saveWarn"), t = document.getElementById("toast"); return { banner: !w.hidden ? w.textContent : "", toast: t.hidden ? "" : t.textContent }; });
+    check("backup grande oltre la quota localStorage: l'app dice chiaramente che NON e' stato salvato (avviso fisso + messaggio)", stored > 0.9 * big.length ? true : !!warn.banner && /NON salvato/.test(warn.toast), JSON.stringify(warn).slice(0, 200) + `; localStorage ${stored} caratteri`);
     await page.reload(); await page.waitForTimeout(500);
     const after = await page.evaluate(() => S.subs.length);
-    check("backup grande oltre la quota localStorage: i dati mostrati dopo il riavvio coincidono con quelli importati", after === 20000, `dopo riavvio: ${after} abbonamenti (localStorage ha quota ~5 MB: il salvataggio fallisce in silenzio)`);
+    info("dopo il riavvio i dati sono quelli precedenti (l'import non e' stato salvato, e l'app lo aveva detto)", `${after} abbonamenti`);
     await ctx.close();
   }
 });

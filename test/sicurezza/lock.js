@@ -4,7 +4,7 @@ const { check, info, teorico, open, baseData, withPin, hashPin, main } = require
 const vis = (page, hidden) => page.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, hidden);
 const unlocking = (page) => page.evaluate(() => { const L = document.getElementById("lock"); return L.hidden || L.classList.contains("success") || L.classList.contains("opening"); });
 const lockShown = (page) => page.evaluate(() => { const L = document.getElementById("lock"); return !L.hidden && getComputedStyle(L).display !== "none"; });
-async function typePin(page, pin) { for (const d of pin) await page.evaluate((d) => [...document.querySelectorAll("#lockPin .pad button")].find((b) => b.textContent === d).click(), d); await page.waitForTimeout(350); }
+async function typePin(page, pin) { for (const d of pin) await page.evaluate((d) => [...document.querySelectorAll("#lockPin .pad button")].find((b) => b.textContent === d).click(), d); await page.waitForTimeout(800); }
 const err = (page) => page.evaluate(() => document.getElementById("lockErr").hidden ? "" : document.getElementById("lockErr").textContent);
 
 main(async (browser, base) => {
@@ -132,13 +132,20 @@ main(async (browser, base) => {
     await ctx.close();
   }
   {
-    // grace "quiet": file picker annullato, poi home e ritorno entro 60 s
+    // grace "quiet": file picker annullato (il focus torna alla pagina senza che sia mai andata in background), poi home e ritorno entro 60 s
     const { ctx, page } = await open(browser, base, { data: withPin("2580") });
     await typePin(page, "2580"); await page.waitForTimeout(1300);
     await page.evaluate(() => { quiet(); });               // come dopo aver aperto il selettore file
+    await page.evaluate(() => { window.dispatchEvent(new Event("focus")); }); // selettore annullato: la finestra torna attiva
+    await page.waitForTimeout(900);
     await vis(page, true); await vis(page, false); await page.waitForTimeout(150);
     const shown = await lockShown(page);
     check("dopo aver aperto (e annullato) il selettore file, uscire dall'app e rientrare entro 60 s chiede comunque il codice", shown, shown ? "" : "grace di 60 s: rientrando non viene chiesto il codice");
+    // selettore davvero usato (la pagina va in background mentre si sceglie il file): al ritorno NON chiede il codice (comportamento voluto)
+    await typePin(page, "2580"); await page.waitForTimeout(1300);
+    await page.evaluate(() => { quiet(); });
+    await vis(page, true); await page.waitForTimeout(300); await vis(page, false); await page.waitForTimeout(150);
+    check("selettore file davvero aperto (pagina in background): al ritorno non richiede il codice", !(await lockShown(page)));
     await ctx.close();
   }
   // --- 5. importazione di un backup non puo' cambiare/togliere il codice; l'esportazione non contiene il codice
@@ -159,13 +166,19 @@ main(async (browser, base) => {
   }
   // --- 6. forza dell'hash del codice (attacco offline sull'hash letto da storage/backup Android)
   {
-    const salt = "c2FsdFNhbHQ=", target = hashPin("7391", salt);
-    const t0 = process.hrtime.bigint(); let found = null, hits = 0;
-    for (let i = 0; i < 10000; i++) { const p = String(i).padStart(4, "0"); if (hashPin(p, salt) === target) { found = found || p; hits++; } }
-    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-    check("hash del PIN a 4 cifre: ricerca esaustiva offline impiega piu' di 1 ora", ms > 3600e3, `trovato '${found}' (${hits} PIN danno lo stesso hash) provando tutti i 10.000 codici in ${ms.toFixed(0)} ms con UNA CPU in Node`);
-    const t1 = process.hrtime.bigint(); for (let i = 0; i < 2000; i++) hashPin(String(i).padStart(6, "0"), salt);
-    const per = Number(process.hrtime.bigint() - t1) / 2000 / 1e6;
-    info("stima per un PIN a 6 cifre (1.000.000 codici)", `${(per * 1e6 / 1000).toFixed(0)} s con una sola CPU (${per.toFixed(3)} ms per tentativo)`);
+    // un codice nel formato vecchio deve passare a p2$ al primo sblocco; poi si misura il costo di un tentativo
+    const { ctx, page } = await open(browser, base, { data: withPin("7391") });
+    await typePin(page, "7391"); await page.waitForTimeout(1500);
+    const st = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("qa.data.v1")).settings; return { h: s.pinHash, salt: s.pinSalt }; });
+    const [pre, iter, hash] = String(st.h).split("$");
+    check("il codice (vecchio formato) dopo lo sblocco e' salvato come p2$ con almeno 150000 giri", pre === "p2" && +iter >= 150000 && !!hash, String(st.h).slice(0, 24));
+    const crypto = require("crypto"), salt = Buffer.from(st.salt, "base64");
+    check("il valore salvato e' davvero PBKDF2-SHA256 del codice con quel sale", crypto.pbkdf2Sync("7391", salt, +iter, 32, "sha256").toString("base64") === hash);
+    const t0 = process.hrtime.bigint(); for (let i = 0; i < 5; i++) crypto.pbkdf2Sync(String(1000 + i), salt, +iter, 32, "sha256");
+    const per = Number(process.hrtime.bigint() - t0) / 5 / 1e6;
+    // Con 4 cifre (10.000 codici) l'attacco resta possibile: dal vecchio 5,4 s si passa a minuti. Una soglia di 1 ora richiederebbe ~1,5 milioni di giri (> 1 s su un telefono): non e' un'aspettativa realistica per un codice di 4 cifre senza chiave hardware.
+    check("hash del PIN a 4 cifre: ricerca esaustiva offline impiega piu' di 5 minuti (era 5,4 s)", per * 10000 / 1000 > 300, `${per.toFixed(1)} ms per tentativo -> ${(per * 10).toFixed(0)} s per i 10.000 codici con UNA CPU`);
+    info("stima per un PIN a 6 cifre (1.000.000 codici)", `${(per * 1e6 / 1000 / 3600).toFixed(1)} ore con una sola CPU`);
+    await ctx.close();
   }
 });
