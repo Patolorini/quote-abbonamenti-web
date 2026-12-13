@@ -16,7 +16,7 @@ struct TutorialView: View {
                 Text("Come funziona · 30 secondi").fs(14).foregroundStyle(pal.ink2)
                 Spacer()
                 Button(first ? "Salta" : "Chiudi") { close() }.foregroundStyle(pal.accentText)
-            }.padding(.horizontal, 20).frame(height: 44)
+            }.padding(.horizontal, 20).frame(minHeight: 44)
             Group {
                 if let player {
                     VideoPlayer(player: player)
@@ -51,7 +51,7 @@ struct TutorialView: View {
         .background(pal.bg.ignoresSafeArea())
         .onAppear {
             player?.isMuted = true
-            player?.play()
+            if !UIAccessibility.isReduceMotionEnabled { player?.play() } // con "Riduci movimento" il video parte solo se lo si avvia
         }
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { _ in
             withMotion(.easeInOut(duration: 0.4).repeatCount(3, autoreverses: true)) { ended = true }

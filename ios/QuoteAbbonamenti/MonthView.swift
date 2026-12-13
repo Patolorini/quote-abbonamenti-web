@@ -227,7 +227,7 @@ struct MonthView: View {
         if let change {
             Text(change).fs(FS.sub, .semibold).foregroundStyle(pal.warn).fixedSize(horizontal: false, vertical: true)
         } else if let due {
-            Text(due).fs(FS.sub).foregroundStyle(pal.ink2).lineLimit(1).truncationMode(.tail)
+            Text(due).fs(FS.sub).foregroundStyle(pal.ink2).fixedSize(horizontal: false, vertical: true)
         } else if it.sub.cycle > 1 {
             Text(rateText(it, pk: pk, y: y, m: m)).fs(FS.sub).foregroundStyle(pal.ink2).fixedSize(horizontal: false, vertical: true)
         }
@@ -267,7 +267,7 @@ struct MonthView: View {
                     .foregroundStyle(pal.fg).frame(maxWidth: .infinity, alignment: .leading)
                 Text(chf(sum)).fontWeight(.semibold).monospacedDigit().foregroundStyle(pal.late)
                 Image(systemName: "chevron.right").fs(14, .semibold)
-                    .rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(pal.ink2)
+                    .rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(pal.ink2).accessibilityHidden(true)
             }
             .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48).contentShape(Rectangle())
         }.buttonStyle(.plain)
@@ -319,7 +319,7 @@ struct MonthView: View {
                         Text("✓").fontWeight(.semibold).foregroundStyle(pal.ok)
                         Text(chf(paidSum)).monospacedDigit().foregroundStyle(pal.ink2)
                         Image(systemName: "chevron.right").fs(14, .semibold)
-                            .rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(pal.ink2)
+                            .rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(pal.ink2).accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48).contentShape(Rectangle())
                 }

@@ -64,7 +64,7 @@ struct SubEditor: View {
     private var startChanged: Bool { isNew || startOfDay(startDate) != origDate }
     private var billing: Int { startChanged ? startDate.d : d.billingDay }
     /// Le quote delle persone superano il costo: non si può salvare (il messaggio rosso sotto l'elenco dice di quanto).
-    private var exceeds: Bool { sharesExceedTotal(total: d.total, shares: d.members.map(\.share)) }
+    private var exceeds: Bool { sharesExceedTotal(total: d.total, shares: cleanMembers().map(\.share)) }
     private var canSave: Bool { !d.name.jsTrimmed.isEmpty && d.total > 0 && dup == nil && !exceeds }
     private var saveHint: String { dup != nil ? "Due persone hanno lo stesso nome" : exceeds ? "Le quote delle persone superano il costo" : d.total <= 0 ? "Inserisci il costo" : "Inserisci il nome" }
 
@@ -158,7 +158,7 @@ struct SubEditor: View {
     }
 
     @ViewBuilder private var people: some View {
-        let others = d.members.reduce(0) { $0 + $1.share }, mine = d.total - others
+        let others = cleanMembers().reduce(0) { $0 + $1.share }, mine = d.total - others // solo le righe che si salvano (con nome e quota), come il web
         SecHead(text: d.cycle == 1 ? "Con chi lo dividi" : "Con chi lo dividi (quota \(PER[d.cycle] ?? ""))")
         Card {
             ForEach(d.members.indices, id: \.self) { i in
@@ -167,7 +167,7 @@ struct SubEditor: View {
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8))
                     AmountField(placeholder: "0.00", value: Binding<Double>(get: { i < d.members.count ? d.members[i].share : 0 }, set: { v in if i < d.members.count { d.members[i].share = v } }))
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8)).frame(maxWidth: 96)
-                    Button { if i < d.members.count { d.members.remove(at: i); if i < origKeys.count { origKeys.remove(at: i) } } } label: { Image(systemName: "xmark").foregroundStyle(pal.accentText) }.buttonStyle(.plain).accessibilityLabel("Rimuovi persona")
+                    Button { if i < d.members.count { d.members.remove(at: i); if i < origKeys.count { origKeys.remove(at: i) } } } label: { Image(systemName: "xmark").foregroundStyle(pal.accentText).frame(minWidth: 32, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(i < d.members.count && !d.members[i].name.jsTrimmed.isEmpty ? "Rimuovi \(d.members[i].name.jsTrimmed)" : "Rimuovi persona")
                 }
             }
             Row(action: { d.members.append(Member(name: "", share: 0)); origKeys.append("") }) { LinkText("+ Aggiungi persona") }

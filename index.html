@@ -87,6 +87,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .stepper button { border: 0; background: var(--cell); width: 34px; height: 30px; border-radius: 7px; font-size: 1.1rem; cursor: pointer }
 .stepper span { min-width: 30px; text-align: center; font-weight: 700 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#view:focus, #shTitle:focus { outline: none } /* ricevono il focus solo da codice (nuovo foglio, ritorno dal foglio) */
 
 /* tile categorie */
 .tile { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff }
@@ -379,14 +380,14 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
 <div id="deco" aria-hidden="true"></div>
 <div id="app">
   <div class="top" id="top"></div>
-  <main class="view" id="view"></main>
+  <main class="view" id="view" tabindex="-1"></main>
   <nav class="tabbar" id="tabbar" aria-label="Schede"></nav>
 </div>
-<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true">
-  <div class="bar2"><button class="iconbtn" id="shCancel">Annulla</button><span class="t" id="shTitle"></span><button class="iconbtn save" id="shSave">Salva</button></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="bar2"><button class="iconbtn" id="shCancel">Annulla</button><span class="t" id="shTitle" tabindex="-1"></span><button class="iconbtn save" id="shSave">Salva</button></div>
   <div class="view" id="shBody"></div>
 </div>
-<div class="lock" id="lock" hidden>
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="Sblocco di Quote Abbonamenti">
   <div class="tiles" id="lockTiles" aria-hidden="true"></div>
   <div class="body">
     <div class="ai-wrap"><span class="ring"></span><div class="ai" id="lockIcon"></div></div>
@@ -414,7 +415,17 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
    sblocco con impronta/PIN, apertura di WhatsApp/SMS, salvataggio e apertura dei file.
    Nel browser (per le prove) usa localStorage e le funzioni del browser.
    ========================================================================== */
-const A = window.Android || null;
+/* Ponte Android: ogni metodo è avvolto in try/catch (safeCall), così un'eccezione Java non rompe mai render() né le altre funzioni; se lancia restituisce undefined. */
+function safeBridge(raw) {
+  if (!raw) return null;
+  const out = {};
+  for (const k of ["loadData", "saveData", "scheduleAll", "takePending", "setPrivacy", "setBars", "isNightMode", "openUrl", "copy", "saveFile", "openFile", "notificationsAllowed", "requestNotifications", "hasLock", "authenticate", "vibrate"]) {
+    let has = false; try { has = typeof raw[k] === "function" || (raw[k] !== undefined && raw[k] !== null); } catch (e) {}
+    if (has) out[k] = k === "saveData" ? function () { return raw[k].apply(raw, arguments); } /* save() deve sapere se è fallito */ : function () { try { return raw[k].apply(raw, arguments); } catch (e) { return undefined; } };
+  }
+  return out;
+}
+const A = safeBridge(window.Android || null);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const STANDALONE = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 // iPhone dalla Home: l'altezza della pagina esclude la barra di stato e lascia una fascia nera in fondo.
@@ -848,15 +859,24 @@ function sanitize(o) {
   if (st.hideNotif !== undefined && typeof st.hideNotif !== "boolean") delete st.hideNotif;
   return o;
 }
+/** Oggetti annidati oltre `max` livelli (scansione senza ricorsione): un backup così farebbe esplodere String()/JSON.stringify. */
+function tooDeep(root, max = 40) {
+  const st = [[root, 0]];
+  while (st.length) { const [o, d] = st.pop(); if (o && typeof o === "object") { if (d > max) return true; for (const k in o) st.push([o[k], d + 1]); } }
+  return false;
+}
 function dropBadKeys(j) { for (const o of [j, j.settings]) if (o && typeof o === "object") for (const k of BAD_KEYS) if (hasOwn(o, k)) delete o[k]; }
+let lastRaw = null, startupNotice = "";
 let S = load();
 function load() {
   let raw = null;
   try { raw = A && A.loadData ? A.loadData() : localStorage.getItem(KEY); } catch (e) {}
   if (!raw) { try { raw = localStorage.getItem(KEY); } catch (e) {} }
-  try { const j = JSON.parse(raw); if (j && j.v === 1) { dropBadKeys(j); const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings); sanitize(o);
+  try { const j = JSON.parse(raw); if (j && j.v === 1 && !tooDeep(j)) { dropBadKeys(j); const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings); sanitize(o);
     if (!j.settings || j.settings.tutorialSeen === undefined) o.settings.tutorialSeen = o.subs.length > 0; // chi usa già l'app non lo rivede
-    return o; } } catch (e) {}
+    lastRaw = raw; return o; } } catch (e) {}
+  // dati illeggibili o di una versione futura: prima di poterli sovrascrivere se ne tiene una copia (qa.data.v1.bak)
+  if (raw) { try { localStorage.setItem(KEY + ".bak", raw); startupNotice = "I dati salvati non erano leggibili: ne ho tenuto una copia (qa.data.v1.bak). Se serve, chiedi aiuto prima di salvare altro."; } catch (e) { startupNotice = "I dati salvati non erano leggibili e non sono riuscito a tenerne una copia."; } }
   { const o = DEFAULT(); migrateTheme(o.settings); return o; }
 }
 let saveTimer = null;
@@ -865,7 +885,7 @@ function save() {
   const json = JSON.stringify(S);
   let viaBridge = false, viaLocal = true;
   try { if (A && A.saveData) { A.saveData(json); viaBridge = true; } } catch (e) {}
-  try { localStorage.setItem(KEY, json); } catch (e) { viaLocal = false; }
+  try { localStorage.setItem(KEY, json); lastRaw = json; } catch (e) { viaLocal = false; }
   const ok = viaBridge || viaLocal;
   showSaveWarning(!ok);
   try { if (A && A.setPrivacy) A.setPrivacy(lockActive()); } catch (e) {}
@@ -882,7 +902,20 @@ function showSaveWarning(on) {
   const b = el("button", null, "Esporta backup"); b.addEventListener("click", () => exportBackup()); w.append(b);
   w.hidden = false;
 }
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2400); }
+function toast(msg, ms = 2400) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms); }
+/* Due schede aperte: se un'altra scheda salva, questa rilegge i dati invece di sovrascriverli con i suoi (vecchi). */
+function syncFromStorage() {
+  if (A) return;
+  let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return; }
+  if (!raw || raw === lastRaw) return;
+  const mine = S; let fresh; try { fresh = JSON.parse(raw); } catch (e) { return; }
+  if (!fresh || fresh.v !== 1 || tooDeep(fresh)) return;
+  S = load(); // load() aggiorna lastRaw
+  settledSnap.key = "";
+  if (!$("sheet").hidden) { closeSheet(); toast("I dati sono stati cambiati in un'altra scheda: riapri la modifica", 4000); } else { render(); toast("Dati aggiornati da un'altra scheda"); }
+  void mine;
+}
+window.addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) syncFromStorage(); });
 
 // ---------- abbonamenti: prezzi, periodicità, rate ----------
 const PER = { 1: "al mese", 3: "al trimestre", 6: "al semestre", 12: "all'anno" };
@@ -1039,8 +1072,9 @@ function setPaid(y, m, sub, pk, amount, on) {
 function intlDigits(phone) {
   const t = String(phone).trim().replace(/\(0\)/g, ""), d = t.replace(/\D/g, "");
   const r = t.startsWith("+") ? d : d.startsWith("00") ? d.slice(2) : d.startsWith("0") ? "41" + d.slice(1) : d.length >= 11 ? d : "";
-  return r.length >= 8 ? r : "";
+  return r.length >= 8 && r.length <= 15 ? r : ""; // E.164: al massimo 15 cifre (di più = due numeri nello stesso campo)
 }
+const phoneOk = (v) => v.replace(/\D/g, "").length <= 15;
 // quote non pagate dei mesi prima di (y, m), per persona (al massimo 5 anni indietro)
 function arrearsBefore(y, m) {
   const out = new Map();
@@ -1236,7 +1270,9 @@ const expandedPaid = new Set(); // persone "In pari" aperte (solo in memoria)
 let settledSnap = { key: "", set: new Set() };
 const fmtDM = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 function savePhone(pk, val, fromMonth) {
-  const vv = val.trim(); if (vv) S.contacts[pk] = vv; else delete S.contacts[pk];
+  const vv = val.trim();
+  if (!phoneOk(vv)) { toast("Numero non valido: scrivi un solo numero"); render(); return; }
+  if (vv) S.contacts[pk] = vv; else delete S.contacts[pk];
   save(); render(); if (vv) toast(fromMonth ? "Numero salvato · lo cambi in Impostazioni" : "Numero salvato");
 }
 /** Riga di un abbonamento da pagare (o pagato) nel mese. hdr = { late, due }: lo stato già scritto nell'intestazione. */
@@ -1402,13 +1438,47 @@ function renderSubs(v) {
 }
 
 // ---------- foglio a schermo intero ----------
-let sheetSave = null;
+let sheetSave = null, sheetOpener = null;
+/* Finestre (foglio, tutorial, blocco): il focus entra, resta dentro (le schede dietro sono inert), Esc chiude e alla chiusura il focus torna dove era. */
+const labelOf = (e) => (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 60);
+const appControls = () => [...document.querySelectorAll('#app button, #app [role="button"], #app [role="checkbox"], #app input, #app select, #app [tabindex="0"]')];
+/** Ricorda quale controllo della pagina ha il focus (la pagina si ridisegna alla chiusura: si ritrova per nome). */
+function rememberOpener() {
+  const a = document.activeElement; if (!a || a === document.body || !$("app").contains(a)) return null;
+  const same = appControls().filter((e) => e.tagName === a.tagName && labelOf(e) === labelOf(a));
+  return { tag: a.tagName, lab: labelOf(a), n: Math.max(0, same.indexOf(a)) };
+}
+function restoreFocus(o) {
+  let t = null;
+  if (o) { const same = appControls().filter((e) => e.tagName === o.tag && labelOf(e) === o.lab); t = same[Math.min(o.n, same.length - 1)] || null; }
+  try { (t || $("view")).focus({ preventScroll: true }); } catch (e) {}
+}
+const focusables = (root) => [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((e) => !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
+let lockInert = false;
+/** Dietro a una finestra aperta (blocco, tutorial, foglio) tutto il resto non si raggiunge né con Tab né col lettore di schermo. */
+function updateInert() {
+  const sheetOn = !$("sheet").hidden, tutOn = !$("tut").hidden;
+  for (const [id, on] of [["app", lockInert || sheetOn || tutOn], ["sheet", lockInert || tutOn], ["tut", lockInert]]) { const e = $(id); e.inert = on; if (on) e.setAttribute("aria-hidden", "true"); else e.removeAttribute("aria-hidden"); }
+}
+document.addEventListener("keydown", (e) => {
+  const dlg = !$("lock").hidden ? $("lock") : !$("tut").hidden ? $("tut") : !$("sheet").hidden ? $("sheet") : null;
+  if (!dlg || e.defaultPrevented) return;
+  if (e.key === "Escape") { if (dlg === $("tut") && tutClose) { e.preventDefault(); tutClose(); } else if (dlg === $("sheet")) { e.preventDefault(); $("shCancel").click(); } return; }
+  if (e.key !== "Tab") return;
+  const f = focusables(dlg); if (!f.length) { e.preventDefault(); return; }
+  const first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if (!dlg.contains(a)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+});
 function openSheet(title, build, onSave, saveLabel = "Salva") {
+  if ($("sheet").hidden) sheetOpener = rememberOpener();
   $("shTitle").textContent = title; $("shSave").textContent = saveLabel; $("shSave").hidden = false;
   const body = $("shBody"); body.textContent = ""; body.scrollTop = 0;
-  sheetSave = onSave; build(body); $("sheet").hidden = false;
+  sheetSave = onSave; build(body); $("sheet").hidden = false; updateInert();
+  try { $("shTitle").focus({ preventScroll: true }); } catch (e) {} // il focus entra nel foglio: il lettore di schermo legge il titolo
 }
-function closeSheet() { $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; render(); }
+function closeSheet() { const o = sheetOpener; sheetOpener = null; $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; updateInert(); render(); if (lockInert) return; restoreFocus(o); }
 $("shCancel").addEventListener("click", closeSheet);
 $("shSave").addEventListener("click", () => { if (sheetSave && sheetSave() !== false) closeSheet(); });
 const setSaveEnabled = (ok) => { $("shSave").disabled = !ok; };
@@ -1577,7 +1647,7 @@ function editSub(sub) {
     };
     const updateMine = () => {
       const others = d.members.reduce((a, x) => a + (x.share || 0), 0), mine = d.total - others, dp = dup();
-      const n = $("mineNote"); if (n) { n.textContent = dp ? `${dp} compare due volte: usa nomi diversi.` : mine < -0.001 ? `Le quote superano il costo di ${chf(-mine)}.` : `La tua quota: ${chf(mine)} ${PER[d.cycle]}.`; n.style.color = dp || mine < -0.001 ? "var(--late)" : ""; }
+      const n = $("mineNote"); if (n) { n.textContent = dp ? `${dp} compare due volte: usa nomi diversi.` : mine < -0.001 ? `Le quote superano il costo di ${chf(-mine)}: correggile per poter salvare.` : `La tua quota: ${chf(mine)} ${PER[d.cycle]}.`; n.style.color = dp || mine < -0.001 ? "var(--late)" : ""; }
       const box = $("effBox"); if (!box) return; box.textContent = "";
       if (termsChanged()) {
         box.append(el("div", "sechead", "Da quando vale il cambio"));
@@ -1590,11 +1660,13 @@ function editSub(sub) {
         box.append(el("div", "secfoot", `Fino a ${MONTHS[(from.getMonth() + 11) % 12]} resta ${chf(before.total)}; da ${MONTHS[from.getMonth()]} ${from.getFullYear()} diventa ${chf(d.total)}. I pagamenti già segnati non cambiano.`));
       }
     };
-    const validate = () => setSaveEnabled(d.name.trim() && d.total > 0 && !dup());
+    const over = () => d.total - d.members.reduce((a, x) => a + (x.share || 0), 0) < -0.001; // quote oltre il costo: non si salva
+    const validate = () => setSaveEnabled(d.name.trim() && d.total > 0 && !dup() && !over());
     draw();
   }, () => {
     const members = cleanMembers();
     if (!d.name.trim() || !(d.total > 0) || dup()) return false;
+    if (d.total - cleanMembers().reduce((a, x) => a + x.share, 0) < -0.001) { toast("Le quote superano il costo: correggile prima di salvare"); return false; }
     const out = { ...d, name: d.name.trim(), total: round2(d.total), members, billingDay: billing() };
     const startAgo = Math.max(0, monthsAgo(startDate));
     if (isNew || startDate.getTime() !== origDate.getTime()) Object.assign(out, startFields(startDate));
@@ -1876,8 +1948,9 @@ function editReminder(rem) {
       body.append(gn);
       // titolo
       body.append(el("div", "sechead", "Titolo della notifica"));
-      const gt = el("div", "group"), rt = el("div", "row"), lt = el("input", "in left"); lt.placeholder = "Facoltativo: se vuoto mostra il totale"; lt.value = d.label; lt.setAttribute("aria-label", "Titolo");
-      lt.addEventListener("input", () => { d.label = lt.value; }); rt.append(lt); gt.append(rt); body.append(gt);
+      const gt = el("div", "group"), rt = el("div", "row"), lt = el("input", "in left");
+      const autoTitle = () => { const chosen = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id)), nx = nextWithMonth(spec(), 1)[0], t = chosen.length ? (nx ? notificationText(chosen, nx.y, nx.m) : notificationText(chosen, now().getFullYear(), now().getMonth())) : null; return t ? t.title : "Nessuna quota"; }; lt.placeholder = "Facoltativo: se vuoto mostra il totale"; lt.value = d.label; lt.setAttribute("aria-label", "Titolo");
+      lt.addEventListener("input", () => { d.label = lt.value; const nt = body.querySelector(".notif .nbTitle"); if (nt) nt.textContent = d.label || autoTitle(); }); // l'anteprima segue mentre scrivi rt.append(lt); gt.append(rt); body.append(gt);
       // abbonamenti
       body.append(el("div", "sechead", "Per quali abbonamenti"));
       const gs = el("div", "group"), ra = el("div", "row"), la = el("label", "grow", "Tutti gli abbonamenti"); la.htmlFor = "allSw";
@@ -1894,7 +1967,7 @@ function editReminder(rem) {
       body.append(el("div", "sechead", "Come arriverà la notifica"));
       if (chosenSubs.length) {
         const nx = nextWithMonth(spec(), 1)[0], t = nx ? notificationText(chosenSubs, nx.y, nx.m) : notificationText(chosenSubs, now().getFullYear(), now().getMonth());
-        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Quote Abbonamenti</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b>${esc(d.label || (t ? t.title : "Nessuna quota"))}</b><p>${esc(t ? t.body : "In questo mese non c'è niente da chiedere.")}</p></div>`;
+        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Quote Abbonamenti</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b class="nbTitle">${esc(d.label || (t ? t.title : "Nessuna quota"))}</b><p>${esc(t ? t.body : "In questo mese non c'è niente da chiedere.")}</p></div>`;
         body.append(nb, el("div", "secfoot", A ? "Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”." : "Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche."));
       } else body.append(el("div", "secfoot", "Scegli almeno un abbonamento per vedere la notifica."));
       if (!isNew) {
@@ -1988,7 +2061,7 @@ function renderSettings(v) {
   for (const [k, lab, ph, type] of [["twint", "Numero TWINT", "079 123 45 67", "tel"], ["sign", "Firma", "Il tuo nome", "text"]]) {
     const r = el("div", "row"), l = el("label", null, lab); l.htmlFor = "set-" + k;
     const i = el("input", "in link"); i.id = "set-" + k; i.type = type; i.placeholder = ph; i.value = st[k];
-    i.addEventListener("change", () => { st[k] = i.value.trim(); save(); }); r.append(l, i); g5.append(r);
+    i.addEventListener("change", () => { if (k === "twint" && !phoneOk(i.value)) { toast("Numero non valido: scrivi un solo numero"); i.value = st[k]; return; } st[k] = i.value.trim(); save(); }); r.append(l, i); g5.append(r);
   }
   // un numero per ogni persona nota (contatti salvati e persone degli abbonamenti)
   const known = new Map();
@@ -2032,7 +2105,7 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
   tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.7" : "Quote Abbonamenti · versione web 3.7 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.8" : "Quote Abbonamenti · versione web 3.8 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
@@ -2057,12 +2130,14 @@ function openBackup() {
   const handle = (text) => {
     let j; try { j = JSON.parse(text); } catch (e) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
     if (!j || j.v !== 1 || !Array.isArray(j.subs)) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
+    if (tooDeep(j)) { toast("Questo file non è un backup di Quote Abbonamenti (troppo annidato)"); return; }
     dropBadKeys(j);
     const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : "data sconosciuta";
     openSheet("Importa backup", (body) => {
       body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
         el("div", "secfoot", "Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."));
-    }, () => { const keep = lockOnly(S.settings); const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt; migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? "Backup importato" : "Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"); }, "Sostituisci");
+    }, () => { const keep = lockOnly(S.settings), seen = S.settings.tutorialSeen; const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt;
+      if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? "Backup importato" : "Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"); }, "Sostituisci");
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";
@@ -2266,7 +2341,10 @@ function showLock() {
   $("lockPin").hidden = mode !== "pin";
   if (mode === "pin") showPinOnLock();
   else if (A) setTimeout(tryUnlock, 900); // sul web Face ID parte solo toccando il pulsante
+  focusLock();
 }
+/** Il focus entra nella schermata di blocco (pulsante o tastierino). */
+function focusLock() { const L = $("lock"), t = !$("unlockBtn").hidden ? $("unlockBtn") : L.querySelector(".pad button:not([style*=hidden])"); try { if (t) t.focus({ preventScroll: true }); } catch (e) {} }
 function showPinOnLock() {
   const L = $("lock"); L.classList.add("pinmode"); $("lockPin").hidden = false; $("unlockBtn").hidden = true; $("usePinBtn").hidden = true;
   pinPad($("lockPin"), async (pin) => {
@@ -2281,13 +2359,13 @@ let introTimer = null;
 function showIntro() {
   const L = $("lock"); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
   $("lockPin").hidden = true; $("usePinBtn").hidden = true; $("unlockBtn").hidden = false; $("unlockBtn").textContent = "Entra";
-  L.classList.remove("opening", "success", "pinmode"); L.hidden = false; void L.offsetWidth; L.classList.add("intro");
+  L.classList.remove("opening", "success", "pinmode"); L.hidden = false; void L.offsetWidth; L.classList.add("intro"); focusLock();
   const go = () => { clearTimeout(introTimer); L.removeEventListener("click", go); if (!L.hidden && !L.classList.contains("success")) openLock(); };
   L.addEventListener("click", go);
   introTimer = setTimeout(go, 2600);
 }
 /** Con il blocco visibile, quello che c'è sotto non si raggiunge né con Tab né col lettore dello schermo. */
-function setInert(on) { for (const id of ["app", "sheet", "tut"]) { const e = $(id); e.inert = on; if (on) e.setAttribute("aria-hidden", "true"); else e.removeAttribute("aria-hidden"); } }
+function setInert(on) { lockInert = on; updateInert(); }
 let lockTimers = [];
 /** Il blocco si apre con un'animazione di ~1 s: se nel frattempo viene rimesso (showLock) i timer si annullano. */
 const lockIsClosed = () => !$("lock").hidden && !$("lock").classList.contains("success") && !$("lock").classList.contains("opening");
@@ -2309,7 +2387,8 @@ let tutClose = null;
 /** Mini video tutorial (30 secondi) con i pulsanti per continuare. */
 function showTutorial(again) {
   const T = $("tut"), first = !again && !S.subs.length;
-  const close = () => { S.settings.tutorialSeen = true; save(); const v = T.querySelector("video"); if (v) v.pause(); T.hidden = true; T.textContent = ""; tutClose = null; };
+  const opener = rememberOpener();
+  const close = () => { S.settings.tutorialSeen = true; save(); const v = T.querySelector("video"); if (v) v.pause(); T.hidden = true; T.textContent = ""; tutClose = null; updateInert(); if (!lockInert) restoreFocus(opener); };
   tutClose = close;
   T.textContent = "";
   const bar = el("div", "tbar"); bar.append(el("span", null, "Come funziona · 30 secondi"));
@@ -2326,7 +2405,7 @@ function showTutorial(again) {
   if (first) { const ex = el("button", "alt", "Prova con dati di esempio"); ex.addEventListener("click", () => { close(); loadSample(); }); foot.append(ex); }
   else { const rp = el("button", "alt", "Guarda di nuovo"); rp.addEventListener("click", () => { v.currentTime = 0; v.play(); }); foot.append(rp); }
   T.append(bar, body, foot);
-  T.hidden = false;
+  T.hidden = false; updateInert(); try { skip.focus({ preventScroll: true }); } catch (e) {}
   const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
 }
 function tryUnlock() {
@@ -2385,6 +2464,8 @@ if (!A) {
 }
 render();
 if (lockActive()) showLock(); else showIntro();
+if (!A) document.addEventListener("visibilitychange", () => { if (!document.hidden) syncFromStorage(); });
+if (startupNotice) toast(startupNotice, 7000);
 applyPending();
 scheduleNotifications();
 </script>

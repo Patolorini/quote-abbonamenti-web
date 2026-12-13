@@ -5,6 +5,8 @@ import Charts
 struct StatsView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.pal) private var pal
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = FS.hero
+    @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = FS.body
 
     var body: some View {
         VStack(spacing: 0) {
@@ -126,8 +128,8 @@ struct StatsView: View {
 
     /// Card a colonna unica: la tua parte al mese, all'anno, il risparmio e il totale.
     private func summary(mine: Double, all: Double) -> some View {
-        let heroText: Text = Text(chf(mine)).font(.system(size: FS.hero, weight: .heavy)).foregroundColor(pal.fg)
-            + Text(" al mese").font(.system(size: FS.body, weight: .regular)).foregroundColor(pal.ink2)
+        let heroText: Text = Text(chf(mine)).font(.system(size: heroSize, weight: .heavy)).foregroundColor(pal.fg)
+            + Text(" al mese").font(.system(size: bodySize, weight: .regular)).foregroundColor(pal.ink2)
         let yearText: Text = Text("\(chf(mine * 12)) all'anno · ").foregroundColor(pal.ink2)
             + Text("risparmi \(chf((all - mine) * 12))").fontWeight(.semibold).foregroundColor(pal.ok)
         return VStack(alignment: .leading, spacing: 2) {

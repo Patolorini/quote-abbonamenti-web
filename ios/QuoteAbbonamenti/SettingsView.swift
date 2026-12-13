@@ -94,7 +94,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(pal.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? pal.accent : .clear, lineWidth: 2))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).accessibilityLabel("Tema \(THEMES[id]!.name)").accessibilityAddTraits(on ? .isSelected : [])
                 }
             }.padding(12)
             HStack {
@@ -118,9 +118,9 @@ struct SettingsView: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                 ForEach(ACCENTS, id: \.0) { a in
-                    Button { store.data.settings.accent = a.0 } label: { swatch(Color(hex: a.0), sel: a.0.uppercased() == cur) }.buttonStyle(.plain).accessibilityLabel(a.1)
+                    Button { store.data.settings.accent = a.0 } label: { swatch(Color(hex: a.0), sel: a.0.uppercased() == cur) }.buttonStyle(.plain).accessibilityLabel(a.1).accessibilityAddTraits(a.0.uppercased() == cur ? .isSelected : [])
                 }
-                ColorPicker("", selection: Binding(get: { Color(hex: store.data.settings.accent) }, set: { c in store.data.settings.accent = c.hexString }), supportsOpacity: false)
+                ColorPicker("Colore su misura", selection: Binding(get: { Color(hex: store.data.settings.accent) }, set: { c in store.data.settings.accent = c.hexString }), supportsOpacity: false)
                     .labelsHidden().overlay { if custom { Circle().strokeBorder(pal.fg, lineWidth: 2).frame(width: 40, height: 40).allowsHitTesting(false) } }
             }.padding(.horizontal, 16).padding(.vertical, 12)
             Rectangle().fill(pal.sep).frame(height: 0.5).padding(.leading, 16)

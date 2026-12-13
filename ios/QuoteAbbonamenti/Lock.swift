@@ -238,6 +238,9 @@ struct PinPad: View {
     @State private var shake = 0
 
     var body: some View {
+        padBody.dynamicTypeSize(...DynamicTypeSize.xxxLarge) // i tasti hanno misura fissa
+    }
+    private var padBody: some View {
         VStack(spacing: 18) {
             HStack(spacing: 16) {
                 ForEach(0..<4, id: \.self) { i in

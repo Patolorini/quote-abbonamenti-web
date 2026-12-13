@@ -26,12 +26,7 @@ final class AppStore {
     // Cache dei calcoli del calendario (chi deve pagare, arretrati): si svuota quando i dati cambiano (revision) o al cambio di giorno.
     // Non è osservata: riempirla mentre si disegna una vista non provoca un nuovo disegno.
     @ObservationIgnored private var revision = 0
-    @ObservationIgnored private var cacheRevision = -1
-    @ObservationIgnored private var cacheDay: TimeInterval = 0
-    @ObservationIgnored private var peopleCache: [Int: [Person]] = [:]
-    @ObservationIgnored private var arrearsCache: [Int: [String: (name: String, items: [Item])]] = [:]
-    /// Quante volte la cache è stata riempita (per i test).
-    @ObservationIgnored private(set) var cacheMisses = 0
+    @ObservationIgnored private let schedule = ScheduleCache()
 
     init() {
         var d = db.load()
@@ -42,30 +37,15 @@ final class AppStore {
 
     var pal: Palette { Palette.make(data.settings) }
 
-    private func validateCache() {
-        _ = data // anche con la cache piena la vista si registra sui dati: se cambiano, si ridisegna
-        let day = startOfDay(now()).timeIntervalSince1970
-        if cacheRevision != revision || cacheDay != day { peopleCache = [:]; arrearsCache = [:]; cacheRevision = revision; cacheDay = day }
-    }
     /// `data.peopleFor(y, m)` calcolato una volta per versione dei dati.
     func people(_ y: Int, _ m: Int) -> [Person] {
-        validateCache()
-        let k = y * 12 + m
-        if let c = peopleCache[k] { return c }
-        cacheMisses += 1
-        let v = data.peopleFor(y, m)
-        peopleCache[k] = v
-        return v
+        _ = data // anche con la cache piena la vista si registra sui dati: se cambiano, si ridisegna
+        return schedule.people(data, revision: revision, y, m)
     }
     /// `data.arrearsBefore(y, m)` calcolato una volta per versione dei dati, riusando le persone già calcolate.
     func arrears(_ y: Int, _ m: Int) -> [String: (name: String, items: [Item])] {
-        validateCache()
-        let k = y * 12 + m
-        if let c = arrearsCache[k] { return c }
-        let v = data.arrearsBefore(y, m, people: { [unowned self] yy, mm in self.people(yy, mm) })
-        validateCache()
-        arrearsCache[k] = v
-        return v
+        _ = data
+        return schedule.arrears(data, revision: revision, y, m)
     }
 
     private func scheduleSave() {

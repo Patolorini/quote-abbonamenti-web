@@ -254,6 +254,40 @@ extension AppData {
     }
 }
 
+/// Cache dei calcoli del calendario: `peopleFor` e `arrearsBefore` (che chiama `peopleFor` fino a 60 volte) non si rifanno
+/// a ogni disegno di una vista. Vale per una "versione" dei dati (`revision`, che l'app aumenta a ogni modifica) e per un giorno
+/// (i ritardi cambiano a mezzanotte). Non è osservata: usarla mentre si disegna non provoca altri disegni.
+final class ScheduleCache {
+    private var revision = -1
+    private var day: TimeInterval = 0
+    private var peopleCache: [Int: [Person]] = [:]
+    private var arrearsCache: [Int: [String: (name: String, items: [Item])]] = [:]
+    /// Quante volte si è dovuto calcolare davvero `peopleFor` (per i test).
+    private(set) var misses = 0
+
+    private func validate(_ rev: Int, _ today: Date) {
+        let d = startOfDay(today).timeIntervalSince1970
+        if rev != revision || d != day { peopleCache = [:]; arrearsCache = [:]; revision = rev; day = d }
+    }
+    func people(_ data: AppData, revision rev: Int, _ y: Int, _ m: Int, today: Date = now()) -> [Person] {
+        validate(rev, today)
+        let k = y * 12 + m
+        if let c = peopleCache[k] { return c }
+        misses += 1
+        let v = data.peopleFor(y, m)
+        peopleCache[k] = v
+        return v
+    }
+    func arrears(_ data: AppData, revision rev: Int, _ y: Int, _ m: Int, today: Date = now()) -> [String: (name: String, items: [Item])] {
+        validate(rev, today)
+        let k = y * 12 + m
+        if let c = arrearsCache[k] { return c }
+        let v = data.arrearsBefore(y, m, people: { [unowned self] yy, mm in self.people(data, revision: rev, yy, mm, today: today) })
+        arrearsCache[k] = v
+        return v
+    }
+}
+
 func guessCat(_ name: String) -> String {
     let n = name.lowercased()
     for k in CAT_ORDER { if (CATS[k]?.keys ?? []).contains(where: { n.contains($0) }) { return k } }

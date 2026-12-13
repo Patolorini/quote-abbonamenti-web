@@ -49,7 +49,7 @@ struct CalendarGrid: View {
 
     @ViewBuilder private func dayCell(_ d: Int, _ n: Int) -> some View {
         let mk = mark(d, n), date = D(y, m, d), we = date.wd == 0 || date.wd == 6, today = sameDay(date, now())
-        let label = Text("\(d)").fs(15, mk.contains("on") || today ? .bold : .regular)
+        let label = Text("\(d)").fs(15, mk.contains("on") || today ? .bold : .regular).lineLimit(1).minimumScaleFactor(0.5)
             .foregroundStyle(mk.contains("past") ? pal.accentText : mk.contains("on") ? pal.onAccent : mk.contains("paused") || mk.contains("fires") ? pal.accentText : we ? pal.ink2 : pal.fg)
             .frame(width: 34, height: 34)
             .background {

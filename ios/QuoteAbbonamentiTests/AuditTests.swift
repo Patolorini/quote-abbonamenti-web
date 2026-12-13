@@ -3,19 +3,10 @@ import XCTest
 
 /// Test di collaudo (agenti/11-prove-ios.md).
 ///
-/// Due tipi di test:
-/// - normali: descrivono il comportamento attuale che deve restare vero (regressioni, compatibilità con il web);
-/// - `knownBug(...)`: descrivono un comportamento CORRETTO che oggi NON è rispettato. Sono in "fallimento atteso"
-///   non rigoroso: la CI resta verde adesso e, quando il bug viene corretto, il test passa da solo senza modifiche.
-///   Per vedere i bug come rossi basta mettere `strict = true` qui sotto.
+/// Descrivono il comportamento che deve restare vero (regressioni, compatibilità con il web).
+/// Dalla 3.8 non restano più bug noti: i quattro `knownBug` (date ISO, righe con id doppio, rata negativa, `personKey`)
+/// sono stati corretti e ora i test controllano davvero.
 final class AuditTests: XCTestCase {
-    private let strict = false
-
-    private func knownBug(_ why: String, _ body: () -> Void) {
-        let o = XCTExpectedFailure.Options()
-        o.isStrict = strict
-        XCTExpectFailure(why, options: o, failingBlock: body)
-    }
 
     private func decode(_ json: String) throws -> AppData {
         try JSONDecoder().decode(AppData.self, from: Data(json.utf8))
@@ -220,13 +211,11 @@ final class AuditTests: XCTestCase {
         XCTAssertEqual(parseISO("2026-06-01T02:00:00+02:00"), ref)           // con offset
         let back = parseISO(isoString(Date()))
         XCTAssertNotNil(back)
-        knownBug("microsecondi (Instant.now().toString() di Java) non letti: la data diventa 1970") {
-            XCTAssertNotNil(parseISO("2026-06-01T00:00:00.123456Z"))
-        }
-        knownBug("data senza fuso (new Date('2026-06-01T09:30') nel web la legge come locale) non letta") {
-            XCTAssertNotNil(parseISO("2026-06-01T09:30"))
-            XCTAssertNotNil(parseISO("2026-06-01T09:30:00"))
-        }
+        // microsecondi (Instant.now().toString() di Java): letti, non più 1970
+        XCTAssertNotNil(parseISO("2026-06-01T00:00:00.123456Z"))
+        // data senza fuso (new Date('2026-06-01T09:30') nel web la legge come locale)
+        XCTAssertEqual(ymd(parseISO("2026-06-01T09:30")), "2026-6-1 9:30")
+        XCTAssertEqual(ymd(parseISO("2026-06-01T09:30:00")), "2026-6-1 9:30")
     }
 
     // MARK: robustezza all'importazione rispetto a sanitize() del web (bug noti)
@@ -276,9 +265,10 @@ final class AuditTests: XCTestCase {
         {"v":1,"subs":[{"id":"s","name":"Net","total":30,"createdAt":"\(isoString(D(now().y, now().mo - 2, 1)))","members":[{"name":"Marco","share":5},{"name":"marco ","share":5}]}]}
         """)
         let items = d.peopleFor(now().y, now().mo).flatMap(\.items)
-        knownBug("due partecipanti con la stessa chiave persona danno due righe con lo stesso id (ForEach duplicato, segna-pagato doppio)") {
-            XCTAssertEqual(Set(items.map(\.id)).count, items.count)
-        }
+        // due partecipanti con la stessa chiave persona: una persona sola, quote sommate, nessun id doppio (ForEach, segna-pagato)
+        XCTAssertEqual(Set(items.map(\.id)).count, items.count)
+        XCTAssertEqual(d.subs[0].members.count, 1)
+        XCTAssertEqual(d.subs[0].members[0].share, 10, accuracy: 0.001)
     }
 
     // MARK: importi
@@ -333,9 +323,9 @@ final class AuditTests: XCTestCase {
     func testRateNeverNegativeForSmallShares() {
         var s = Sub(id: "s"); s.cycle = 12; s.renewal = 1; s.split = "rate"
         let rates = (1...12).map { dueShare(s, 1.0, $0) }
-        knownBug("quota annuale 1.00 in 12 rate: 11 rate da 0.10 = 1.10 → l'ultima rata è -0.10 (stessa logica del web)") {
-            XCTAssertGreaterThanOrEqual(rates.min() ?? 0, 0)
-        }
+        // quota annuale 1.00 in 12 rate: prima 11 rate da 0.10 = 1.10 e l'ultima era -0.10; ora nessuna rata è negativa e la somma torna
+        XCTAssertGreaterThanOrEqual(rates.min() ?? 0, 0)
+        XCTAssertEqual(rates.reduce(0, +), 1.0, accuracy: 0.0001)
     }
 
     // MARK: date (fine mese, anni bisestili, cambi d'ora)
@@ -405,11 +395,10 @@ final class AuditTests: XCTestCase {
 
     func testPersonKeyMatchesWebTrimLowercase() {
         XCTAssertEqual(personKey("  Marco "), "marco")
-        knownBug("JS trim() toglie anche a capo e BOM; qui '\\n' resta nella chiave: stessa persona, due chiavi diverse tra web e iPhone") {
-            XCTAssertEqual(personKey("Marco\n"), "marco")
-            XCTAssertEqual(personKey("\u{FEFF}Marco"), "marco")
-            XCTAssertEqual(personKey("MARCO\u{00A0}"), "marco")
-        }
+        // JS trim() toglie anche a capo, BOM e NBSP: stessa persona = stessa chiave su web e iPhone
+        XCTAssertEqual(personKey("Marco\n"), "marco")
+        XCTAssertEqual(personKey("\u{FEFF}Marco"), "marco")
+        XCTAssertEqual(personKey("MARCO\u{00A0}"), "marco")
     }
 
     func testPhoneDigitsNeverContainInjection() {

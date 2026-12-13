@@ -26,6 +26,7 @@ struct RootView: View {
     @State private var store = AppStore.shared
     @State private var lock = LockModel()
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let pal = store.pal
@@ -55,8 +56,9 @@ struct RootView: View {
             if store.privacy && !lock.visible { PrivacyCover().zIndex(9) }
             if lock.visible { LockScreen(lock: lock).accessibilityAddTraits(.isModal).transition(.opacity).zIndex(10) }
         }
-        .animation(.easeOut(duration: 0.2), value: store.toast)
-        .animation(.easeOut(duration: 0.3), value: store.tutorialAgain)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: store.toast)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: store.tutorialAgain)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2) // oltre questa misura le schermate non reggono; fino a lì il testo cresce
         .environment(store)
         .environment(\.pal, pal)
         .tint(pal.accent)
@@ -119,15 +121,17 @@ struct TabBar: View {
                 let on = store.tab == t.id
                 Button { store.tab = t.id } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: t.icon).fs(21, .regular).frame(height: 26)
-                        Text(t.title).fs(10.5, on ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.8)
+                        Image(systemName: t.icon).fs(21, .regular).frame(height: 26).accessibilityHidden(true)
+                        Text(t.title).fs(10.5, on ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 4)
                     .foregroundStyle(on ? pal.accentText : pal.ink2)
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain)
+                    .accessibilityLabel(t.title).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // come le barre di sistema: la barra in basso non cresce oltre
         .background(alignment: .top) {
             Rectangle().fill(pal.deco != nil ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(pal.cellSolid))
                 .overlay(alignment: .top) { Rectangle().fill(pal.sep).frame(height: 0.5) }
