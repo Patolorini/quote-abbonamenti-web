@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Compila e firma l'APK senza Android Studio.
+# Serve: JDK 8+ e i pacchetti Ubuntu/Debian android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign.
+# Uso: ./build.sh   →  crea build/QuoteAbbonamenti.apk
+set -euo pipefail
+cd "$(dirname "$0")"
+AJ=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
+OUT=build
+rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes"
+
+echo "1/5 Risorse e manifest"
+VC=${VERSION_CODE:-1}
+VERSION_ARGS=(--version-code "$VC" --version-name "1.0.$VC")
+aapt package -f -M AndroidManifest.xml -S res -A assets -I "$AJ" -J "$OUT/gen" -F "$OUT/app.unsigned.apk" "${VERSION_ARGS[@]}"
+
+echo "2/5 Compilazione Java"
+javac -nowarn -source 8 -target 8 -bootclasspath "$AJ" -d "$OUT/classes" $(find src "$OUT/gen" -name '*.java') 2>&1 | grep -v -e "^warning" -e "Picked up" || true
+test -f "$OUT/classes/ch/quoteabbonamenti/app/MainActivity.class"
+
+echo "3/5 Conversione per Android (dex)"
+dalvik-exchange --dex --output="$OUT/classes.dex" "$OUT/classes"
+(cd "$OUT" && aapt add app.unsigned.apk classes.dex >/dev/null)
+
+echo "4/5 Allineamento"
+zipalign -f 4 "$OUT/app.unsigned.apk" "$OUT/app.aligned.apk"
+
+echo "5/5 Firma"
+KS=keystore/quote-abbonamenti.jks
+if [ ! -f "$KS" ]; then
+  mkdir -p keystore
+  keytool -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias quote \
+    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Quote Abbonamenti, C=CH" 2>/dev/null
+fi
+apksigner sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias quote \
+  --out "$OUT/QuoteAbbonamenti.apk" "$OUT/app.aligned.apk"
+apksigner verify "$OUT/QuoteAbbonamenti.apk"
+echo "Fatto: $OUT/QuoteAbbonamenti.apk"
