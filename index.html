@@ -245,6 +245,9 @@ html.privacy body { background: var(--bg) }
 .sheet .bar2 .save { font-weight: 800 }
 .sheet .bar2 .save:disabled { opacity: .35 }
 
+.savewarn { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); background: #B3261E; color: #fff; font-size: .86rem; line-height: 1.35; padding: 10px 12px; border-radius: 12px; z-index: 60; box-shadow: 0 4px 16px rgb(0 0 0 / .3) }
+.savewarn[hidden] { display: none }
+.savewarn button { margin-top: 6px; display: block; background: #fff; color: #B3261E; border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 700 }
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); font-size: .88rem; padding: 9px 16px; border-radius: 999px; z-index: 40; max-width: calc(100% - 32px); text-align: center }
 
 /* schermata di accesso */
@@ -393,6 +396,7 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
   </div>
 </div>
 <div class="tut" id="tut" hidden role="dialog" aria-modal="true" aria-label="Come funziona"></div>
+<div class="savewarn" id="saveWarn" hidden role="alert"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script>
@@ -446,7 +450,25 @@ const fmtShort = (d) => `${WD[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]
 const fmtDate = (d) => `${WDL[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 const withYear = (d) => `${fmtShort(d)} ${d.getFullYear()}`;
 const personKey = (n) => n.trim().toLowerCase();
-const parseAmount = (s) => { let t = String(s).replace(/'/g, "").replace(/\s/g, ""); if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "") : t.replace(/,/g, ""); const v = parseFloat(t.replace(",", ".")); return isFinite(v) && v >= 0 ? v : 0; };
+const MAX_AMOUNT = 100000; // CHF per abbonamento: oltre è quasi di sicuro un errore di battitura
+const rawAmount = (s) => { let t = String(s).replace(/'/g, "").replace(/\s/g, ""); if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "") : t.replace(/,/g, ""); const v = parseFloat(t.replace(",", ".")); return isFinite(v) && v >= 0 ? v : 0; }; // Infinity/NaN/negativi: 0, cioè non valido
+const parseAmount = (s) => Math.min(rawAmount(s), MAX_AMOUNT);
+const capAmount = (x) => { const v = +x; return isFinite(v) ? Math.max(-MAX_AMOUNT, Math.min(MAX_AMOUNT, v)) : 0; };
+/** Giorno di calendario (AAAA-MM-GG) senza fuso orario. */
+const isoDay = (dt) => `${dt.getFullYear()}-${two(dt.getMonth() + 1)}-${two(dt.getDate())}`;
+const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** Giorno d'inizio di un abbonamento come giorno locale: `startDay` se c'è; altrimenti da `createdAt` (vecchi dati: mezzanotte ISO di un altro fuso → stesso giorno). */
+function subStart(s) {
+  const m = typeof s.startDay === "string" && DAY_RE.exec(s.startDay);
+  if (m) { const d = new Date(+m[1], +m[2] - 1, +m[3]); if (!isNaN(d)) return d; }
+  const d = new Date(s.createdAt || 0); if (isNaN(d)) return startOfDay(new Date(0));
+  if (d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0) return startOfDay(d); // mezzanotte locale: com'era
+  const u = /T(\d{2}):00:00(?:\.000)?Z$/.exec(String(s.createdAt)); // mezzanotte di un altro fuso: a est di Greenwich è già il giorno dopo in UTC
+  if (u) return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (+u[1] > 12 ? 1 : 0));
+  return startOfDay(d);
+}
+/** Valori da salvare per una data d'inizio: giorno (nuovo, senza fuso) e istante a mezzogiorno locale (compatibile con Android e iPhone). */
+const startFields = (day) => ({ startDay: isoDay(day), createdAt: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).toISOString() });
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / 86400000);
 
 // ---------- icone ----------
@@ -731,15 +753,22 @@ function sanitize(o) {
   if (!isObj(o.contacts)) o.contacts = {};
   if (!Array.isArray(o.reminders)) o.reminders = [];
   if (!Array.isArray(o.subs)) o.subs = [];
-  const mems = (a) => (Array.isArray(a) ? a : []).filter(isObj).map((x) => ({ ...x, name: String(x.name == null ? "" : x.name), share: +x.share || 0 }));
+  const mems = (a) => (Array.isArray(a) ? a : []).filter(isObj).map((x) => ({ ...x, name: String(x.name == null ? "" : x.name), share: capAmount(x.share) }));
   o.subs = o.subs.filter(isObj);
   for (const s of o.subs) {
-    s.name = String(s.name == null ? "" : s.name); s.total = +s.total || 0; s.members = mems(s.members);
-    s.history = Array.isArray(s.history) ? s.history.filter(isObj).map((h) => ({ ...h, total: +h.total || 0, members: mems(h.members) })) : [];
+    s.name = String(s.name == null ? "" : s.name); s.total = capAmount(s.total); s.members = mems(s.members);
+    s.history = Array.isArray(s.history) ? s.history.filter(isObj).map((h) => {
+      const e = { ...h, total: capAmount(h.total), members: mems(h.members) };
+      // campi facoltativi dello storico (periodicità versionata): se non validi si ignorano e valgono quelli dell'abbonamento
+      if (![1, 3, 6, 12].includes(e.cycle)) delete e.cycle;
+      if (!Number.isInteger(e.renewal) || e.renewal < 1 || e.renewal > 12) delete e.renewal;
+      if (e.split !== "rate" && e.split !== "unica") delete e.split;
+      return e; }) : [];
     if (!hasOwn(CATS, s.cat)) s.cat = "altro";
     if (!s.id) s.id = uid();
     if (![1, 3, 6, 12].includes(s.cycle)) s.cycle = 1;
-    if (!s.createdAt || isNaN(new Date(s.createdAt))) s.createdAt = new Date(now().getFullYear(), now().getMonth(), 1).toISOString();
+    if (!s.createdAt || isNaN(new Date(s.createdAt))) Object.assign(s, startFields(new Date(now().getFullYear(), now().getMonth(), 1)));
+    if (s.startDay !== undefined) { const m = typeof s.startDay === "string" && DAY_RE.exec(s.startDay); if (!m || isNaN(new Date(+m[1], +m[2] - 1, +m[3]))) delete s.startDay; }
   }
   o.reminders = o.reminders.filter(isObj);
   for (const r of o.reminders) { if (!Array.isArray(r.subs)) r.subs = []; if (!isFinite(r.h)) r.h = 9; if (!isFinite(r.m)) r.m = 0; if (!isFinite(r.day)) r.day = 1; if (!r.start || isNaN(new Date(r.start))) r.start = new Date().toISOString(); }
@@ -759,7 +788,7 @@ function sanitize(o) {
       const p = month[k];
       if (BAD_KEYS.includes(k) || !k.includes("|") || !isObj(p)) continue;
       const on = typeof p.on === "string" && !isNaN(new Date(p.on)) ? p.on : new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1, 9).toISOString();
-      out[k] = { ...p, on, amount: isFinite(+p.amount) ? +p.amount : 0 };
+      out[k] = { ...p, on, amount: capAmount(p.amount) };
     }
     pay[mk] = out;
   }
@@ -774,6 +803,7 @@ function sanitize(o) {
   if (typeof st.back !== "string" || !hasOwn(BACKS, st.back)) st.back = "tinta";
   if (![0, 3, 5, 7, 14].includes(st.fu)) st.fu = 5;
   if (![0, 60, 300].includes(st.lockDelay)) st.lockDelay = 0;
+  if (st.hideNotif !== undefined && typeof st.hideNotif !== "boolean") delete st.hideNotif;
   return o;
 }
 function dropBadKeys(j) { for (const o of [j, j.settings]) if (o && typeof o === "object") for (const k of BAD_KEYS) if (hasOwn(o, k)) delete o[k]; }
@@ -788,29 +818,48 @@ function load() {
   { const o = DEFAULT(); migrateTheme(o.settings); return o; }
 }
 let saveTimer = null;
+/** Salva i dati. Restituisce false se non è stato possibile (spazio pieno o archivio bloccato): su Android basta il ponte nativo. */
 function save() {
   const json = JSON.stringify(S);
-  try { if (A && A.saveData) A.saveData(json); } catch (e) {}
-  try { localStorage.setItem(KEY, json); } catch (e) {}
+  let viaBridge = false, viaLocal = true;
+  try { if (A && A.saveData) { A.saveData(json); viaBridge = true; } } catch (e) {}
+  try { localStorage.setItem(KEY, json); } catch (e) { viaLocal = false; }
+  const ok = viaBridge || viaLocal;
+  showSaveWarning(!ok);
   try { if (A && A.setPrivacy) A.setPrivacy(lockActive()); } catch (e) {}
   clearTimeout(saveTimer); saveTimer = setTimeout(scheduleNotifications, 400);
+  return ok;
+}
+/** Avviso fisso (finché un salvataggio non riesce): i dati sono solo in memoria. */
+function showSaveWarning(on) {
+  const w = $("saveWarn"); if (!w) return;
+  if (!on) { w.hidden = true; return; }
+  if (!w.hidden) return;
+  w.textContent = "";
+  w.append(el("span", null, "Non riesco a salvare: lo spazio è pieno o l'archivio è bloccato. Le ultime modifiche andranno perse alla chiusura dell'app. "));
+  const b = el("button", null, "Esporta backup"); b.addEventListener("click", () => exportBackup()); w.append(b);
+  w.hidden = false;
 }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2400); }
 
 // ---------- abbonamenti: prezzi, periodicità, rate ----------
 const PER = { 1: "al mese", 3: "al trimestre", 6: "al semestre", 12: "all'anno" };
 const COST = { 1: "Costo mensile", 3: "Costo trimestrale", 6: "Costo semestrale", 12: "Costo annuale" };
+/** Condizioni di un mese: totale, persone e (se versionati nello storico) periodicità, mese di rinnovo e tipo di rata. Le voci vecchie senza questi campi usano quelli dell'abbonamento. */
+function termsOf(sub, c) {
+  return { total: c.total, members: c.members, cycle: c.cycle || sub.cycle || 1, renewal: c.renewal || sub.renewal || 1, split: c.split !== undefined ? c.split : sub.split };
+}
 function terms(sub, key) {
   const h = (sub.history || []).slice().sort((a, b) => (a.from < b.from ? -1 : 1));
-  if (!h.length) return { total: sub.total, members: sub.members };
+  if (!h.length) return termsOf(sub, sub);
   const c = h.slice().reverse().find((x) => x.from <= key) || h[0];
-  return { total: c.total, members: c.members };
+  return termsOf(sub, c);
 }
 const myShareOf = (t) => Math.max(0, t.total - t.members.reduce((a, m) => a + m.share, 0));
 const cyclePos = (sub, m1) => { const c = sub.cycle || 1; return (((m1 - (sub.renewal || 1)) % c) + c) % c; };
 const isRenewal = (sub, m1) => (sub.cycle || 1) === 1 || cyclePos(sub, m1) === 0;
 /** Quota del mese: tutta (mensile), una rata (l'ultima corregge l'arrotondamento) o tutto al rinnovo. */
-function dueShare(sub, share, m1) {
+function dueShare(sub, share, m1) { // sub: anche solo le condizioni del mese (terms)
   const c = sub.cycle || 1;
   if (c === 1) return share;
   if (sub.split === "rate") { const rate = rappen(share / c); return cyclePos(sub, m1) === c - 1 ? round2(share - rate * (c - 1)) : rate; }
@@ -821,7 +870,7 @@ function nextCharge(sub, from = now()) {
   if ((sub.cycle || 1) === 1 && !sub.billingDay) return null;
   for (let k = 0; k < 26; k++) {
     const mo = new Date(from.getFullYear(), from.getMonth() + k, 1);
-    if (!isRenewal(sub, mo.getMonth() + 1)) continue;
+    if (!isRenewal(terms(sub, keyOf(mo)), mo.getMonth() + 1)) continue;
     const d = new Date(mo.getFullYear(), mo.getMonth(), Math.min(Math.max(sub.billingDay || 1, 1), daysIn(mo.getFullYear(), mo.getMonth())), 9);
     if (d >= startOfDay(from)) return d;
   }
@@ -894,20 +943,28 @@ function dueDate(sub, y, m) {
 function peopleFor(y, m) {
   const key = mkey(y, m), map = new Map(), n = now();
   for (const s of S.subs) {
-    if (startOfDay(new Date(s.createdAt || 0)) > new Date(y, m + 1, 0)) continue; // abbonamento aggiunto dopo
-    for (const mem of terms(s, key).members) {
-      const share = dueShare(s, mem.share, m + 1);
+    if (subStart(s) > new Date(y, m + 1, 0)) continue; // abbonamento aggiunto dopo
+    const tm = terms(s, key);
+    for (const mem of tm.members) {
+      const share = dueShare(tm, mem.share, m + 1);
       const pk = personKey(mem.name);
       if (!share || !pk) continue;
       if (!map.has(pk)) map.set(pk, { key: pk, name: mem.name.trim(), items: [] });
       const paid = (S.payments[key] || {})[`${s.id}|${pk}`] || null;
       let due = dueDate(s, y, m);
-      const created = new Date(s.createdAt || 0);
+      const created = subStart(s);
       if (created > due) due = new Date(created.getFullYear(), created.getMonth(), created.getDate(), 9);
       map.get(pk).items.push({ sub: s, share: paid ? paid.amount : share, paid, due, late: paid ? 0 : Math.max(0, daysBetween(due, n)) });
     }
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+/** Esegue una modifica ai pagamenti e la salva; se il salvataggio fallisce la annulla (la spunta non deve sembrare salvata). */
+function payAndSave(fn) {
+  const snap = JSON.stringify(S.payments); fn();
+  if (save()) return true;
+  S.payments = JSON.parse(snap); toast("Non salvato: la modifica è stata annullata");
+  return false;
 }
 function setPaid(y, m, sub, pk, amount, on) {
   const key = mkey(y, m);
@@ -924,7 +981,7 @@ function intlDigits(phone) {
 function arrearsBefore(y, m) {
   const out = new Map();
   if (!S.subs.length) return out;
-  const first = new Date(Math.min(...S.subs.map((s) => startOfDay(new Date(s.createdAt || 0)).getTime())));
+  const first = new Date(Math.min(...S.subs.map((s) => subStart(s).getTime())));
   let d = new Date(Math.max(first.getFullYear(), y - 5), first.getFullYear() < y - 5 ? 0 : first.getMonth(), 1);
   const stop = new Date(y, m, 1);
   for (; d < stop; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
@@ -947,15 +1004,16 @@ function messageFor(p, owed, y, m, past = []) {
   if (S.settings.sign.trim()) lines.push(S.settings.sign.trim());
   return lines.join("\n");
 }
-function notificationText(subs, y, m) {
+function notificationText(subs, y, m, hide = false) {
   const owed = new Map();
   for (const p of peopleFor(y, m)) for (const i of p.items) if (subs.includes(i.sub)) {
     const o = owed.get(p.key) || { name: p.name, total: 0, subs: [] }; o.total += i.share; o.subs.push(i.sub.name); owed.set(p.key, o);
   }
   if (!owed.size) {
-    const ren = subs.filter((s) => isRenewal(s, m + 1));
-    return ren.length ? { title: "Rinnovo abbonamenti", body: ren.map((s) => s.name).join(", ") } : null;
+    const ren = subs.filter((s) => isRenewal(terms(s, mkey(y, m)), m + 1));
+    return ren.length ? { title: "Rinnovo abbonamenti", body: hide ? "Apri l'app per i dettagli." : ren.map((s) => s.name).join(", ") } : null;
   }
+  if (hide) return { title: "Quote da incassare", body: "Apri l'app per vedere chi deve pagare." }; // niente nomi né importi sullo schermo bloccato
   const total = [...owed.values()].reduce((a, o) => a + o.total, 0);
   return { title: `Da incassare: ${chf(total)}`, body: [...owed.values()].map((o) => `${o.name}: ${chf(o.total)} (${o.subs.join(", ")})`).join("\n") + "\nTocca per segnare chi ha pagato." };
 }
@@ -985,28 +1043,31 @@ async function saveFile(name, mime, content) {
 /* ==========================================================================
    Notifiche: calcolate qui e passate ad Android, che le programma.
    ========================================================================== */
-function notifActions(subs, y, m) {
+function notifActions(subs, y, m, hide = false) {
   const owed = new Map(), key = mkey(y, m);
   for (const p of peopleFor(y, m)) for (const i of p.items) if (subs.includes(i.sub) && !i.paid) {
     const o = owed.get(p.key) || { name: p.name, sum: 0, items: [] };
     o.sum += i.share; o.items.push({ s: i.sub.id, m: key, p: p.key, a: i.share }); owed.set(p.key, o);
   }
   const ranked = [...owed.values()].sort((a, b) => b.sum - a.sum);
+  if (hide) return ranked.length ? [{ title: "Segna tutto pagato", items: ranked.flatMap((o) => o.items) }] : [];
   const actions = ranked.slice(0, 2).map((o) => ({ title: `${o.name} ha pagato`, items: o.items }));
   if (ranked.length > 1) actions.push({ title: "Hanno pagato tutti", items: ranked.flatMap((o) => o.items) });
   return actions;
 }
+/** "Nascondi importi nelle notifiche": se non scelto, è attivo quando c'è un blocco (codice o impronta). */
+const hideNotif = () => (typeof S.settings.hideNotif === "boolean" ? S.settings.hideNotif : lockActive());
 function buildSchedule() {
-  const list = [], n = now(), fu = S.settings.fu || 0;
+  const list = [], n = now(), fu = S.settings.fu || 0, hide = hideNotif();
   // promemoria
   for (const r of S.reminders.filter((x) => x.on)) {
     const subs = subsOf(r); if (!subs.length) continue;
     for (const o of nextWithMonth(r, 3)) {
-      const t = notificationText(subs, o.y, o.m); if (!t) continue;
+      const t = notificationText(subs, o.y, o.m, hide); if (!t) continue;
       let body = t.body;
       const last = lastOcc(r);
       if (r.rep === "mese" && last && sameDay(last, o.date)) body += "\nÈ l'ultimo promemoria: l'abbonamento sta per scadere.";
-      list.push({ at: +o.date, title: r.label || t.title, body, actions: notifActions(subs, o.y, o.m) });
+      list.push({ at: +o.date, title: hide ? t.title : r.label || t.title, body, actions: notifActions(subs, o.y, o.m, hide) });
     }
   }
   // solleciti: un mese alla volta, solo chi non ha ancora pagato
@@ -1024,17 +1085,17 @@ function buildSchedule() {
       const unpaid = peopleFor(e.y, e.m).map((p) => ({ p, items: p.items.filter((i) => !i.paid && e.subs.has(i.sub)) })).filter((x) => x.items.length);
       if (!unpaid.length) continue;
       const tot = unpaid.reduce((a, x) => a + x.items.reduce((b, i) => b + i.share, 0), 0);
-      list.push({ at: +e.at, title: `Ancora da incassare: ${chf(tot)}`,
-        body: unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\nTocca per mandare un sollecito.",
-        actions: notifActions([...e.subs], e.y, e.m) });
+      list.push({ at: +e.at, title: hide ? "Ancora da incassare" : `Ancora da incassare: ${chf(tot)}`,
+        body: hide ? "Apri l'app per mandare un sollecito." : unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\nTocca per mandare un sollecito.",
+        actions: notifActions([...e.subs], e.y, e.m, hide) });
     }
   }
   // rinnovi e prove gratuite
   for (const s of S.subs) {
-    const price = `${chf(terms(s, keyOf(n)).total)} ${PER[s.cycle || 1]}`;
+    const tn = terms(s, keyOf(n)), price = `${chf(tn.total)} ${PER[tn.cycle]}`;
     if (inTrial(s)) {
       const end = new Date(s.trialEnd), at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - Math.max(1, s.alertDays || 3), 9);
-      if (at > n) list.push({ at: +at, title: `La prova di ${s.name} finisce ${fmtShort(end)}`, body: `Dopo costerà ${price}. Se non ti interessa, disdici prima di quella data.`, actions: [] });
+      if (at > n) list.push({ at: +at, title: hide ? `Una prova gratuita finisce ${fmtShort(end)}` : `La prova di ${s.name} finisce ${fmtShort(end)}`, body: hide ? "Apri l'app per i dettagli e per disdire in tempo." : `Dopo costerà ${price}. Se non ti interessa, disdici prima di quella data.`, actions: [] });
       continue;
     }
     if (!s.renewalAlert) continue;
@@ -1043,8 +1104,8 @@ function buildSchedule() {
       const c = nextCharge(s, from); if (!c) break;
       from = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
       const at = alertDate(c, s.notice, s.alertDays || 3), dl = cancelDeadline(c, s.notice);
-      if (at > n) list.push({ at: +at, title: `${s.name} si rinnova ${fmtShort(c)}`,
-        body: s.notice ? `Costo ${price}. Per disdire hai tempo fino a ${fmtDate(dl)} (preavviso di ${s.notice} giorni).` : `Costo ${price}. Se vuoi disdire, fallo entro ${fmtDate(dl)}.`, actions: [] });
+      if (at > n) list.push({ at: +at, title: hide ? `Un abbonamento si rinnova ${fmtShort(c)}` : `${s.name} si rinnova ${fmtShort(c)}`,
+        body: hide ? `Per disdire hai tempo fino a ${fmtDate(dl)}. Apri l'app per i dettagli.` : s.notice ? `Costo ${price}. Per disdire hai tempo fino a ${fmtDate(dl)} (preavviso di ${s.notice} giorni).` : `Costo ${price}. Se vuoi disdire, fallo entro ${fmtDate(dl)}.`, actions: [] });
     }
   }
   return list.filter((x) => x.at > +n).sort((a, b) => a.at - b.at).slice(0, 60);
@@ -1119,23 +1180,24 @@ function monthItemRow(p, it, y, m, hdr) {
   const ck = el("button", "ck" + (it.paid ? " on" : ""), it.paid ? "✓" : "");
   ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", !!it.paid); ck.setAttribute("aria-label", `${it.sub.name} pagato`);
   if (it.paid) ck.title = `Pagato il ${fmtShort(new Date(it.paid.on))}`;
-  ck.addEventListener("click", () => { setPaid(y, m, it.sub, p.key, it.share, !it.paid); if (A && A.vibrate) A.vibrate(); save(); render(); });
+  ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(y, m, it.sub, p.key, it.share, !it.paid)); if (ok && A && A.vibrate) A.vibrate(); render(); });
   const gr = el("div", "grow");
   gr.append(el("div", it.paid ? "paidname" : null, it.sub.name));
   if (!it.paid) {
     // una sola riga secondaria: nuovo prezzo > scadenza diversa > rata
     let line = null;
     const nk = keyOf(new Date(y, m + 1, 1)), h = (it.sub.history || []).find((c) => c.from === nk);
-    if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(it.sub, ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004) line = el("div", "change", `Da ${MONTHS[(m + 1) % 12]}: ${chf(nv)} (nuovo prezzo)`); }
+    if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(termsOf(it.sub, h), ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004) line = el("div", "change", `Da ${MONTHS[(m + 1) % 12]}: ${chf(nv)} (nuovo prezzo)`); }
     if (!line) {
       let txt = null;
       if (it.late) { if (!(hdr.late && it.late === hdr.late)) txt = `scaduto il ${fmtDM(it.due)} · ${it.late} g di ritardo`; }
       else if (!(hdr.due && sameDay(it.due, hdr.due))) txt = `entro ${fmtDM(it.due)}`;
       if (txt) line = el("div", "sub one", txt);
     }
-    if (!line && (it.sub.cycle || 1) > 1) {
-      const mem = terms(it.sub, mkey(y, m)).members.find((x) => personKey(x.name) === p.key);
-      line = el("div", "sub", it.sub.split === "rate" ? `rata di ${chf(mem ? mem.share : it.share)} ${PER[it.sub.cycle]}` : "rinnovo: quota intera");
+    const tt = terms(it.sub, mkey(y, m));
+    if (!line && tt.cycle > 1) {
+      const mem = tt.members.find((x) => personKey(x.name) === p.key);
+      line = el("div", "sub", tt.split === "rate" ? `rata di ${chf(mem ? mem.share : it.share)} ${PER[tt.cycle]}` : "rinnovo: quota intera");
     }
     if (line) gr.append(line);
   }
@@ -1204,7 +1266,7 @@ function renderMonth(v) {
         const row = el("div", "row indent");
         const ck = el("button", "ck", "");
         ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", `${it.sub.name} di ${MONTHS[it.m]} pagato`);
-        ck.addEventListener("click", () => { setPaid(it.y, it.m, it.sub, p.key, it.share, true); if (A && A.vibrate) A.vibrate(); save(); render(); toast(`${p.name}: ${it.sub.name} di ${MONTHS[it.m]} pagato`); });
+        ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(it.y, it.m, it.sub, p.key, it.share, true)); if (ok && A && A.vibrate) A.vibrate(); render(); if (ok) toast(`${p.name}: ${it.sub.name} di ${MONTHS[it.m]} pagato`); });
         const gr = el("div", "grow");
         gr.append(el("div", null, `${it.sub.name} · ${MONTHS[it.m]}${it.y !== y ? " " + it.y : ""}`));
         gr.append(el("div", "sub late one", `${it.late} g di ritardo`));
@@ -1222,7 +1284,7 @@ function renderMonth(v) {
       acts.append(wa, sms, cp); g.append(acts);
       const allRow = el("div", "row tap"); allRow.append(el("span", "grow link", "Segna tutto pagato"));
       if (past.length) allRow.firstChild.textContent = `Segna tutto pagato · ${chf(owedSum)}`;
-      allRow.addEventListener("click", () => { owed.forEach((i) => setPaid(y, m, i.sub, p.key, i.share, true)); past.forEach((i) => setPaid(i.y, i.m, i.sub, p.key, i.share, true)); save(); render(); toast(`${p.name} ha pagato tutto`); });
+      allRow.addEventListener("click", () => { const ok = payAndSave(() => { owed.forEach((i) => setPaid(y, m, i.sub, p.key, i.share, true)); past.forEach((i) => setPaid(i.y, i.m, i.sub, p.key, i.share, true)); }); render(); if (ok) toast(`${p.name} ha pagato tutto`); });
       g.append(allRow);
       if (!S.contacts[p.key]) {
         const pr = el("div", "row");
@@ -1256,7 +1318,7 @@ function renderSubs(v) {
   if (!S.subs.length) { emptyState(v, "Nessun abbonamento", "Aggiungi Spotify, Netflix o qualsiasi abbonamento che dividi.", [["Aggiungi abbonamento", () => editSub(null)], ["Prova con dati di esempio", loadSample, true]]); return; }
   const g = el("div", "group"); let tot = 0, mine = 0; const k = keyOf(now());
   for (const s of [...S.subs].sort((a, b) => a.name.localeCompare(b.name))) {
-    const t = terms(s, k), my = myShareOf(t); tot += monthly(s, t.total); mine += monthly(s, my);
+    const t = terms(s, k), my = myShareOf(t); tot += monthly(t, t.total); mine += monthly(t, my);
     const row = el("div", "row tap"); const tl = el("span"); tl.innerHTML = tile(s.cat);
     const gr = el("div", "grow");
     // al massimo 2 righe: titolo (con l'eventuale prova gratuita) e una riga secondaria
@@ -1264,9 +1326,9 @@ function renderSubs(v) {
     if (inTrial(s)) ttl.append(el("span", "badge mid", `prova fino ${fmtDM(new Date(s.trialEnd))}`));
     gr.append(ttl);
     const who = t.members.length ? t.members.map((x) => x.name).join(", ") : "Solo tu";
-    const c = !inTrial(s) && ((s.cycle || 1) > 1 || s.renewalAlert) ? nextCharge(s) : null;
+    const c = !inTrial(s) && (t.cycle > 1 || s.renewalAlert) ? nextCharge(s) : null;
     gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? `rinnovo ${fmtDM(c)} · ${who}` : `${who} · rinnovo ${fmtDM(c)}`) : (t.members.length ? `tua ${chf(my)} · ${who}` : `${who} · tua ${chf(my)}`)));
-    const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if ((s.cycle || 1) > 1) right.append(el("span", "per", PER[s.cycle]));
+    const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if (t.cycle > 1) right.append(el("span", "per", PER[t.cycle]));
     row.append(tl.firstChild, gr, right);
     row.addEventListener("click", () => editSub(s));
     g.append(row);
@@ -1290,23 +1352,25 @@ function editSub(sub) {
   const isNew = !sub;
   const k = keyOf(now());
   const cur = sub ? terms(sub, "9999-12") : null; // ultimi valori salvati
-  const d = sub ? JSON.parse(JSON.stringify({ ...sub, total: cur.total, members: cur.members, alertDays: sub.alertDays || 3, notice: sub.notice || 0, renewal: sub.renewal || 1, split: sub.split || "rate" })) :
-    { id: uid(), name: "", cat: "altro", total: 0, cycle: 1, renewal: now().getMonth() + 1, split: "rate", members: [{ name: "", share: 0 }], history: [], createdAt: new Date().toISOString(), billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null };
+  const d = sub ? JSON.parse(JSON.stringify({ ...sub, total: cur.total, members: cur.members, cycle: cur.cycle, alertDays: sub.alertDays || 3, notice: sub.notice || 0, renewal: cur.renewal || 1, split: cur.split || "rate" })) :
+    { id: uid(), name: "", cat: "altro", total: 0, cycle: 1, renewal: now().getMonth() + 1, split: "rate", members: [{ name: "", share: 0 }], history: [], ...startFields(startOfDay(now())), billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null };
   let catTouched = !isNew, eff = 0, delConfirm = false;
   // da quando lo dividete: mesi indietro rispetto a oggi (0 = questo mese)
   const monthsAgo = (dt) => (now().getFullYear() - dt.getFullYear()) * 12 + now().getMonth() - dt.getMonth();
-  const origDate = sub ? startOfDay(new Date(sub.createdAt || 0)) : startOfDay(now());
+  const origDate = sub ? subStart(sub) : startOfDay(now());
   const origStart = Math.max(0, monthsAgo(origDate));
   // nuovo abbonamento mentre guardi un mese passato: parte dal 1° di quel mese
   let startDate = isNew && monthsAgo(new Date(view.y, view.m, 1)) > 0 ? new Date(view.y, view.m, 1) : origDate, pastPaid = true;
-  const isoDay = (dt) => `${dt.getFullYear()}-${two(dt.getMonth() + 1)}-${two(dt.getDate())}`;
+  // giorno di addebito: si ricalcola dalla data d'inizio solo se l'utente la cambia
+  const billing = () => (isNew || startDate.getTime() !== origDate.getTime() ? startDate.getDate() : sub.billingDay);
   // promemoria solo per questo abbonamento (creato o modificato da qui)
   const ownRem = sub ? S.reminders.find((r) => !r.all && r.subs.length === 1 && r.subs[0] === sub.id) : null;
-  const rem = ownRem ? { day: ownRem.day, h: ownRem.h, m: ownRem.m, on: true } : { day: startDate.getDate() > 28 ? 1 : startDate.getDate(), h: 9, m: 0, on: false };
+  const remPaused = !!ownRem && ownRem.on === false; // promemoria in pausa: l'interruttore resta spento e il salvataggio non lo riattiva
+  const rem = ownRem ? { day: ownRem.day, h: ownRem.h, m: ownRem.m, on: !remPaused } : { day: startDate.getDate() > 28 ? 1 : startDate.getDate(), h: 9, m: 0, on: false };
   if (sub && Object.keys(S.payments[k] || {}).some((x) => x.startsWith(sub.id + "|"))) eff = 1;
   if (sub) d.members.forEach((x) => (x._k = personKey(x.name))); // chiave originale, per riconoscere una persona rinominata
   const cleanMembers = () => d.members.map((x) => ({ name: x.name.trim(), share: round2(x.share) })).filter((x) => x.name && x.share > 0);
-  const termsChanged = () => { if (isNew) return false; const a = JSON.stringify({ t: round2(cur.total), m: cur.members.map((x) => [personKey(x.name), round2(x.share)]) }); const b = JSON.stringify({ t: round2(d.total), m: cleanMembers().map((x) => [personKey(x.name), x.share]) }); return a !== b; };
+  const termsChanged = () => { if (isNew) return false; const cyc = (x) => [x.cycle, x.cycle > 1 ? x.renewal || 1 : 0, x.cycle > 1 ? x.split || "rate" : 0]; const a = JSON.stringify({ t: round2(cur.total), c: cyc(cur), m: cur.members.map((x) => [personKey(x.name), round2(x.share)]) }); const b = JSON.stringify({ t: round2(d.total), c: cyc(d), m: cleanMembers().map((x) => [personKey(x.name), x.share]) }); return a !== b; };
   const dup = () => { const seen = new Set(); for (const x of cleanMembers()) { const kk = personKey(x.name); if (seen.has(kk)) return x.name; seen.add(kk); } return null; };
 
   openSheet(isNew ? "Nuovo abbonamento" : "Modifica", (body) => {
@@ -1323,7 +1387,7 @@ function editSub(sub) {
       r2.append(seg); g1.append(r2);
       const r3 = el("div", "row"); r3.append(el("span", "grow", COST[d.cycle]));
       const tot = el("input", "in num"); tot.inputMode = "decimal"; tot.placeholder = "0.00"; tot.value = d.total ? d.total.toFixed(2) : ""; tot.style.maxWidth = "110px"; tot.setAttribute("aria-label", "Costo");
-      tot.addEventListener("input", () => { d.total = parseAmount(tot.value); updateMine(); validate(); });
+      tot.addEventListener("input", () => { if (rawAmount(tot.value) > MAX_AMOUNT) { tot.value = String(MAX_AMOUNT); toast(`Importo massimo: CHF ${MAX_AMOUNT}`); } d.total = parseAmount(tot.value); updateMine(); validate(); });
       r3.append(tot, el("span", "sub", "CHF")); g1.append(r3);
       body.append(g1);
       // inizio
@@ -1340,7 +1404,7 @@ function editSub(sub) {
         sp.addEventListener("change", () => { pastPaid = sp.checked; draw(); }); rp.append(lp, sp); gs.append(rp);
       }
       body.append(gs);
-      body.append(el("div", "secfoot", `L'addebito è il ${startDate.getDate()} di ogni ${d.cycle === 1 ? "mese" : "rinnovo"}.`));
+      body.append(el("div", "secfoot", `L'addebito è il ${billing() || startDate.getDate()} di ogni ${d.cycle === 1 ? "mese" : "rinnovo"}.`));
       if (newPast) body.append(el("div", "secfoot", pastPaid ? "I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato." : "I mesi passati restano da pagare: in Questo mese, con ‹, vedi chi è in ritardo."));
       if (d.cycle > 1) {
         body.append(el("div", "sechead", "Rinnovo"));
@@ -1369,7 +1433,7 @@ function editSub(sub) {
         const n1 = el("input", "in left box"); n1.placeholder = "Nome"; n1.value = mem.name; n1.setAttribute("aria-label", "Nome persona");
         n1.addEventListener("input", () => { mem.name = n1.value; updateMine(); validate(); });
         const s1 = el("input", "in num box"); s1.inputMode = "decimal"; s1.placeholder = "0.00"; s1.value = mem.share ? mem.share.toFixed(2) : ""; s1.style.maxWidth = "88px"; s1.setAttribute("aria-label", "Quota");
-        s1.addEventListener("input", () => { mem.share = parseAmount(s1.value); updateMine(); validate(); });
+        s1.addEventListener("input", () => { if (rawAmount(s1.value) > MAX_AMOUNT) { s1.value = String(MAX_AMOUNT); toast(`Importo massimo: CHF ${MAX_AMOUNT}`); } mem.share = parseAmount(s1.value); updateMine(); validate(); });
         const x = el("button", "iconbtn", "✕"); x.setAttribute("aria-label", "Rimuovi persona"); x.addEventListener("click", () => { d.members.splice(i, 1); draw(); });
         r.append(n1, s1, x); gm.append(r);
       });
@@ -1401,7 +1465,7 @@ function editSub(sub) {
       // rinnovo e disdetta
       body.append(el("div", "sechead", "Rinnovo e disdetta"));
       const gr = el("div", "group");
-      d.billingDay = startDate.getDate(); // l'addebito è lo stesso giorno in cui è iniziato
+      d.billingDay = billing(); // l'addebito è il giorno d'inizio (ricalcolato solo se cambi la data)
       const rt = el("div", "row"); const lt = el("label", "grow", "È una prova gratuita"); lt.htmlFor = "swTrial";
       const st = el("input", "switch"); st.type = "checkbox"; st.id = "swTrial"; st.checked = !!d.trialEnd;
       st.addEventListener("change", () => { d.trialEnd = st.checked ? new Date(now().getFullYear(), now().getMonth(), now().getDate() + 30).toISOString() : null; draw(); });
@@ -1430,7 +1494,7 @@ function editSub(sub) {
       body.append(gr);
       let summary;
       if (d.trialEnd) { const te = new Date(d.trialEnd), al = new Date(te.getFullYear(), te.getMonth(), te.getDate() - d.alertDays); summary = `La prova finisce ${fmtDate(te)}. Ti avviso ${fmtDate(al)}, così puoi disdire se non ti interessa.`; }
-      else { const c = nextCharge(d); summary = !c ? "" : `Addebito il ${d.billingDay} (il giorno d'inizio). Prossimo rinnovo: ${fmtDate(c)}. Per disdire: entro ${fmtDate(cancelDeadline(c, d.notice))}.` + (d.renewalAlert ? ` Ti avviso ${fmtDate(alertDate(c, d.notice, d.alertDays))}.` : ""); }
+      else { const c = nextCharge(d); summary = !c ? "" : `Addebito il ${d.billingDay || 1}${sub && d.billingDay === sub.billingDay && !isNew ? "" : " (il giorno d'inizio)"}. Prossimo rinnovo: ${fmtDate(c)}. Per disdire: entro ${fmtDate(cancelDeadline(c, d.notice))}.` + (d.renewalAlert ? ` Ti avviso ${fmtDate(alertDate(c, d.notice, d.alertDays))}.` : ""); }
       body.append(el("div", "secfoot", summary));
       if (!isNew) {
         const gd = el("div", "group"); gd.style.marginTop = "18px";
@@ -1466,16 +1530,19 @@ function editSub(sub) {
   }, () => {
     const members = cleanMembers();
     if (!d.name.trim() || !(d.total > 0) || dup()) return false;
-    const out = { ...d, name: d.name.trim(), total: round2(d.total), members, billingDay: startDate.getDate() };
+    const out = { ...d, name: d.name.trim(), total: round2(d.total), members, billingDay: billing() };
     const startAgo = Math.max(0, monthsAgo(startDate));
-    if (startDate.getTime() !== origDate.getTime()) out.createdAt = startDate.toISOString();
+    if (isNew || startDate.getTime() !== origDate.getTime()) Object.assign(out, startFields(startDate));
+    else if (!out.startDay) out.startDay = isoDay(origDate); // vecchi dati: da ora il giorno d'inizio non dipende più dal fuso
     const markFrom = startAgo, markTo = isNew ? 0 : origStart; // mesi aggiunti: da startAgo a markTo (escluso)
     if (!isNew && termsChanged()) {
-      const hist = (sub.history || []).slice();
-      if (!hist.length) hist.push({ from: "0000-01", total: cur.total, members: cur.members });
+      // periodicità, mese di rinnovo e tipo di rata si versionano come totale e persone; le voci vecchie ricevono quelli di prima
+      const old = { cycle: sub.cycle || 1, renewal: sub.renewal || 1, ...(sub.split !== undefined ? { split: sub.split } : {}) };
+      const hist = (sub.history || []).map((c) => ({ ...old, ...c }));
+      if (!hist.length) hist.push({ from: "0000-01", total: cur.total, members: cur.members, ...old });
       const from = keyOf(new Date(now().getFullYear(), now().getMonth() + eff, 1));
       out.history = hist.filter((c) => c.from < from || c.from === "0000-01");
-      out.history.push({ from, total: out.total, members });
+      out.history.push({ from, total: out.total, members, cycle: out.cycle, renewal: out.renewal || 1, split: out.split || "rate" });
     } else if (!isNew) out.history = sub.history || [];
     if (isNew) S.subs.push(out); else S.subs[S.subs.findIndex((x) => x.id === sub.id)] = out;
     if (!isNew) { // persona rinominata: i pagamenti segnati e il numero la seguono
@@ -1494,7 +1561,7 @@ function editSub(sub) {
       if (ownRem) Object.assign(ownRem, { day: rem.day, h: rem.h, m: rem.m, on: true, label: !ownRem.label || ownRem.label === sub.name ? out.name : ownRem.label });
       else S.reminders.push({ id: uid(), day: rem.day, h: rem.h, m: rem.m, we: "no", rep: "mese", onceY: now().getFullYear(), onceM: now().getMonth(), endMode: "mai", endCount: 12, endDate: null, start: (startDate < startOfDay(now()) ? startDate : new Date()).toISOString(), label: out.name, all: false, subs: [out.id], on: true });
       if (A && A.requestNotifications && A.notificationsAllowed && !A.notificationsAllowed()) A.requestNotifications();
-    } else if (ownRem) S.reminders = S.reminders.filter((r) => r !== ownRem);
+    } else if (ownRem && !remPaused) S.reminders = S.reminders.filter((r) => r !== ownRem); // in pausa e non riacceso: resta com'è
     if (pastPaid && markFrom > markTo) {
       for (let a = markFrom; a > markTo; a--) {
         const dd = new Date(now().getFullYear(), now().getMonth() - a, 1), key = keyOf(dd);
@@ -1505,7 +1572,7 @@ function editSub(sub) {
         }
       }
     }
-    save(); toast(isNew ? (startAgo ? `Abbonamento aggiunto dal ${fmtDate(startDate)}` : "Abbonamento aggiunto") : "Salvato");
+    if (save()) toast(isNew ? (startAgo ? `Abbonamento aggiunto dal ${fmtDate(startDate)}` : "Abbonamento aggiunto") : "Salvato");
   });
 }
 
@@ -1514,7 +1581,7 @@ function renderStats(v) {
   setTop("Statistiche");
   if (!S.subs.length) { emptyState(v, "Ancora niente da mostrare", "Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale.", [["Prova con dati di esempio", loadSample, true]]); return; }
   const k = keyOf(now()); let mine = 0, all = 0; const byCat = new Map();
-  for (const s of S.subs) { const t = terms(s, k); mine += monthly(s, myShareOf(t)); all += monthly(s, t.total); const ck = CATS[s.cat] ? s.cat : "altro"; byCat.set(ck, (byCat.get(ck) || 0) + monthly(s, myShareOf(t))); }
+  for (const s of S.subs) { const t = terms(s, k); mine += monthly(t, myShareOf(t)); all += monthly(t, t.total); const ck = CATS[s.cat] ? s.cat : "altro"; byCat.set(ck, (byCat.get(ck) || 0) + monthly(t, myShareOf(t))); }
   const g1 = el("div", "group"); g1.innerHTML = `<div class="kpis"><div><small class="sub">La tua parte</small><b class="hero">${chf(mine)}<span class="unit"> al mese</span></b><span class="sub">${chf(mine * 12)} all'anno · <span class="save">risparmi ${chf((all - mine) * 12)}</span></span><span class="sub">In tutto ≈ ${chf(all)} al mese</span></div></div>`;
   v.append(g1);
   // ciambella
@@ -1530,10 +1597,13 @@ function renderStats(v) {
   // barre 6 mesi
   const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(now().getFullYear(), now().getMonth() - i, 1); months.push([d.getFullYear(), d.getMonth()]); }
   const data = months.map(([y, m]) => { const it = peopleFor(y, m).flatMap((p) => p.items); const p = it.filter((i) => i.paid).reduce((a, i) => a + i.share, 0); return { m, paid: p, miss: it.reduce((a, i) => a + i.share, 0) - p }; });
-  const maxV = Math.max(...data.map((d) => d.paid + d.miss), 1), step = maxV > 160 ? 80 : maxV > 80 ? 40 : 20, top = Math.ceil(maxV / step) * step;
+  let maxV = Math.max(...data.map((d) => d.paid + d.miss), 1); if (!isFinite(maxV)) maxV = 1;
+  let step = maxV > 160 ? 80 : maxV > 80 ? 40 : 20;
+  if (maxV / step > 6) { const raw = maxV / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))); step = [1, 2, 5, 10].map((f) => f * mag).find((x) => x >= raw); } // passo proporzionale: sempre poche righe
+  const top = Math.ceil(maxV / step) * step;
   const W = 300, H = 150, L = 30, B = 20, T = 8, bw = (W - L) / data.length;
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Incassi degli ultimi 6 mesi">`;
-  for (let val = 0; val <= top; val += step) { const yy = H - B - (val / top) * (H - B - T); svg += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width=".6"/><text x="${L - 5}" y="${yy + 3}" text-anchor="end" font-size="8.5" fill="var(--ink2)">${val}</text>`; }
+  for (let val = 0, nl = 0; val <= top && nl < 12; val += step, nl++) { const yy = H - B - (val / top) * (H - B - T); svg += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width=".6"/><text x="${L - 5}" y="${yy + 3}" text-anchor="end" font-size="8.5" fill="var(--ink2)">${val}</text>`; }
   data.forEach((d, i) => { const x = L + i * bw + bw * .2, w = bw * .6, hp = d.paid / top * (H - B - T), hm = d.miss / top * (H - B - T), base = H - B;
     svg += `<rect x="${x}" y="${base - hp}" width="${w}" height="${hp}" rx="2" fill="var(--accent)"/>`;
     if (hm > .5) svg += `<rect x="${x}" y="${base - hp - hm}" width="${w}" height="${hm}" rx="2" fill="var(--track)"/>`;
@@ -1564,7 +1634,7 @@ function renderStats(v) {
   }
   // più cari
   v.append(el("div", "sechead", "Più cari (al mese)"));
-  const g5 = el("div", "group"), ranked = S.subs.map((s) => ({ s, val: monthly(s, terms(s, k).total) })).sort((a, b) => b.val - a.val).slice(0, 5), mx = ranked[0] ? ranked[0].val : 1;
+  const g5 = el("div", "group"), ranked = S.subs.map((s) => { const t = terms(s, k); return { s, val: monthly(t, t.total) }; }).sort((a, b) => b.val - a.val).slice(0, 5), mx = ranked[0] ? ranked[0].val : 1;
   for (const { s, val } of ranked) { const r = el("div", "row"); r.innerHTML = tile(s.cat) + `<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere">${esc(s.name)}</span><span class="num" style="flex:none">${chf(val)}</span></div><div class="hbar" style="width:${Math.max(4, val / mx * 100)}%;background:${(CATS[s.cat] || CATS.altro).color}"></div></div>`; g5.append(r); }
   v.append(g5);
 }
@@ -1868,13 +1938,17 @@ function renderSettings(v) {
   for (const [val, lab] of [[0, "No"], [3, "3 g"], [5, "5 g"], [7, "7 g"], [14, "14 g"]]) { const b = el("button", st.fu === val ? "sel" : null, lab); b.addEventListener("click", () => { st.fu = val; save(); render(); }); s6.append(b); }
   r6.append(s6); g6.append(r6);
   v.append(g6, el("div", "secfoot", st.fu ? `${st.fu} giorni dopo il promemoria, se qualcuno non ha ancora pagato, ricevi una notifica con chi manca. Se hanno pagato tutti, non arriva.` : "Nessun sollecito: ricevi solo il promemoria."));
+  const gn = el("div", "group"), rn = el("div", "row"), ln = el("label", "grow", "Nascondi importi nelle notifiche"); ln.htmlFor = "swHideNotif";
+  const sn = el("input", "switch"); sn.type = "checkbox"; sn.id = "swHideNotif"; sn.checked = hideNotif();
+  sn.addEventListener("change", () => { st.hideNotif = sn.checked; save(); render(); }); rn.append(ln, sn); gn.append(rn);
+  v.append(gn, el("div", "secfoot", hideNotif() ? "Le notifiche non mostrano nomi né importi (nemmeno sullo schermo bloccato): apri l'app per i dettagli." : "Le notifiche mostrano nomi e importi, anche sullo schermo bloccato. Consigliato spegnerle se altri vedono il tuo telefono."));
   }
   // backup
   v.append(el("div", "sechead", "Backup"));
   const g7 = el("div", "group");
   const day = `${keyOf(now())}-${two(now().getDate())}`;
   const addRow = (text, fn) => { const r = el("div", "row tap"); r.append(el("span", "grow link", text)); r.addEventListener("click", fn); g7.append(r); };
-  addRow("Esporta backup", () => { saveFile(`QuoteAbbonamenti-backup-${day}.json`, "application/json", JSON.stringify({ ...S, settings: withoutLock(S.settings), exportedAt: new Date().toISOString() }, null, 2)); st.lastBackup = new Date().toISOString(); save(); });
+  addRow("Esporta backup", () => exportBackup());
   addRow("Importa backup", () => openBackup());
   addRow("Esporta pagamenti per Excel (CSV)", () => saveFile(`QuoteAbbonamenti-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
   v.append(g7, el("div", "secfoot", (A ? "I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono." : "I dati restano solo su questo dispositivo, dentro l'app: esporta ogni tanto un backup (per esempio su iCloud Drive con “Salva su File”) per non perderli se cambi telefono.") + (st.lastBackup ? ` Ultimo backup: ${fmtDate(new Date(st.lastBackup))}.` : "")));
@@ -1889,12 +1963,17 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row tap"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
   r9.addEventListener("click", () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.6 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.7" : "Quote Abbonamenti · versione web 3.7 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId"];
 const lockOnly = (st) => Object.fromEntries(LOCK_KEYS.map((k) => [k, st[k]]));
 const withoutLock = (st) => { const o = { ...st }; for (const k of LOCK_KEYS) delete o[k]; return o; };
+function exportBackup() {
+  const d = new Date(), day = `${keyOf(d)}-${two(d.getDate())}`;
+  saveFile(`QuoteAbbonamenti-backup-${day}.json`, "application/json", JSON.stringify({ ...S, settings: withoutLock(S.settings), exportedAt: d.toISOString() }, null, 2));
+  S.settings.lastBackup = d.toISOString(); save();
+}
 function paymentsCSV() {
   const names = Object.fromEntries(S.subs.map((s) => [s.id, s.name]));
   const cell = (x) => { let t = String(x); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }; // niente formule in Excel
@@ -1914,17 +1993,19 @@ function openBackup() {
     openSheet("Importa backup", (body) => {
       body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
         el("div", "secfoot", "Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."));
-    }, () => { const keep = lockOnly(S.settings); S = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete S.exportedAt; migrateTheme(S.settings); sanitize(S); settledSnap.key = ""; applyTheme(); save(); toast("Backup importato"); }, "Sostituisci");
+    }, () => { const keep = lockOnly(S.settings); const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt; migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? "Backup importato" : "Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"); }, "Sostituisci");
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";
-  i.addEventListener("change", () => { const f = i.files[0]; if (f) f.text().then(handle); }); quiet(); i.click();
+  i.addEventListener("change", () => { quietEnd(); const f = i.files[0]; if (f) f.text().then(handle); });
+  i.addEventListener("cancel", quietEnd); // selettore annullato: finisce la finestra senza codice
+  quiet(); i.click();
 }
 
 // ---------- dati di esempio ----------
 function loadSample() {
   const n = now(), D = (k, d) => new Date(n.getFullYear(), n.getMonth() + k, d).toISOString(), created = D(-5, 1);
-  const sub = (id, name, cat, total, members, extra = {}) => ({ id, name, cat, total, cycle: 1, renewal: 1, split: "rate", members: members.map(([nm, sh]) => ({ name: nm, share: sh })), history: [], createdAt: created, billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null, ...extra });
+  const sub = (id, name, cat, total, members, extra = {}) => ({ id, name, cat, total, cycle: 1, renewal: 1, split: "rate", members: members.map(([nm, sh]) => ({ name: nm, share: sh })), history: [], ...startFields(new Date(n.getFullYear(), n.getMonth() - 5, extra.billingDay || 1)), billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null, ...extra });
   S.subs = [
     sub("ex-spotify", "Spotify Family", "musica", 22.95, [["Marco", 5.75], ["Giulia", 5.75]], { billingDay: 5, renewalAlert: true }),
     sub("ex-netflix", "Netflix", "video", 20.90, [["Marco", 10.45]]),
@@ -1967,7 +2048,7 @@ function lockMode() {
   if (st.lockMode === "bio" && !A && !st.webauthnId) return "nessuno";
   return st.lockMode;
 }
-// codice: impronta con sale, ripetuta (resta solo sul dispositivo)
+// codice: vecchio formato (impronta veloce con sale). Resta solo per riconoscere i codici già creati: al primo sblocco riuscito passano a PBKDF2.
 function hashPin(pin, salt) {
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57, str = salt + ":" + pin;
   for (let r = 0; r < 2000; r++) {
@@ -1978,10 +2059,38 @@ function hashPin(pin, salt) {
   }
   return str;
 }
-const checkPin = (pin) => !!S.settings.pinHash && hashPin(pin, S.settings.pinSalt) === S.settings.pinHash;
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
 const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+/* Nuovo formato `p2$<giri>$<hash>` con sale casuale in pinSalt: PBKDF2-SHA256 (WebCrypto), lento di proposito.
+   Resta una barriera davanti ai dati, non una cifratura: chi legge i file dell'app ha comunque i dati. */
+const PIN_ITER = 200000;
+const subtleOk = () => !!(window.crypto && crypto.subtle && crypto.subtle.deriveBits && crypto.subtle.importKey);
+async function pbkdf2Pin(pin, salt, iter) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64(salt), iterations: iter }, key, 256));
+}
+/** Nuovo sale + hash per un codice. Senza WebCrypto (contesto non sicuro) resta il vecchio formato. */
+async function newPinHash(pin) {
+  if (subtleOk()) { try { const salt = b64(rnd(16)); return { salt, hash: `p2$${PIN_ITER}$${await pbkdf2Pin(pin, salt, PIN_ITER)}` }; } catch (e) {} }
+  const salt = b64(rnd(12)); return { salt, hash: hashPin(pin, salt) };
+}
+const sameStr = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+/** Controlla il codice (vecchio o nuovo formato). Un codice vecchio giusto viene riscritto subito nel formato nuovo. */
+async function checkPin(pin) {
+  const st = S.settings, stored = st.pinHash, salt = st.pinSalt;
+  if (!stored) return false;
+  if (stored.startsWith("p2$")) {
+    const [, it, h] = stored.split("$"), iter = +it;
+    if (!h || !Number.isInteger(iter) || iter < 1000 || iter > 5e6 || !subtleOk()) return false;
+    try { return sameStr(await pbkdf2Pin(pin, salt, iter), h); } catch (e) { return false; }
+  }
+  if (!sameStr(hashPin(pin, salt), stored)) return false;
+  if (subtleOk() && S.settings === st && st.pinHash === stored) { // migrazione trasparente
+    try { const n = await newPinHash(pin); if (n.hash.startsWith("p2$") && S.settings.pinHash === stored) { S.settings.pinSalt = n.salt; S.settings.pinHash = n.hash; save(); } } catch (e) {}
+  }
+  return true;
+}
 async function webBioRegister() {
   quiet(); let cred; try { cred = await navigator.credentials.create({ publicKey: {
     challenge: rnd(32), rp: { name: "Quote Abbonamenti" }, user: { id: rnd(16), name: "Quote Abbonamenti", displayName: "Quote Abbonamenti" },
@@ -2010,7 +2119,7 @@ function pinPad(host, onPin, extra) {
   const press = (k) => {
     if (k === "⌫") code = code.slice(0, -1); else if (code.length < 4) code += k;
     paint();
-    if (code.length === 4) { const pin = code; setTimeout(() => { const r = onPin(pin); if (r !== true) { code = ""; paint(); dots.classList.remove("shake"); void dots.offsetWidth; dots.classList.add("shake"); if (A && A.vibrate) A.vibrate(); } }, 120); }
+    if (code.length === 4) { const pin = code; setTimeout(async () => { let r = false; try { r = await onPin(pin); } catch (e) {} if (r !== true) { code = ""; paint(); dots.classList.remove("shake"); void dots.offsetWidth; dots.classList.add("shake"); if (A && A.vibrate) A.vibrate(); } }, 120); }
   };
   ["1", "2", "3", "4", "5", "6", "7", "8", "9", extra ? extra.label : "", "0", "⌫"].forEach((k, i) => {
     const b = el("button", i === 9 || i === 11 ? "ghost" : null, k);
@@ -2027,10 +2136,10 @@ function setPinFlow(done) {
     const box = el("div", "pinsheet"), t = el("div", "ptitle", "Scegli un codice di 4 cifre"), sub = el("div", "psub", "Lo chiederà l'app all'apertura."), host = el("div");
     box.append(t, sub, host); body.append(box);
     $("shSave").hidden = true;
-    pinPad(host, (pin) => {
+    pinPad(host, async (pin) => {
       if (first === null) { if (/^(\d)\1{3}$/.test(pin) || pin === "1234") { sub.textContent = "Troppo facile: scegline un altro."; return false; } first = pin; t.textContent = "Ripeti il codice"; sub.textContent = ""; return false; }
       if (pin !== first) { first = null; t.textContent = "Scegli un codice di 4 cifre"; sub.textContent = "I codici non coincidono: riprova."; return false; }
-      const st = S.settings; st.pinSalt = b64(rnd(12)); st.pinHash = hashPin(pin, st.pinSalt); save();
+      const st = S.settings, nh = await newPinHash(pin); st.pinSalt = nh.salt; st.pinHash = nh.hash; save();
       $("shSave").hidden = false; closeSheet(); done(); return true;
     });
   }, () => true);
@@ -2046,7 +2155,7 @@ function verifyLock(ok) {
   openSheet("Conferma", (body) => {
     const box = el("div", "pinsheet"), sub = el("div", "psub"), host = el("div");
     box.append(el("div", "ptitle", "Inserisci il codice attuale"), sub, host); body.append(box); $("shSave").hidden = true;
-    pinPad(host, (pin) => { if (!checkPin(pin)) { sub.textContent = "Codice sbagliato"; return false; } $("shSave").hidden = false; closeSheet(); ok(); return true; },
+    pinPad(host, async (pin) => { if (!(await checkPin(pin))) { sub.textContent = "Codice sbagliato"; return false; } $("shSave").hidden = false; closeSheet(); ok(); return true; },
       mode === "bio" ? { label: BIO_NAME === "Face ID" ? "Face ID" : "Dito", onClick: () => authenticate((r) => { if (r) { $("shSave").hidden = false; closeSheet(); ok(); } }) } : null);
   }, () => true);
 }
@@ -2068,12 +2177,19 @@ function greeting() { const h = now().getHours(), b = h < 12 ? "Buongiorno" : h 
 /* Tentativi del codice: salvati a parte (non nel backup), così chiudere o ricaricare l'app non li azzera.
    Ogni 5 errori l'attesa cresce: 30 s, 1 min, 5 min, poi 15 min. */
 const PIN_KEY = "qa.pin.v1";
-let pinFails = 0, pinWaitUntil = 0;
-try { const j = JSON.parse(localStorage.getItem(PIN_KEY) || "{}"); pinFails = +j.f || 0; pinWaitUntil = +j.w || 0; } catch (e) {}
-const savePinFails = () => { try { localStorage.setItem(PIN_KEY, JSON.stringify({ f: pinFails, w: pinWaitUntil })); } catch (e) {} };
-const pinWaitMs = () => [30, 60, 300, 900][Math.min(Math.floor(pinFails / 5) - 1, 3)] * 1000;
+let pinFails = 0, pinWaitUntil = 0, pinSeen = 0; // pinSeen: ultima ora vista a un tentativo (per accorgersi di un orologio portato indietro)
+try { const j = JSON.parse(localStorage.getItem(PIN_KEY) || "{}"); pinFails = +j.f || 0; pinWaitUntil = +j.w || 0; pinSeen = +j.t || 0; } catch (e) {}
+const savePinFails = () => { try { localStorage.setItem(PIN_KEY, JSON.stringify({ f: pinFails, w: pinWaitUntil, t: pinSeen })); } catch (e) {} };
+const pinWaitMs = () => [30, 60, 300, 900][Math.min(Math.max(Math.floor(pinFails / 5) - 1, 0), 3)] * 1000;
+/** Se l'orologio è tornato indietro rispetto all'ultimo tentativo, l'attesa riparte da capo (non si salta né si accorcia). */
+function pinClockGuard() {
+  const t = Date.now();
+  if (pinSeen && t + 5000 < pinSeen && pinFails >= 5 && pinWaitUntil > 0) pinWaitUntil = Math.max(pinWaitUntil, t + pinWaitMs());
+  pinSeen = t; savePinFails();
+}
 const waitText = (ms) => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} secondi` : `${Math.ceil(s / 60)} minut${Math.ceil(s / 60) === 1 ? "o" : "i"}`; };
 function showLock() {
+  lockTimers.forEach(clearTimeout); lockTimers = []; // un'apertura in corso non deve più chiudere il blocco appena rimesso
   const L = $("lock"), mode = lockMode(); setInert(true); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
   L.classList.remove("opening", "success"); L.classList.toggle("pinmode", mode === "pin"); L.hidden = false; void L.offsetWidth; L.classList.add("intro");
   $("unlockBtn").hidden = mode === "pin"; $("unlockBtn").textContent = mode === "bio" && !A ? `Sblocca con ${BIO_NAME}` : "Sblocca";
@@ -2084,9 +2200,10 @@ function showLock() {
 }
 function showPinOnLock() {
   const L = $("lock"); L.classList.add("pinmode"); $("lockPin").hidden = false; $("unlockBtn").hidden = true; $("usePinBtn").hidden = true;
-  pinPad($("lockPin"), (pin) => {
+  pinPad($("lockPin"), async (pin) => {
+    pinClockGuard();
     if (Date.now() < pinWaitUntil) { $("lockErr").textContent = `Troppi tentativi: aspetta ${waitText(pinWaitUntil - Date.now())}.`; $("lockErr").hidden = false; return false; }
-    if (!checkPin(pin)) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + pinWaitMs(); savePinFails(); $("lockErr").textContent = pinFails % 5 === 0 ? `Troppi tentativi: aspetta ${waitText(pinWaitMs())}.` : "Codice sbagliato"; $("lockErr").hidden = false; return false; }
+    if (!(await checkPin(pin))) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + pinWaitMs(); savePinFails(); $("lockErr").textContent = pinFails % 5 === 0 ? `Troppi tentativi: aspetta ${waitText(pinWaitMs())}.` : "Codice sbagliato"; $("lockErr").hidden = false; return false; }
     pinFails = 0; pinWaitUntil = 0; savePinFails(); openLock(); return true;
   }, lockMode() === "bio" && !A ? { label: BIO_NAME === "Face ID" ? "Face ID" : "Dito", onClick: tryUnlock } : null);
 }
@@ -2102,9 +2219,18 @@ function showIntro() {
 }
 /** Con il blocco visibile, quello che c'è sotto non si raggiunge né con Tab né col lettore dello schermo. */
 function setInert(on) { for (const id of ["app", "sheet", "tut"]) { const e = $(id); e.inert = on; if (on) e.setAttribute("aria-hidden", "true"); else e.removeAttribute("aria-hidden"); } }
+let lockTimers = [];
+/** Il blocco si apre con un'animazione di ~1 s: se nel frattempo viene rimesso (showLock) i timer si annullano. */
+const lockIsClosed = () => !$("lock").hidden && !$("lock").classList.contains("success") && !$("lock").classList.contains("opening");
 function openLock() {
   const L = $("lock"); if (A && A.vibrate) A.vibrate(); $("lockErr").hidden = true;
-  L.classList.add("success"); setTimeout(() => { L.classList.add("opening"); setTimeout(() => { L.hidden = true; setInert(false); L.classList.remove("intro", "opening", "success", "pinmode"); if (!S.settings.tutorialSeen) showTutorial(false); }, 560); }, 400);
+  lockTimers.forEach(clearTimeout); lockTimers = [];
+  L.classList.add("success");
+  lockTimers.push(setTimeout(() => {
+    if (!L.classList.contains("success")) return;
+    L.classList.add("opening");
+    lockTimers.push(setTimeout(() => { if (!L.classList.contains("opening")) return; L.hidden = true; setInert(false); L.classList.remove("intro", "opening", "success", "pinmode"); if (!S.settings.tutorialSeen) showTutorial(false); }, 560));
+  }, 400));
 }
 
 /* ==========================================================================
@@ -2160,15 +2286,17 @@ if (!A) document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); if (lockActive()) document.documentElement.classList.add("privacy"); return; }
   document.documentElement.classList.remove("privacy");
   const quiet = Date.now() < quietUntil; quietUntil = 0;
-  if (hiddenAt && lockActive() && !quiet && Date.now() - hiddenAt >= (S.settings.lockDelay || 0) * 1000 && $("lock").hidden) showLock();
+  if (hiddenAt && lockActive() && !quiet && Date.now() - hiddenAt >= (S.settings.lockDelay || 0) * 1000 && !lockIsClosed()) showLock();
 });
+// il selettore file (o la condivisione) si è chiuso senza uscire dall'app: finisce la finestra senza codice
+if (!A) window.addEventListener("focus", () => { if (quietUntil) quietEnd(); });
 
 // ---------- chiamate da Android ----------
 window.onAppPause = () => { if (lockActive()) document.documentElement.classList.add("privacy"); };
 window.onAppResume = (msAway) => {
   document.documentElement.classList.remove("privacy");
   applyPending();
-  if (lockActive() && msAway >= (S.settings.lockDelay || 0) * 1000 && $("lock").hidden) showLock();
+  if (lockActive() && msAway >= (S.settings.lockDelay || 0) * 1000 && !lockIsClosed()) showLock();
   if (view.y !== now().getFullYear() || view.m !== now().getMonth()) { /* resta sul mese scelto */ }
   render(); scheduleNotifications();
 };

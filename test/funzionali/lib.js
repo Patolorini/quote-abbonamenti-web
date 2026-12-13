@@ -54,5 +54,18 @@ const txt = (page, sel = "#view") => page.locator(sel).innerText();
 async function seedAndReload(page, state) { await page.evaluate((s) => localStorage.setItem("qa.data.v1", JSON.stringify(s)), state); await page.reload(); await enter(page); }
 const base = (extra = {}) => ({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: { theme: "predefinito", accent: "#0F8A7A", back: "tinta", mode: "chiaro", twint: "", sign: "", fu: 5, lock: false, lockDelay: 0, tutorialSeen: true, webNoteSeen: true, lockMode: "nessuno", pinHash: "", pinSalt: "", webauthnId: "" }, ...extra });
 const sub = (o) => ({ id: "s1", name: "Netflix", cat: "video", total: 20, cycle: 1, renewal: 1, split: "rate", members: [], history: [], createdAt: new Date(2026, 0, 1).toISOString(), billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null, ...o });
+/** Stesso algoritmo del vecchio hashPin() (formato prima di p2$), per creare un codice "vecchio" nei dati di prova. */
+function legacyHashPin(pin, salt) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57, str = salt + ":" + pin;
+  for (let r = 0; r < 2000; r++) {
+    for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    str = (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+  }
+  return str;
+}
+/** Dati con codice (formato vecchio) già impostato. */
+const withOldPin = (pin, extra = {}) => { const salt = "c2FsdFNhbHQ="; const d = base(extra); Object.assign(d.settings, { lockMode: "pin", lock: true, pinSalt: salt, pinHash: legacyHashPin(pin, salt) }); return d; };
 async function launch() { return chromium.launch(); }
-module.exports = { serve, check, eq, summary, open, enter, S, tab, txt, seedAndReload, base, sub, launch, ROOT };
+module.exports = { legacyHashPin, withOldPin, serve, check, eq, summary, open, enter, S, tab, txt, seedAndReload, base, sub, launch, ROOT };
