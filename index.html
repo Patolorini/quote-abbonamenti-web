@@ -451,7 +451,16 @@ const fmtDate = (d) => `${WDL[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]
 const withYear = (d) => `${fmtShort(d)} ${d.getFullYear()}`;
 const personKey = (n) => n.trim().toLowerCase();
 const MAX_AMOUNT = 100000; // CHF per abbonamento: oltre è quasi di sicuro un errore di battitura
-const rawAmount = (s) => { let t = String(s).replace(/'/g, "").replace(/\s/g, ""); if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "") : t.replace(/,/g, ""); const v = parseFloat(t.replace(",", ".")); return isFinite(v) && v >= 0 ? v : 0; }; // Infinity/NaN/negativi: 0, cioè non valido
+const rawAmount = (s) => { // stesse regole dell'app iPhone: "1.234,50", "1'234.50", "CHF 5,75", "1.200" = 1200
+  let t = String(s).toLowerCase().replace(/[\s'\u2019]/g, "").replace(/^(chf|sfr|fr\.|fr|€|eur)/, "").replace(/(chf|sfr|fr\.|fr|€|eur)$/, "");
+  if (!t || !/^[\d.,]+$/.test(t)) return 0;
+  const dot = t.lastIndexOf("."), com = t.lastIndexOf(",");
+  if (dot >= 0 && com >= 0) { const dec = dot > com ? "." : ","; t = t.split(dec === "." ? "," : ".").join("").replace(dec, "."); }
+  else if (dot >= 0 || com >= 0) { const ch = dot >= 0 ? "." : ",", parts = t.split(ch);
+    const thousands = parts.length > 2 || (parts[1].length === 3 && parts[0].length >= 1 && parts[0].length <= 3 && parts[0] !== "0");
+    t = thousands ? parts.join("") : parts.join("."); }
+  const v = Number(t); return isFinite(v) && v >= 0 ? v : 0; // Infinity/NaN/negativi: 0, cioè non valido
+};
 const parseAmount = (s) => Math.min(rawAmount(s), MAX_AMOUNT);
 const capAmount = (x) => { const v = +x; return isFinite(v) ? Math.max(-MAX_AMOUNT, Math.min(MAX_AMOUNT, v)) : 0; };
 /** Giorno di calendario (AAAA-MM-GG) senza fuso orario. */
@@ -1966,7 +1975,7 @@ function renderSettings(v) {
   v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.7" : "Quote Abbonamenti · versione web 3.7 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
-const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId"];
+const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
 const lockOnly = (st) => Object.fromEntries(LOCK_KEYS.map((k) => [k, st[k]]));
 const withoutLock = (st) => { const o = { ...st }; for (const k of LOCK_KEYS) delete o[k]; return o; };
 function exportBackup() {
