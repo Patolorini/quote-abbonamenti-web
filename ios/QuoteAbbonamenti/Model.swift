@@ -40,16 +40,17 @@ struct Sub: Codable, Identifiable, Hashable {
         name = c.v(.name, "")
         cat = c.v(.cat, "altro")
         total = c.v(.total, 0.0)
-        cycle = c.v(.cycle, 1)
-        renewal = c.v(.renewal, 1)
+        let cy: Int = c.v(.cycle, 1)
+        cycle = [1, 3, 6, 12].contains(cy) ? cy : 1
+        renewal = c.vi(.renewal, 1, 1...12)
         split = c.v(.split, "rate")
         members = c.v(.members, [Member]())
         history = c.v(.history, [PriceChange]())
         createdAt = c.v(.createdAt, isoString(Date(timeIntervalSince1970: 0)))
-        billingDay = c.v(.billingDay, 0)
+        billingDay = c.vi(.billingDay, 0, 0...31)
         renewalAlert = c.v(.renewalAlert, false)
-        alertDays = c.v(.alertDays, 3)
-        notice = c.v(.notice, 0)
+        alertDays = c.vi(.alertDays, 3, 0...365)
+        notice = c.vi(.notice, 0, 0...365)
         trialEnd = try? c.decodeIfPresent(String.self, forKey: .trialEnd)
     }
 }
@@ -77,10 +78,10 @@ struct Reminder: Codable, Identifiable, Hashable {
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = c.v(.id, uid())
-        day = c.v(.day, 1); h = c.v(.h, 9); m = c.v(.m, 0)
+        day = c.vi(.day, 1, 0...31); h = c.vi(.h, 9, 0...23); m = c.vi(.m, 0, 0...59)
         we = c.v(.we, "no"); rep = c.v(.rep, "mese")
-        onceY = c.v(.onceY, Date().y); onceM = c.v(.onceM, Date().mo)
-        endMode = c.v(.endMode, "mai"); endCount = c.v(.endCount, 12)
+        onceY = c.vi(.onceY, Date().y, 1970...2200); onceM = c.vi(.onceM, Date().mo, 0...11)
+        endMode = c.v(.endMode, "mai"); endCount = c.vi(.endCount, 12, 1...120)
         endDate = try? c.decodeIfPresent(String.self, forKey: .endDate)
         start = c.v(.start, isoString(Date()))
         label = c.v(.label, ""); all = c.v(.all, true); subs = c.v(.subs, [String]()); on = c.v(.on, true)
@@ -117,8 +118,10 @@ struct Settings: Codable, Hashable {
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         theme = c.v(.theme, "predefinito"); accent = c.v(.accent, "#0F8A7A"); back = c.v(.back, "tinta")
-        mode = c.v(.mode, "chiaro"); twint = c.v(.twint, ""); sign = c.v(.sign, ""); fu = c.v(.fu, 5)
-        lock = c.v(.lock, false); lockDelay = c.v(.lockDelay, 0)
+        mode = c.v(.mode, "chiaro"); twint = c.v(.twint, ""); sign = c.v(.sign, "")
+        let f: Int = c.v(.fu, 5)
+        fu = [0, 3, 5, 7, 14].contains(f) ? f : 5
+        lock = c.v(.lock, false); lockDelay = c.vi(.lockDelay, 0, 0...3600)
         lockMode = try? c.decodeIfPresent(String.self, forKey: .lockMode)
         pinHash = c.v(.pinHash, ""); pinSalt = c.v(.pinSalt, ""); webauthnId = c.v(.webauthnId, "")
         lastBackup = try? c.decodeIfPresent(String.self, forKey: .lastBackup)
@@ -176,6 +179,8 @@ struct AppData: Codable {
 extension KeyedDecodingContainer {
     /// Valore se presente e leggibile, altrimenti quello predefinito.
     func v<T: Decodable>(_ key: Key, _ def: T) -> T { ((try? decodeIfPresent(T.self, forKey: key)) ?? nil) ?? def }
+    /// Intero dentro l'intervallo, altrimenti quello predefinito (come sanitize() della versione web).
+    func vi(_ key: Key, _ def: Int, _ r: ClosedRange<Int>) -> Int { let x: Int = v(key, def); return r.contains(x) ? x : def }
 }
 
 func uid() -> String {

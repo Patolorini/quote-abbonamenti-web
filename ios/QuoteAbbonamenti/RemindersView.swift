@@ -116,8 +116,9 @@ struct RemindersView: View {
             }
         }
         .onAppear { Notifications.status { auth = $0 } }
-        .sheet(item: $editing) { r in ReminderEditor(rem: r).environment(store).environment(\.pal, pal) }
-        .sheet(isPresented: $newOne) { ReminderEditor(rem: nil).environment(store).environment(\.pal, pal) }
+        .sheet(item: $editing) { r in ReminderEditor(rem: r).privacyCovered().environment(store).environment(\.pal, pal) }
+        .sheet(isPresented: $newOne) { ReminderEditor(rem: nil).privacyCovered().environment(store).environment(\.pal, pal) }
+        .onChange(of: store.lockEpoch) { _, _ in editing = nil; newOne = false }
     }
 
     private func askPermission() {

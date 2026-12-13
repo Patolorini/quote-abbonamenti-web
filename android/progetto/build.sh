@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # Compila e firma l'APK senza Android Studio.
 # Serve: JDK 8+ e i pacchetti Ubuntu/Debian android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign.
-# Uso: ./build.sh   →  crea build/QuoteAbbonamenti.apk
+# Uso: VERSION_CODE=30 KS_PASS=… ./build.sh   →  crea build/QuoteAbbonamenti.apk
+# Il keystore (keystore/quote-abbonamenti.jks) NON è nel repository: tenerlo fuori da git.
 set -euo pipefail
 cd "$(dirname "$0")"
 AJ=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 OUT=build
 rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes"
 
+echo "0/5 Interfaccia dalla radice del repository"
+rm -rf assets && mkdir -p assets/www
+cp ../../index.html ../../tutorial.mp4 assets/www/
+
 echo "1/5 Risorse e manifest"
-VC=${VERSION_CODE:-1}
+VC=${VERSION_CODE:?Imposta VERSION_CODE (maggiore di quello installato, ora 29)}
 VERSION_ARGS=(--version-code "$VC" --version-name "1.0.$VC")
 aapt package -f -M AndroidManifest.xml -S res -A assets -I "$AJ" -J "$OUT/gen" -F "$OUT/app.unsigned.apk" "${VERSION_ARGS[@]}"
 
@@ -27,10 +32,11 @@ zipalign -f 4 "$OUT/app.unsigned.apk" "$OUT/app.aligned.apk"
 echo "5/5 Firma"
 KS=keystore/quote-abbonamenti.jks
 if [ ! -f "$KS" ]; then
-  mkdir -p keystore
-  keytool -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias quote \
-    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Quote Abbonamenti, C=CH" 2>/dev/null
+  echo "Manca $KS: senza la chiave originale l'APK non si installa come aggiornamento (l'utente perderebbe i dati)." >&2
+  echo "Per una chiave NUOVA (solo per un'app nuova): keytool -genkeypair -keystore $KS -alias quote -keyalg RSA -keysize 2048 -validity 10000" >&2
+  exit 1
 fi
+: "${KS_PASS:?Imposta KS_PASS con la password del keystore (non va scritta nel repository)}"
 apksigner sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias quote \
   --out "$OUT/QuoteAbbonamenti.apk" "$OUT/app.aligned.apk"
 apksigner verify "$OUT/QuoteAbbonamenti.apk"

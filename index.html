@@ -586,9 +586,9 @@ const PETAL = 'M0-1.2C-2.8-3-3.8-6.8-1.5-9.4c.6.9 1 .9 1.5 0 .5.9.9.9 1.5 0C3.8-
 const blossom = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="${PETAL}"/>`).join('')}<circle r="2" fill="#FFE07A"/></g>`;
 const SPARK = (x, y, s, c = '#fff') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-5Q.6-.6 5 0Q.6.6 0 5Q-.6.6-5 0Q-.6-.6 0-5z" fill="${c}"/>`;
 const THEME_ICON = {
-  predefinito: (accent) => `<svg viewBox="0 0 44 44"><defs><linearGradient id="ip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${accent}" stop-opacity=".55"/><stop offset="1" stop-color="${accent}"/></linearGradient></defs><rect width="44" height="44" fill="url(#ip)"/>
+  predefinito: (a) => { const accent = HEX.test(a) ? a : ACCENTS[0][0]; return `<svg viewBox="0 0 44 44"><defs><linearGradient id="ip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${accent}" stop-opacity=".55"/><stop offset="1" stop-color="${accent}"/></linearGradient></defs><rect width="44" height="44" fill="url(#ip)"/>
     <path d="M22 9.5c-7.6 0-13.5 5.3-13.5 12 0 6.3 5.1 11 11.1 11 1.9 0 2.6-1.2 2.1-2.6-.6-1.6.4-3 2.2-3h3c4.1 0 6.6-2.4 6.6-5.9 0-6.4-5-11.5-11.5-11.5z" fill="#fff"/>
-    <circle cx="16" cy="18" r="2.3" fill="#FF6B6B"/><circle cx="21.5" cy="14.6" r="2.3" fill="#FFC542"/><circle cx="27.6" cy="16" r="2.3" fill="#4CC38A"/><circle cx="15.2" cy="24.6" r="2.3" fill="#4D8DFF"/><circle cx="29.6" cy="21.6" r="2.6" fill="${accent}" stroke="#fff" stroke-width="1"/></svg>`,
+    <circle cx="16" cy="18" r="2.3" fill="#FF6B6B"/><circle cx="21.5" cy="14.6" r="2.3" fill="#FFC542"/><circle cx="27.6" cy="16" r="2.3" fill="#4CC38A"/><circle cx="15.2" cy="24.6" r="2.3" fill="#4D8DFF"/><circle cx="29.6" cy="21.6" r="2.6" fill="${accent}" stroke="#fff" stroke-width="1"/></svg>`; },
   mare: `<svg viewBox="0 0 44 44"><defs><linearGradient id="im" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8EDBF2"/><stop offset="1" stop-color="#DDF5FB"/></linearGradient></defs><rect width="44" height="44" fill="url(#im)"/>
     <circle cx="31" cy="12" r="5" fill="#FFD25A"/><path d="M20 10v15h-7z" fill="#fff"/><path d="M21.5 13v12h6z" fill="#FF7A59"/><path d="M12 26h17l-2.5 3.5h-12z" fill="#7A4A2A"/>
     <path d="M0 28q3.7-3 7.3 0t7.4 0 7.3 0 7.3 0 7.4 0 7.3 0V44H0z" fill="#2BA6CF"/><path d="M0 34q3.7-3 7.3 0t7.4 0 7.3 0 7.3 0 7.4 0 7.3 0V44H0z" fill="#0E7C9E"/></svg>`,
@@ -722,6 +722,9 @@ function migrateTheme(st) {
   if (old) { if (st.theme === "notte") st.mode = "scuro"; st.theme = "predefinito"; st.accent = old[0]; st.back = old[1]; }
 }
 // dati vecchi o incompleti (anche da un backup): completa i campi mancanti per non rompere i calcoli
+const HEX = /^#[0-9a-f]{6}$/i;
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const BAD_KEYS = ["__proto__", "constructor", "prototype"];
 function sanitize(o) {
   const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   if (!isObj(o.payments)) o.payments = {};
@@ -733,7 +736,7 @@ function sanitize(o) {
   for (const s of o.subs) {
     s.name = String(s.name == null ? "" : s.name); s.total = +s.total || 0; s.members = mems(s.members);
     s.history = Array.isArray(s.history) ? s.history.filter(isObj).map((h) => ({ ...h, total: +h.total || 0, members: mems(h.members) })) : [];
-    if (!CATS[s.cat]) s.cat = "altro";
+    if (!hasOwn(CATS, s.cat)) s.cat = "altro";
     if (!s.id) s.id = uid();
     if (![1, 3, 6, 12].includes(s.cycle)) s.cycle = 1;
     if (!s.createdAt || isNaN(new Date(s.createdAt))) s.createdAt = new Date(now().getFullYear(), now().getMonth(), 1).toISOString();
@@ -741,14 +744,45 @@ function sanitize(o) {
   o.reminders = o.reminders.filter(isObj);
   for (const r of o.reminders) { if (!Array.isArray(r.subs)) r.subs = []; if (!isFinite(r.h)) r.h = 9; if (!isFinite(r.m)) r.m = 0; if (!isFinite(r.day)) r.day = 1; if (!r.start || isNaN(new Date(r.start))) r.start = new Date().toISOString(); }
   for (const k of ["twint", "sign"]) if (typeof o.settings[k] !== "string") o.settings[k] = "";
+  for (const r of o.reminders) {
+    r.day = Math.min(31, Math.max(0, Math.round(r.day))); r.h = Math.min(23, Math.max(0, Math.round(r.h))); r.m = Math.min(59, Math.max(0, Math.round(r.m)));
+    if (!Number.isInteger(r.onceY) || r.onceY < 1970 || r.onceY > 2200) r.onceY = now().getFullYear();
+    if (!Number.isInteger(r.onceM) || r.onceM < 0 || r.onceM > 11) r.onceM = now().getMonth();
+    if (!Number.isInteger(r.endCount) || r.endCount < 1 || r.endCount > 120) r.endCount = 12;
+  }
+  const pay = {};
+  for (const mk of Object.keys(o.payments)) {
+    const month = o.payments[mk];
+    if (!/^\d{4}-\d{2}$/.test(mk) || !isObj(month)) continue;
+    const out = {};
+    for (const k of Object.keys(month)) {
+      const p = month[k];
+      if (BAD_KEYS.includes(k) || !k.includes("|") || !isObj(p)) continue;
+      const on = typeof p.on === "string" && !isNaN(new Date(p.on)) ? p.on : new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1, 9).toISOString();
+      out[k] = { ...p, on, amount: isFinite(+p.amount) ? +p.amount : 0 };
+    }
+    pay[mk] = out;
+  }
+  o.payments = pay;
+  const ct = {};
+  for (const k of Object.keys(o.contacts)) if (!BAD_KEYS.includes(k) && typeof o.contacts[k] === "string") ct[k] = o.contacts[k];
+  o.contacts = ct;
+  const st = o.settings;
+  for (const k of BAD_KEYS) if (hasOwn(st, k)) delete st[k];
+  if (typeof st.accent !== "string" || !HEX.test(st.accent)) st.accent = ACCENTS[0][0];
+  if (typeof st.theme !== "string" || !hasOwn(THEMES, st.theme)) st.theme = "predefinito";
+  if (typeof st.back !== "string" || !hasOwn(BACKS, st.back)) st.back = "tinta";
+  if (![0, 3, 5, 7, 14].includes(st.fu)) st.fu = 5;
+  if (![0, 60, 300].includes(st.lockDelay)) st.lockDelay = 0;
   return o;
 }
+function dropBadKeys(j) { for (const o of [j, j.settings]) if (o && typeof o === "object") for (const k of BAD_KEYS) if (hasOwn(o, k)) delete o[k]; }
 let S = load();
 function load() {
   let raw = null;
   try { raw = A && A.loadData ? A.loadData() : localStorage.getItem(KEY); } catch (e) {}
   if (!raw) { try { raw = localStorage.getItem(KEY); } catch (e) {} }
-  try { const j = JSON.parse(raw); if (j && j.v === 1) { const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings); sanitize(o);
+  try { const j = JSON.parse(raw); if (j && j.v === 1) { dropBadKeys(j); const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings); sanitize(o);
     if (!j.settings || j.settings.tutorialSeen === undefined) o.settings.tutorialSeen = o.subs.length > 0; // chi usa già l'app non lo rivede
     return o; } } catch (e) {}
   { const o = DEFAULT(); migrateTheme(o.settings); return o; }
@@ -882,11 +916,9 @@ function setPaid(y, m, sub, pk, amount, on) {
   else delete S.payments[key][`${sub.id}|${pk}`];
 }
 function intlDigits(phone) {
-  let d = phone.replace(/\D/g, "");
-  if (phone.trim().startsWith("+")) return d;
-  if (d.startsWith("00")) return d.slice(2);
-  if (d.startsWith("0")) return "41" + d.slice(1);
-  return d;
+  const t = String(phone).trim().replace(/\(0\)/g, ""), d = t.replace(/\D/g, "");
+  const r = t.startsWith("+") ? d : d.startsWith("00") ? d.slice(2) : d.startsWith("0") ? "41" + d.slice(1) : d.length >= 11 ? d : "";
+  return r.length >= 8 ? r : "";
 }
 // quote non pagate dei mesi prima di (y, m), per persona (al massimo 5 anni indietro)
 function arrearsBefore(y, m) {
@@ -942,7 +974,7 @@ async function saveFile(name, mime, content) {
   try {
     const file = new File([content], name, { type: mime });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
+      quiet(); await navigator.share({ files: [file], title: name });
       toast("File pronto: scegli “Salva su File” o dove vuoi tenerlo"); return;
     }
   } catch (e) { if (e && e.name === "AbortError") return; }
@@ -1185,7 +1217,7 @@ function renderMonth(v) {
       const text = messageFor(p, owed, y, m, past), phone = S.contacts[p.key] || "";
       const acts = el("div", "acts");
       const wa = el("button", "act", "WhatsApp"); wa.addEventListener("click", () => openUrl(`https://wa.me/${intlDigits(phone)}?text=${encodeURIComponent(text)}`));
-      const sms = el("button", "act", "SMS"); sms.addEventListener("click", () => openUrl(`sms:${phone ? "+" + intlDigits(phone) : ""}${IS_IOS ? "&" : "?"}body=${encodeURIComponent(text)}`));
+      const sms = el("button", "act", "SMS"); sms.addEventListener("click", () => openUrl(`sms:${intlDigits(phone) ? "+" + intlDigits(phone) : ""}${IS_IOS ? "&" : "?"}body=${encodeURIComponent(text)}`));
       const cp = el("button", "act", "Copia"); cp.addEventListener("click", () => copyText(text));
       acts.append(wa, sms, cp); g.append(acts);
       const allRow = el("div", "row tap"); allRow.append(el("span", "grow link", "Segna tutto pagato"));
@@ -1272,6 +1304,7 @@ function editSub(sub) {
   const ownRem = sub ? S.reminders.find((r) => !r.all && r.subs.length === 1 && r.subs[0] === sub.id) : null;
   const rem = ownRem ? { day: ownRem.day, h: ownRem.h, m: ownRem.m, on: true } : { day: startDate.getDate() > 28 ? 1 : startDate.getDate(), h: 9, m: 0, on: false };
   if (sub && Object.keys(S.payments[k] || {}).some((x) => x.startsWith(sub.id + "|"))) eff = 1;
+  if (sub) d.members.forEach((x) => (x._k = personKey(x.name))); // chiave originale, per riconoscere una persona rinominata
   const cleanMembers = () => d.members.map((x) => ({ name: x.name.trim(), share: round2(x.share) })).filter((x) => x.name && x.share > 0);
   const termsChanged = () => { if (isNew) return false; const a = JSON.stringify({ t: round2(cur.total), m: cur.members.map((x) => [personKey(x.name), round2(x.share)]) }); const b = JSON.stringify({ t: round2(d.total), m: cleanMembers().map((x) => [personKey(x.name), x.share]) }); return a !== b; };
   const dup = () => { const seen = new Set(); for (const x of cleanMembers()) { const kk = personKey(x.name); if (seen.has(kk)) return x.name; seen.add(kk); } return null; };
@@ -1445,6 +1478,18 @@ function editSub(sub) {
       out.history.push({ from, total: out.total, members });
     } else if (!isNew) out.history = sub.history || [];
     if (isNew) S.subs.push(out); else S.subs[S.subs.findIndex((x) => x.id === sub.id)] = out;
+    if (!isNew) { // persona rinominata: i pagamenti segnati e il numero la seguono
+      const oldKeys = new Set(cur.members.map((x) => personKey(x.name))), newKeys = new Set(members.map((x) => personKey(x.name)));
+      for (const x of d.members) {
+        const ok = x._k, nk = personKey(x.name);
+        if (!ok || !nk || nk === ok || oldKeys.has(nk) || newKeys.has(ok)) continue;
+        for (const mk of Object.keys(S.payments)) {
+          const mem = new Set(terms(out, mk).members.map((y) => personKey(y.name))), from = `${out.id}|${ok}`, to = `${out.id}|${nk}`;
+          if (mem.has(nk) && !mem.has(ok) && S.payments[mk][from] && !S.payments[mk][to]) { S.payments[mk][to] = S.payments[mk][from]; delete S.payments[mk][from]; }
+        }
+        if (S.contacts[ok] && !S.contacts[nk]) S.contacts[nk] = S.contacts[ok];
+      }
+    }
     if (rem.on) {
       if (ownRem) Object.assign(ownRem, { day: rem.day, h: rem.h, m: rem.m, on: true, label: !ownRem.label || ownRem.label === sub.name ? out.name : ownRem.label });
       else S.reminders.push({ id: uid(), day: rem.day, h: rem.h, m: rem.m, we: "no", rep: "mese", onceY: now().getFullYear(), onceM: now().getMonth(), endMode: "mai", endCount: 12, endDate: null, start: (startDate < startOfDay(now()) ? startDate : new Date()).toISOString(), label: out.name, all: false, subs: [out.id], on: true });
@@ -1844,7 +1889,7 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row tap"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
   r9.addEventListener("click", () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.5.3 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 1.0" : "Quote Abbonamenti · versione web 3.6 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId"];
@@ -1864,15 +1909,16 @@ function openBackup() {
   const handle = (text) => {
     let j; try { j = JSON.parse(text); } catch (e) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
     if (!j || j.v !== 1 || !Array.isArray(j.subs)) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
+    dropBadKeys(j);
     const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : "data sconosciuta";
     openSheet("Importa backup", (body) => {
-      body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + Object.keys(o).length, 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
+      body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
         el("div", "secfoot", "Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."));
     }, () => { const keep = lockOnly(S.settings); S = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete S.exportedAt; migrateTheme(S.settings); sanitize(S); settledSnap.key = ""; applyTheme(); save(); toast("Backup importato"); }, "Sostituisci");
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";
-  i.addEventListener("change", () => { const f = i.files[0]; if (f) f.text().then(handle); }); i.click();
+  i.addEventListener("change", () => { const f = i.files[0]; if (f) f.text().then(handle); }); quiet(); i.click();
 }
 
 // ---------- dati di esempio ----------
@@ -1905,6 +1951,10 @@ function loadSample() {
    Schermata di accesso (impronta o PIN del telefono)
    ========================================================================== */
 let authCb = null;
+/* Uscite volute dalla pagina (selettore file, condivisione, Face ID): al ritorno entro 60 s non si richiede lo sblocco. */
+let quietUntil = 0;
+const quiet = () => { quietUntil = Date.now() + 60000; };
+const quietEnd = () => { quietUntil = Math.min(quietUntil, Date.now() + 600); }; // finita l'uscita voluta resta solo un attimo di tolleranza
 const BIO_NAME = A ? "Impronta" : IS_IOS ? (/iPhone|iPod/.test(navigator.userAgent) ? "Face ID" : "Face/Touch ID") : /Mac/.test(navigator.userAgent) ? "Touch ID" : "Impronta";
 let webBioOk = false;
 if (!A && window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && window.isSecureContext)
@@ -1933,14 +1983,14 @@ const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
 const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
 async function webBioRegister() {
-  const cred = await navigator.credentials.create({ publicKey: {
+  quiet(); let cred; try { cred = await navigator.credentials.create({ publicKey: {
     challenge: rnd(32), rp: { name: "Quote Abbonamenti" }, user: { id: rnd(16), name: "Quote Abbonamenti", displayName: "Quote Abbonamenti" },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } });
+    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } }); } finally { quietEnd(); }
   return b64(cred.rawId);
 }
 async function webBioCheck() {
-  const res = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64(S.settings.webauthnId), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
+  quiet(); let res; try { res = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64(S.settings.webauthnId), transports: ["internal"] }], userVerification: "required", timeout: 60000 } }); } finally { quietEnd(); }
   return !!res;
 }
 /** Sblocco con il sistema (impronta / Face ID). */
@@ -2024,7 +2074,7 @@ const savePinFails = () => { try { localStorage.setItem(PIN_KEY, JSON.stringify(
 const pinWaitMs = () => [30, 60, 300, 900][Math.min(Math.floor(pinFails / 5) - 1, 3)] * 1000;
 const waitText = (ms) => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} secondi` : `${Math.ceil(s / 60)} minut${Math.ceil(s / 60) === 1 ? "o" : "i"}`; };
 function showLock() {
-  const L = $("lock"), mode = lockMode(); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
+  const L = $("lock"), mode = lockMode(); setInert(true); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
   L.classList.remove("opening", "success"); L.classList.toggle("pinmode", mode === "pin"); L.hidden = false; void L.offsetWidth; L.classList.add("intro");
   $("unlockBtn").hidden = mode === "pin"; $("unlockBtn").textContent = mode === "bio" && !A ? `Sblocca con ${BIO_NAME}` : "Sblocca";
   $("usePinBtn").hidden = !(mode === "bio" && S.settings.pinHash && !A);
@@ -2050,9 +2100,11 @@ function showIntro() {
   L.addEventListener("click", go);
   introTimer = setTimeout(go, 2600);
 }
+/** Con il blocco visibile, quello che c'è sotto non si raggiunge né con Tab né col lettore dello schermo. */
+function setInert(on) { for (const id of ["app", "sheet", "tut"]) { const e = $(id); e.inert = on; if (on) e.setAttribute("aria-hidden", "true"); else e.removeAttribute("aria-hidden"); } }
 function openLock() {
   const L = $("lock"); if (A && A.vibrate) A.vibrate(); $("lockErr").hidden = true;
-  L.classList.add("success"); setTimeout(() => { L.classList.add("opening"); setTimeout(() => { L.hidden = true; L.classList.remove("intro", "opening", "success", "pinmode"); if (!S.settings.tutorialSeen) showTutorial(false); }, 560); }, 400);
+  L.classList.add("success"); setTimeout(() => { L.classList.add("opening"); setTimeout(() => { L.hidden = true; setInert(false); L.classList.remove("intro", "opening", "success", "pinmode"); if (!S.settings.tutorialSeen) showTutorial(false); }, 560); }, 400);
 }
 
 /* ==========================================================================
@@ -2107,7 +2159,8 @@ let hiddenAt = 0;
 if (!A) document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); if (lockActive()) document.documentElement.classList.add("privacy"); return; }
   document.documentElement.classList.remove("privacy");
-  if (hiddenAt && lockActive() && Date.now() - hiddenAt >= (S.settings.lockDelay || 0) * 1000 && $("lock").hidden && $("sheet").hidden) showLock();
+  const quiet = Date.now() < quietUntil; quietUntil = 0;
+  if (hiddenAt && lockActive() && !quiet && Date.now() - hiddenAt >= (S.settings.lockDelay || 0) * 1000 && $("lock").hidden) showLock();
 });
 
 // ---------- chiamate da Android ----------

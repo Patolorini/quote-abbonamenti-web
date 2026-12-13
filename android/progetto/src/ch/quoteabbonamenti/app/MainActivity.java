@@ -50,7 +50,9 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
+        s.setAllowFileAccess(false); // gli asset (file:///android_asset/) restano leggibili comunque
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
         s.setAllowContentAccess(false);
         s.setBuiltInZoomControls(false);
         s.setSupportZoom(false);
@@ -58,7 +60,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url.startsWith("file:///android_asset/")) return false;
-                openExternal(url);
+                if (isAllowedExternal(url)) openExternal(url);
                 return true;
             }
         });
@@ -147,13 +149,27 @@ public class MainActivity extends Activity {
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /** Solo i link che l'app costruisce da sé: WhatsApp (https://wa.me/...) e SMS. */
+    static boolean isAllowedExternal(String url) {
+        if (url == null) return false;
+        Uri u = Uri.parse(url);
+        String sc = u.getScheme();
+        if (sc == null) return false;
+        sc = sc.toLowerCase(java.util.Locale.ROOT);
+        if (sc.equals("sms")) return true;
+        if (sc.equals("https")) return "wa.me".equals(u.getHost());
+        return false;
+    }
+
     void openExternal(final String url) {
+        if (!isAllowedExternal(url)) { js("window.toast && window.toast('Link non consentito')"); return; }
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 try {
                     internalLeave = true;
                     Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.addCategory(Intent.CATEGORY_BROWSABLE);
                     startActivity(i);
                 } catch (Exception e) {
                     internalLeave = false;

@@ -26,8 +26,6 @@ struct RootView: View {
     @State private var store = AppStore.shared
     @State private var lock = LockModel()
     @Environment(\.scenePhase) private var phase
-    /// Copre i dati quando l'app va in secondo piano (anteprima nel selettore delle app).
-    @State private var privacy = false
 
     var body: some View {
         let pal = store.pal
@@ -46,6 +44,7 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 TabBar()
             }
+            .accessibilityHidden(lock.visible || store.privacy)
             if let t = store.toast {
                 VStack { Spacer(); ToastView(text: t).padding(.bottom, 92) }
                     .transition(.opacity).allowsHitTesting(false)
@@ -53,8 +52,8 @@ struct RootView: View {
             if !lock.visible && (store.data.settings.tutorialSeen != true || store.tutorialAgain) {
                 TutorialView(again: store.tutorialAgain).transition(.move(edge: .bottom).combined(with: .opacity)).zIndex(5)
             }
-            if privacy && !lock.visible { PrivacyCover().zIndex(9) }
-            if lock.visible { LockScreen(lock: lock).transition(.opacity).zIndex(10) }
+            if store.privacy && !lock.visible { PrivacyCover().zIndex(9) }
+            if lock.visible { LockScreen(lock: lock).accessibilityAddTraits(.isModal).transition(.opacity).zIndex(10) }
         }
         .animation(.easeOut(duration: 0.2), value: store.toast)
         .animation(.easeOut(duration: 0.3), value: store.tutorialAgain)
@@ -63,6 +62,7 @@ struct RootView: View {
         .tint(pal.accent)
         .preferredColorScheme(pal.dark ? .dark : .light)
         .onAppear {
+            #if DEBUG
             // Modalità demo (solo per le foto automatiche su GitHub): -demo [-tab nome] [-theme nome]
             let args = ProcessInfo.processInfo.arguments
             if args.contains("-demo") {
@@ -78,12 +78,13 @@ struct RootView: View {
                 if args.contains("-intro") { lock.start(store) }
                 return
             }
+            #endif
             lock.start(store)
         }
         .onChange(of: phase) { _, p in
-            if p != .active && lock.mode(store.data.settings) != "nessuno" { privacy = true }
+            if p != .active && lock.mode(store.data.settings) != "nessuno" { store.privacy = true }
             if p == .background { store.saveNow(); lock.wentAway() }
-            if p == .active { lock.cameBack(store); privacy = false }
+            if p == .active { lock.cameBack(store); if lock.visible { store.lockEpoch += 1 }; store.privacy = false }
         }
     }
 }
@@ -99,6 +100,15 @@ struct PrivacyCover: View {
         }
     }
 }
+
+/// Dentro i fogli: copre i dati come la schermata principale quando l'app non è attiva.
+struct PrivacyCovered: ViewModifier {
+    @Environment(AppStore.self) private var store
+    func body(content: Content) -> some View {
+        content.overlay { if store.privacy { PrivacyCover().ignoresSafeArea() } }.accessibilityHidden(store.privacy)
+    }
+}
+extension View { func privacyCovered() -> some View { modifier(PrivacyCovered()) } }
 
 struct TabBar: View {
     @Environment(AppStore.self) private var store

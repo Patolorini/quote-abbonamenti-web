@@ -125,4 +125,48 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(back.subs.count, 1, "id doppio: non deve perdere tutto il salvataggio")
         XCTAssertEqual(back.reminders.count, 1)
     }
+
+    // MARK: correzioni di sicurezza (advisor)
+
+    func testCsvWithOddKeys() {
+        var d = AppData()
+        d.payments = ["2025-01": ["": Payment(on: isoString(D(2025, 0, 5)), amount: 1), "x": Payment(on: "", amount: 2)]]
+        XCTAssertEqual(d.paymentsCSV().components(separatedBy: "\r\n").count, 3)
+    }
+
+    func testDecodeOutOfRangeNumbers() throws {
+        let json = #"{"v":1,"subs":[{"id":"s","name":"N","cycle":9223372036854775807,"renewal":-9223372036854775808}],"reminders":[{"rep":"una","onceY":9223372036854775807,"onceM":99,"day":1000}],"settings":{"fu":9223372036854775807}}"#
+        let d = try JSONDecoder().decode(AppData.self, from: Data(json.utf8))
+        XCTAssertEqual(d.subs[0].cycle, 1)
+        XCTAssertEqual(d.subs[0].renewal, 1)
+        XCTAssertEqual(d.reminders[0].onceY, Date().y)
+        XCTAssertEqual(d.reminders[0].onceM, Date().mo)
+        XCTAssertEqual(d.reminders[0].day, 1)
+        XCTAssertEqual(d.settings.fu, 5)
+        _ = sequence(d.reminders[0])
+        _ = d.paymentsCSV()
+    }
+
+    func testPhoneNumbersEdgeCases() {
+        let input: [String] = ["+41 (0)79 123 45 67", "791234567", "0", "+39 333 1234567"]
+        XCTAssertEqual(input.map(intlDigits), ["41791234567", "", "", "393331234567"])
+    }
+
+    func testRenameFollowsPayments() {
+        var d = AppData()
+        var s = Sub(id: "n", name: "Netflix")
+        s.total = 20
+        s.members = [Member(name: "Marco R.", share: 10)]
+        s.history = [PriceChange(from: "0000-01", total: 20, members: [Member(name: "Marco", share: 10)]),
+                     PriceChange(from: "2025-03", total: 20, members: [Member(name: "Marco R.", share: 10)])]
+        d.subs = [s]
+        d.contacts = ["marco": "+41791234567"]
+        d.payments = ["2025-02": ["n|marco": Payment(on: "2025-02-03T09:00:00.000Z", amount: 10)],
+                      "2025-04": ["n|marco": Payment(on: "2025-04-03T09:00:00.000Z", amount: 10)]]
+        d.followRename(s, from: "marco", to: "marco r.")
+        XCTAssertNotNil(d.payments["2025-02"]?["n|marco"])
+        XCTAssertNotNil(d.payments["2025-04"]?["n|marco r."])
+        XCTAssertNil(d.payments["2025-04"]?["n|marco"])
+        XCTAssertEqual(d.contacts["marco r."], "+41791234567")
+    }
 }

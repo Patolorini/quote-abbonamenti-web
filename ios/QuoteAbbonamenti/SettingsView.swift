@@ -69,11 +69,12 @@ struct SettingsView: View {
             }
         }
         .sheet(isPresented: Binding(get: { setPin != nil }, set: { if !$0 { setPin = nil } })) {
-            SetPinSheet(done: { setPin?(); setPin = nil }).environment(store).environment(\.pal, pal)
+            SetPinSheet(done: { setPin?(); setPin = nil }).privacyCovered().environment(store).environment(\.pal, pal)
         }
         .sheet(isPresented: Binding(get: { verifyPin != nil }, set: { if !$0 { verifyPin = nil } })) {
-            VerifyPinSheet(done: { let f = verifyPin; verifyPin = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { f?() } }).environment(store).environment(\.pal, pal)
+            VerifyPinSheet(done: { let f = verifyPin; verifyPin = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { f?() } }).privacyCovered().environment(store).environment(\.pal, pal)
         }
+        .onChange(of: store.lockEpoch) { _, _ in setPin = nil; verifyPin = nil; importing = false; exporting = false; pendingImport = nil }
     }
 
     // MARK: tema

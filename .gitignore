@@ -1,0 +1,5 @@
+android/progetto/keystore/
+android/progetto/build/
+android/progetto/assets/
+*.jks
+*.keystore

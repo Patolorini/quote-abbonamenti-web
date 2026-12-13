@@ -22,8 +22,9 @@ struct SubsView: View {
             }
         }
         .onAppear { if store.openNewSub { store.openNewSub = false; newSub = true } }
-        .sheet(item: $editing) { s in SubEditor(sub: s).environment(store).environment(\.pal, pal) }
-        .sheet(isPresented: $newSub) { SubEditor(sub: nil).environment(store).environment(\.pal, pal) }
+        .sheet(item: $editing) { s in SubEditor(sub: s).privacyCovered().environment(store).environment(\.pal, pal) }
+        .sheet(isPresented: $newSub) { SubEditor(sub: nil).privacyCovered().environment(store).environment(\.pal, pal) }
+        .onChange(of: store.lockEpoch) { _, _ in editing = nil; newSub = false }
     }
 
     @ViewBuilder private var list: some View {

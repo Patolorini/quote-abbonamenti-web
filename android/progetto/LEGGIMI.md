@@ -35,10 +35,13 @@ sudo apt install android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign
 ```
 Poi:
 ```
-./build.sh
+VERSION_CODE=30 KS_PASS=… ./build.sh
 ```
-L'interfaccia è in `assets/www/index.html` (HTML e JavaScript), la parte Android in `src/` (Java, nessuna libreria esterna).
-Per provare l'interfaccia basta aprire `assets/www/index.html` nel browser del computer.
+`VERSION_CODE` è obbligatorio e deve essere maggiore di quello installato (ora 29). Lo script copia l'interfaccia dalla radice del repository
+(`index.html`, `tutorial.mp4`) in `assets/www/`: la cartella `assets/` viene creata dallo script e non va committata (è in `.gitignore`).
+Se manca il keystore lo script si ferma: non ne crea uno nuovo.
+L'interfaccia è `index.html` nella radice del repository (HTML e JavaScript), la parte Android in `src/` (Java, nessuna libreria esterna).
+Per provare l'interfaccia basta aprire `index.html` nel browser del computer.
 
 ### Chiave di firma — importante
 `keystore/quote-abbonamenti.jks` (non è nel repository; la password si passa con la variabile `KS_PASS`) firma l'APK. **Conservala**: per installare un aggiornamento sopra la versione già installata (senza perdere i dati) l'APK nuovo deve essere firmato con la stessa chiave. Se pubblichi sul Play Store, crea una chiave tua con una password segreta.

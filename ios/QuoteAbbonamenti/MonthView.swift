@@ -47,7 +47,8 @@ struct MonthView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .sheet(isPresented: $newSub) { SubEditor(sub: nil).environment(store).environment(\.pal, pal) }
+        .sheet(isPresented: $newSub) { SubEditor(sub: nil).privacyCovered().environment(store).environment(\.pal, pal) }
+        .onChange(of: store.lockEpoch) { _, _ in newSub = false }
     }
 
     private func move(_ k: Int) { let d = D(store.viewY, store.viewM + k, 1); store.viewY = d.y; store.viewM = d.mo }
@@ -173,7 +174,7 @@ struct MonthView: View {
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
                         ActPill(title: "WhatsApp") { open("https://wa.me/\(intlDigits(phone))?text=\(enc(text))") }
-                        ActPill(title: "SMS") { open("sms:\(phone.isEmpty ? "" : "+" + intlDigits(phone))&body=\(enc(text))") }
+                        ActPill(title: "SMS") { open("sms:\(intlDigits(phone).isEmpty ? "" : "+" + intlDigits(phone))&body=\(enc(text))") }
                         ActPill(title: "Copia") { UIPasteboard.general.string = text; store.show("Messaggio copiato") }
                         Spacer(minLength: 0)
                     }.padding(.horizontal, 16).padding(.vertical, 10)
