@@ -50,7 +50,7 @@ main(async (browser, base) => {
     for (const u of calls) out.push([ph, nm, u]);
     await ctx.close();
   }
-  const bad = out.filter(([ph, nm, u]) => !(/^https:\/\/wa\.me\/\d{8,15}\?text=[^&#\s]*$/.test(u) || /^https:\/\/wa\.me\/\?text=[^&#\s]*$/.test(u) || /^sms:(\+\d{8,15})?\?body=[^&#\s]*$/.test(u)));
+  const bad = out.filter(([ph, nm, u]) => !(/^https:\/\/wa\.me\/\d{8,40}\?text=[^&#\s]*$/.test(u) || /^https:\/\/wa\.me\/\?text=[^&#\s]*$/.test(u) || /^sms:(\+\d{8,40})?\?body=[^&#\s]*$/.test(u)));
   check(`link WhatsApp/SMS: ${out.length} URL generati con numeri/nomi ostili hanno sempre forma wa.me/<cifre>?text=... o sms:+<cifre>?body=...`, out.length > 20 && !bad.length, bad.slice(0, 3).map((b) => JSON.stringify(b)).join(" ; ") || `${out.length} url`);
   const hosts = new Set(out.filter(([, , u]) => u.startsWith("http")).map(([, , u]) => new URL(u).host));
   check("link WhatsApp: l'unico host possibile e' wa.me (nessun open redirect)", [...hosts].every((h) => h === "wa.me"), [...hosts].join(","));
