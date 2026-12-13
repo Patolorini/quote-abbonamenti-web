@@ -3,7 +3,7 @@ name: Prova APK sull'emulatore Android
 on:
   push:
     branches: [main]
-    paths: ["android/**", ".github/workflows/android-test.yml"]
+    paths: ["android/**", ".github/workflows/android-test.yml", ".github/scripts/android-prova.sh"]
   workflow_dispatch:
 
 permissions:
@@ -34,18 +34,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            mkdir -p out
-            adb install -r android/QuoteAbbonamenti.apk > out/install-${{ matrix.api }}.txt 2>&1 || true
-            cat out/install-${{ matrix.api }}.txt
-            adb shell pm list packages ch.quoteabbonamenti >> out/install-${{ matrix.api }}.txt 2>&1 || true
-            adb logcat -c || true
-            adb shell am start -W -n ch.quoteabbonamenti.app/.MainActivity >> out/install-${{ matrix.api }}.txt 2>&1 || true
-            sleep 12
-            adb exec-out screencap -p > out/shot-${{ matrix.api }}.png || true
-            adb logcat -d -v brief > out/logcat-${{ matrix.api }}.txt 2>&1 || true
-            grep -iE "quoteabbonamenti|AndroidRuntime|FATAL|PackageManager|chromium" out/logcat-${{ matrix.api }}.txt | tail -150 > out/log-${{ matrix.api }}.txt || true
-            cat out/install-${{ matrix.api }}.txt
+          script: bash .github/scripts/android-prova.sh ${{ matrix.api }}
 
       - name: Pubblica i risultati (release "android-prova")
         if: always()
@@ -53,4 +42,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create android-prova --title "Prova APK sull'emulatore" --notes "Risultati automatici." --latest=false 2>/dev/null || true
-          gh release upload android-prova out/install-${{ matrix.api }}.txt out/shot-${{ matrix.api }}.png out/log-${{ matrix.api }}.txt --clobber || true
+          gh release upload android-prova out/install-${{ matrix.api }}.txt out/shot-${{ matrix.api }}.png out/log-${{ matrix.api }}.txt --clobber || echo "::warning::caricamento risultati non riuscito"
