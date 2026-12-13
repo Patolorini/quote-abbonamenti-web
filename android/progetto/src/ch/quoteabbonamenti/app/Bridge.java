@@ -37,6 +37,8 @@ public class Bridge {
     /** Con il blocco attivo, l'anteprima nelle app recenti non mostra i dati. */
     @JavascriptInterface
     public void setPrivacy(final boolean on) {
+        // Salvato anche per le notifiche: dopo un riavvio l'interfaccia non c'è, ma il blocco resta attivo.
+        prefs.edit().putBoolean(Notifier.PREF_PRIVACY, on).apply();
         activity.setPrivacy(on);
     }
 

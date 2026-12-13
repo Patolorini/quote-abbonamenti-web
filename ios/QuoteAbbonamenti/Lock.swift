@@ -12,6 +12,8 @@ final class LockModel {
     var introOnly = false
     var key = 0 // per far ripartire l'animazione
     @ObservationIgnored private var awayAt: Date? = nil
+    /// Orologio monotono (conta anche a telefono in standby, non si può spostare dalle impostazioni).
+    @ObservationIgnored private var awayMono: TimeInterval? = nil
     /// Tentativi sbagliati e attesa: salvati in UserDefaults, così chiudere l'app non li azzera.
     private var fails: Int {
         get { UserDefaults.standard.integer(forKey: "pinFails") }
@@ -20,6 +22,29 @@ final class LockModel {
     private var waitUntil: Date {
         get { Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "pinWaitUntil")) }
         set { UserDefaults.standard.set(newValue.timeIntervalSince1970, forKey: "pinWaitUntil") }
+    }
+    /// Quando è iniziata l'attesa: se l'ora del telefono torna prima di questo istante, l'attesa riparte da capo.
+    private var waitStart: Date {
+        get { Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "pinWaitStart")) }
+        set { UserDefaults.standard.set(newValue.timeIntervalSince1970, forKey: "pinWaitStart") }
+    }
+    /// Secondi che mancano alla fine dell'attesa (0 se non c'è).
+    private func waitRemaining() -> Double {
+        let n = Date(), until = waitUntil, start = waitStart
+        guard until > start else { return 0 }
+        if n < start { // orologio portato indietro: l'attesa ricomincia
+            let total = until.timeIntervalSince(start)
+            waitStart = n; waitUntil = n.addingTimeInterval(total)
+            return total
+        }
+        return max(0, until.timeIntervalSince(n))
+    }
+    static func monotonicNow() -> TimeInterval { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000 }
+    /// Va richiesto il blocco al rientro? Anche se l'ora di sistema è tornata indietro (tempo trascorso negativo).
+    static func shouldLock(wall: TimeInterval, mono: TimeInterval?, delay: Double) -> Bool {
+        if wall < 0 { return true }
+        if let mono, mono >= delay { return true }
+        return wall >= delay
     }
     /// Ogni 5 errori l'attesa cresce: 30 s, 1 min, 5 min, poi 15 min.
     private var waitSeconds: Double {
@@ -61,12 +86,14 @@ final class LockModel {
             introTask = Task { @MainActor in try? await Task.sleep(nanoseconds: 2_600_000_000); if !Task.isCancelled { self.open() } }
         }
     }
-    func wentAway() { awayAt = Date() }
+    func wentAway() { awayAt = Date(); awayMono = LockModel.monotonicNow() }
     func cameBack(_ store: AppStore) {
         guard let a = awayAt, !visible else { return }
         awayAt = nil
+        let mono = awayMono.map { LockModel.monotonicNow() - $0 }
+        awayMono = nil
         let m = mode(store.data.settings)
-        if m != "nessuno" && Date().timeIntervalSince(a) >= Double(store.data.settings.lockDelay) { start(store) }
+        if m != "nessuno" && LockModel.shouldLock(wall: Date().timeIntervalSince(a), mono: mono, delay: Double(store.data.settings.lockDelay)) { start(store) }
     }
 
     func open() {
@@ -89,14 +116,17 @@ final class LockModel {
     }
 
     /// Codice inserito nella schermata di blocco.
-    func checkPin(_ pin: String, _ s: Settings) -> Bool {
-        if Date() < waitUntil { error = "Troppi tentativi: aspetta \(waitText(waitUntil.timeIntervalSinceNow))."; return false }
-        if hashPin(pin, s.pinSalt) != s.pinHash {
+    /// `upgrade` riceve sale e impronta nuovi quando il codice giusto era ancora salvato nel formato vecchio.
+    func checkPin(_ pin: String, _ s: Settings, upgrade: ((_ salt: String, _ hash: String) -> Void)? = nil) -> Bool {
+        let rem = waitRemaining()
+        if rem > 0 { error = "Troppi tentativi: aspetta \(waitText(rem))."; return false }
+        if !pinMatches(pin, s) {
             fails += 1
-            if fails % 5 == 0 { waitUntil = Date().addingTimeInterval(waitSeconds) }
+            if fails % 5 == 0 { let n = Date(); waitStart = n; waitUntil = n.addingTimeInterval(waitSeconds) }
             error = fails % 5 == 0 ? "Troppi tentativi: aspetta \(waitText(waitSeconds))." : "Codice sbagliato"
             return false
         }
+        if let up = pinUpgrade(pin, s) { upgrade?(up.salt, up.hash) }
         fails = 0; waitUntil = Date.distantPast; error = nil; open(); return true
     }
 }
@@ -141,7 +171,9 @@ struct LockScreen: View {
                 if lock.showPin {
                     let bioExtra: (String, () -> Void)? = mode == "bio" ? (LockModel.bioName, { lock.tryBio() }) : nil
                     PinPad(light: true, extra: bioExtra) { pin in
-                        lock.checkPin(pin, store.data.settings)
+                        lock.checkPin(pin, store.data.settings, upgrade: { salt, hash in
+                            store.data.settings.pinSalt = salt; store.data.settings.pinHash = hash
+                        })
                     }.padding(.bottom, 20)
                 } else {
                     Button {
@@ -272,9 +304,9 @@ struct SetPinSheet: View {
                     first = pin; msg = ""; return false
                 }
                 if pin != first { first = nil; msg = "I codici non coincidono: riprova."; return false }
-                let salt = Data((0..<12).map { _ in UInt8.random(in: 0...255) }).base64EncodedString()
+                let salt = newPinSalt()
                 store.data.settings.pinSalt = salt
-                store.data.settings.pinHash = hashPin(pin, salt)
+                store.data.settings.pinHash = hashPinV2(pin, salt)
                 dismiss(); done(); return true
             }.padding(.top, 10)
             Spacer()
@@ -296,7 +328,9 @@ struct VerifyPinSheet: View {
             Text("Inserisci il codice attuale").font(.system(size: 19, weight: .bold)).foregroundStyle(pal.fg).padding(.top, 18)
             Text(msg).font(.system(size: 14)).foregroundStyle(pal.late).frame(minHeight: 20)
             PinPad { pin in
-                if hashPin(pin, store.data.settings.pinSalt) != store.data.settings.pinHash { msg = "Codice sbagliato"; return false }
+                let cur = store.data.settings
+                if !pinMatches(pin, cur) { msg = "Codice sbagliato"; return false }
+                if let up = pinUpgrade(pin, cur) { store.data.settings.pinSalt = up.salt; store.data.settings.pinHash = up.hash }
                 dismiss(); done(); return true
             }.padding(.top, 10)
             Spacer()

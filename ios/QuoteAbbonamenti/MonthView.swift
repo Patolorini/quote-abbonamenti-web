@@ -225,7 +225,7 @@ struct MonthView: View {
         let nk = keyOf(D(y, m + 1, 1))
         guard let h = it.sub.history.first(where: { $0.from == nk }) else { return nil }
         let ns: Member? = h.members.first(where: { personKey($0.name) == pk })
-        let nv: Double = ns.map { dueShare(it.sub, $0.share, (m + 1) % 12 + 1) } ?? 0
+        let nv: Double = ns.map { dueShare(effSub(it.sub, nk), $0.share, (m + 1) % 12 + 1) } ?? 0
         return abs(nv - it.share) > 0.004 ? "Da \(MONTHS[(m + 1) % 12]): \(chf(nv)) (nuovo prezzo)" : nil
     }
 

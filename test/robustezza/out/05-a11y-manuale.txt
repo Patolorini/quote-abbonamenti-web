@@ -1,0 +1,84 @@
+FAIL viewport: la pagina si puo ingrandire con le dita (nessun maximum-scale=1 / user-scalable=no) - meta viewport: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" (WCAG 1.4.4)
+FAIL manifest: l'app non blocca l'orientamento (WCAG 1.3.4) - orientation: "portrait"
+FAIL dimensione del testo di base in unita relative (rispetta il carattere scelto dall'utente) - html/body usano font-size in px (15/16/17/14px): la dimensione di testo del browser non conta
+FAIL tastiera: scheda mese, tutto cio che si tocca si raggiunge anche con Tab - 4 elementi non raggiungibili: row tap: Segna tutto pagato · CHF 56.65 | row tap: Segna tutto pagato · CHF 75.50 | row tap: Segna tutto pagato · CHF 94.25 | row tap: Segna tutto pagato · CHF 62.50
+FAIL tastiera: scheda abbonamenti, tutto cio che si tocca si raggiunge anche con Tab - 33 elementi non raggiungibili: row tap: Abbonamento 2 iCloudtua CHF 21.25 · Luca | ttl: Abbonamento 2 iCloud | SPAN: Abbonamento 2 iCloud | sub one: tua CHF 21.25 · Luca, Sara, Marco | SPAN: CHF 40.00
+PASS tastiera: scheda statistiche, tutto cio che si tocca si raggiunge anche con Tab - 0 elementi non raggiungibili: 
+FAIL tastiera: scheda promemoria, tutto cio che si tocca si raggiunge anche con Tab - 9 elementi non raggiungibili: row tap: Il 3 del mese alle 09:00Prossimo: dom 3  | DIV: Il 3 del mese alle 09:00 | sub: Prossimo: dom 3 gen | row tap: Il 8 del mese alle 09:00Prossimo: ven 8  | DIV: Il 8 del mese alle 09:00
+FAIL tastiera: scheda impostazioni, tutto cio che si tocca si raggiunge anche con Tab - 6 elementi non raggiungibili: row tap: Esporta backup | row tap: Importa backup | row tap: Esporta pagamenti per Excel (CSV) | row tap: Guarda il video tutorial | row tap: Carica dati di esempio
+FAIL tastiera: foglio nuovo abbonamento, tutto si raggiunge con Tab - row tap: Abbonamento 2 iCloudtua CHF 21.25 · Luca | ttl: Abbonamento 2 iCloud | SPAN: Abbonamento 2 iCloud | sub one: tua CHF 21.25 · Luca, Sara, Marco | SPAN: CHF 40.00
+PASS focus visibile su ogni elemento raggiunto con Tab, scheda mese - 41 elementi, senza indicatore: 
+PASS Tab nella scheda mese raggiunge almeno i pulsanti principali - 41 elementi raggiunti
+PASS focus visibile su ogni elemento raggiunto con Tab, scheda abbonamenti - 6 elementi, senza indicatore: 
+PASS Tab nella scheda abbonamenti raggiunge almeno i pulsanti principali - 6 elementi raggiunti
+PASS focus visibile su ogni elemento raggiunto con Tab, scheda statistiche - 6 elementi, senza indicatore: 
+PASS Tab nella scheda statistiche raggiunge almeno i pulsanti principali - 6 elementi raggiunti
+PASS focus visibile su ogni elemento raggiunto con Tab, scheda promemoria - 11 elementi, senza indicatore: 
+PASS Tab nella scheda promemoria raggiunge almeno i pulsanti principali - 11 elementi raggiunti
+PASS focus visibile su ogni elemento raggiunto con Tab, scheda impostazioni - 37 elementi, senza indicatore: 
+PASS Tab nella scheda impostazioni raggiunge almeno i pulsanti principali - 37 elementi raggiunti
+FAIL foglio: aprendolo il focus passa dentro il foglio - il focus resta sul pulsante che ha aperto il foglio (o sul body)
+FAIL foglio: il dialogo ha un nome per il lettore di schermo - {"name":null,"inert":false,"hiddenApp":null}
+FAIL foglio: la pagina dietro e esclusa (inert/aria-hidden) mentre il foglio e aperto - {"name":null,"inert":false,"hiddenApp":null}
+FAIL foglio: con Tab il focus non finisce nelle schede nascoste dietro - 11 Tab su 45 sono finiti dietro al foglio
+FAIL foglio: il tasto Esc lo chiude
+FAIL foglio: chiudendolo il focus torna dove era - focus su button
+PASS lettore di schermo: scheda mese, tutti i controlli hanno un nome chiaro
+FAIL lettore di schermo: nomi dei controlli non duplicati (scheda mese) - nomi identici: "Spotify Family pagato" x3, "Netflix pagato" x3, "Abbonamento 3 Disney+ pagato" x3, "Abbonamento 5 Netflix pagato" x3, "WhatsApp" x4 (non dicono di chi e il pagamento)
+PASS lettore di schermo: scheda abbonamenti, tutti i controlli hanno un nome chiaro
+PASS lettore di schermo: scheda statistiche, tutti i controlli hanno un nome chiaro
+PASS lettore di schermo: scheda promemoria, tutti i controlli hanno un nome chiaro
+FAIL lettore di schermo: nomi dei controlli non duplicati (scheda promemoria) - "Attivo" x3
+PASS lettore di schermo: scheda impostazioni, tutti i controlli hanno un nome chiaro
+FAIL lettore di schermo: foglio nuovo abbonamento, tutti i controlli hanno un nome - combobox senza nome
+FAIL lettore di schermo: i menu a tendina del foglio hanno un'etichetta - (senza nome)
+PASS tastiera/nomi: nessun errore in console
+FAIL "Riduci movimento": nessuna animazione resta attiva (7 temi, ingresso/app/fogli/tutorial) - box-shadow @ #lockIcon.ai (apertura/predefinito,apertura/mare) | transform @ #lockIcon.ai (apertura/predefinito,apertura/mare) | tutIn @ #tut.tut (tutorial/predefinito,tutorial/mare)
+FAIL "Riduci movimento": CSS spegne anche l'apertura (.lock.opening) e il tutorial (.tut, .tdots) - nel blocco @media (prefers-reduced-motion) non compaiono .lock.opening, .tut, .dots.shake, .toast
+PASS schermo telefono: scheda mese senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: scheda abbonamenti senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: scheda statistiche senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: scheda promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: scheda impostazioni senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: foglio nuovo abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: foglio modifica abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: foglio nuovo promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono: barra delle schede tutta visibile - {"n":5,"minW":76.390625,"bottomOk":true,"label":false}
+PASS schermo telefono: nessun errore
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): scheda mese senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): scheda abbonamenti senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): scheda statistiche senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): scheda promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): scheda impostazioni senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): foglio nuovo abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): foglio modifica abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): foglio nuovo promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): barra delle schede tutta visibile - {"n":5,"minW":62.390625,"bottomOk":true,"label":false}
+PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): nessun errore
+FAIL schermo 200% di zoom su un telefono da 390: scheda mese senza scorrimento orizzontale - {"page":0,"view":0,"out":["act 245","act 245","act 245","act 245"]}
+FAIL schermo 200% di zoom su un telefono da 390: scheda abbonamenti senza scorrimento orizzontale - {"page":0,"view":0,"out":["BUTTON 242","SPAN 242"]}
+FAIL schermo 200% di zoom su un telefono da 390: scheda statistiche senza scorrimento orizzontale - {"page":0,"view":0,"out":["BUTTON 242","SPAN 242"]}
+FAIL schermo 200% di zoom su un telefono da 390: scheda promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":["BUTTON 241","SPAN 241"]}
+FAIL schermo 200% di zoom su un telefono da 390: scheda impostazioni senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
+FAIL schermo 200% di zoom su un telefono da 390: foglio nuovo abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
+FAIL schermo 200% di zoom su un telefono da 390: foglio modifica abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
+FAIL schermo 200% di zoom su un telefono da 390: foglio nuovo promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
+PASS schermo 200% di zoom su un telefono da 390: barra delle schede tutta visibile - {"n":5,"minW":30.296875,"bottomOk":true,"label":false}
+PASS schermo 200% di zoom su un telefono da 390: nessun errore
+PASS schermo telefono in orizzontale: scheda mese senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: scheda abbonamenti senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: scheda statistiche senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: scheda promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: scheda impostazioni senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: foglio nuovo abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: foglio modifica abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: foglio nuovo promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo telefono in orizzontale: barra delle schede tutta visibile - {"n":5,"minW":112,"bottomOk":true,"label":false}
+PASS schermo telefono in orizzontale: nessun errore
+PASS blocco con codice 320x480: tutti i tasti dentro lo schermo e almeno 40 px - {"n":11,"maxBottom":417,"minTop":214,"H":480,"minSize":44}
+PASS blocco con codice 390x844: tutti i tasti dentro lo schermo e almeno 40 px - {"n":11,"maxBottom":779,"minTop":433,"H":844,"minSize":76}
+FAIL blocco con codice 568x320: tutti i tasti dentro lo schermo e almeno 40 px - {"n":11,"maxBottom":336,"minTop":201,"H":320,"minSize":29}
+PASS blocco con codice 360x640: tutti i tasti dentro lo schermo e almeno 40 px - {"n":11,"maxBottom":576,"minTop":306,"H":640,"minSize":59}
+INFO bersagli da toccare sotto 44x44 px (linea guida Apple/Google; WCAG 2.1 AAA) - 65 in totale: mese: Mese precedent 26x31, Mese successiv 26x31, Spotify Family 26x26, Netflix pagato 26x26, Abbonamento 3  26x26 || abbonamenti: Nuovo abboname 34x31 || statistiche:  || promemoria: Nuovo promemor 34x31, Mese precedent 38x32, Mese successiv 38x32, Attivo 51x31 || impostazioni: Alpino 36x36, Blu 36x36, Lago 36x36, Indaco 36x36, Viola 36x36
+PASS bersagli da toccare: nessuno sotto 24x24 px (WCAG 2.2, 2.5.8)
+TOTALE 53 PASS, 29 FAIL

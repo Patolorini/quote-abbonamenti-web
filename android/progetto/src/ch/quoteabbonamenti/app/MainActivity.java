@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     /** Vero quando siamo usciti per una schermata nostra (sblocco, file, permesso, WhatsApp). */
     private boolean internalLeave = false;
     private String pendingSaveContent;
+    private static long lastRenderGone = -100_000;
 
     static MainActivity current() { return current.get(); }
 
@@ -61,6 +62,23 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url.startsWith("file:///android_asset/")) return false;
                 if (isAllowedExternal(url)) openExternal(url);
+                return true;
+            }
+
+            /** Il processo della WebView è morto (memoria o crash): senza questo l'app si chiuderebbe. Si ricrea la schermata. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                long nowMs = SystemClock.elapsedRealtime();
+                boolean loop = nowMs - lastRenderGone < 30_000;
+                lastRenderGone = nowMs;
+                try {
+                    android.view.ViewGroup parent = (android.view.ViewGroup) view.getParent();
+                    if (parent != null) parent.removeView(view);
+                    view.destroy();
+                } catch (Exception ignored) { }
+                web = null;
+                // L'interfaccia riparte dallo sblocco: i dati sono salvati nelle preferenze, non nella WebView.
+                if (loop) finish(); else recreate();
                 return true;
             }
         });
@@ -108,6 +126,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("window.onBack ? window.onBack() : false", new ValueCallback<String>() {
             @Override
             public void onReceiveValue(String value) {

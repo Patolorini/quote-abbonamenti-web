@@ -27,7 +27,7 @@ struct ReminderEditor: View {
     }
 
     /// Il promemoria con le scelte attuali (data di fine solo se serve).
-    private var spec: Reminder { var s = d; s.endDate = d.endMode == "data" ? isoString(endDate) : nil; s.h = time.hh; s.m = time.mi; return s }
+    private var spec: Reminder { var s = d; s.endDate = d.endMode == "data" ? dayISO(endDate) : nil; s.h = time.hh; s.m = time.mi; return s }
 
     var body: some View {
         VStack(spacing: 0) {

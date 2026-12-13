@@ -28,6 +28,11 @@ public final class Notifier {
     static final int FLAG_IMMUTABLE = 0x04000000;
     static final int FLAG_UPDATE_CURRENT = PendingIntent.FLAG_UPDATE_CURRENT;
     static final int MAX = 64;
+    /** Vero quando il blocco dell'app è attivo (lo scrive Bridge.setPrivacy): le notifiche non mostrano nomi né importi sullo schermo bloccato. */
+    static final String PREF_PRIVACY = "privacy";
+    /** Notifiche già scadute da meno di così vengono mostrate una volta dopo un riavvio/aggiornamento. */
+    static final long GRACE_MS = 48L * 60 * 60 * 1000;
+    static final String PREF_FIRED = "fired";
 
     private Notifier() { }
 
@@ -66,7 +71,15 @@ public final class Notifier {
     }
 
     /** Sostituisce tutte le notifiche programmate con quelle dell'elenco (JSON dall'interfaccia). */
-    static synchronized void scheduleAll(Context c, String json) {
+    static void scheduleAll(Context c, String json) {
+        scheduleAll(c, json, false);
+    }
+
+    /**
+     * Con catchUp (solo dopo riavvio/aggiornamento) le voci scadute da meno di 48 ore e non ancora mostrate
+     * non si perdono: partono tra pochi secondi, una volta sola.
+     */
+    static synchronized void scheduleAll(Context c, String json, boolean catchUp) {
         SharedPreferences p = prefs(c);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         int old = p.getInt("count", 0);
@@ -79,12 +92,18 @@ public final class Notifier {
         try {
             JSONArray list = new JSONArray(json);
             long now = System.currentTimeMillis();
+            JSONArray fired = new JSONArray(p.getString(PREF_FIRED, "[]"));
+            int late = 0;
             for (int i = 0; i < list.length() && count < MAX; i++) {
                 JSONObject n = list.getJSONObject(i);
                 long at = n.getLong("at");
-                if (at <= now) continue;
+                long fireAt = at;
+                if (at <= now) {
+                    if (!catchUp || at < now - GRACE_MS || wasFired(fired, n.toString())) continue;
+                    fireAt = now + 5000 + 2000L * late++; // scaglionate, per non fare un'unica raffica
+                }
                 e.putString("n_" + count, n.toString());
-                setAlarm(c, at, alarmIntent(c, count));
+                setAlarm(c, fireAt, alarmIntent(c, count));
                 count++;
             }
         } catch (Exception ignored) { }
@@ -93,9 +112,38 @@ public final class Notifier {
         e.apply();
     }
 
-    /** Dopo un riavvio del telefono le sveglie vanno riprogrammate. */
+    private static boolean wasFired(JSONArray fired, String nJson) {
+        String id = String.valueOf(nJson.hashCode());
+        for (int i = 0; i < fired.length(); i++) if (id.equals(fired.optString(i))) return true;
+        return false;
+    }
+
+    private static void markFired(Context c, String nJson, long at) {
+        try {
+            SharedPreferences p = prefs(c);
+            JSONArray old = new JSONArray(p.getString(PREF_FIRED, "[]"));
+            JSONArray now = new JSONArray();
+            // Tiene al massimo gli ultimi 200 identificativi.
+            for (int i = Math.max(0, old.length() - 199); i < old.length(); i++) now.put(old.getString(i));
+            now.put(String.valueOf(nJson.hashCode()));
+            p.edit().putString(PREF_FIRED, now.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** Dopo un riavvio del telefono (o un aggiornamento) le sveglie vanno riprogrammate, anche i "Ricordamelo domani". */
     static void reschedule(Context c) {
-        scheduleAll(c, prefs(c).getString("schedule", "[]"));
+        SharedPreferences p = prefs(c);
+        scheduleAll(c, p.getString("schedule", "[]"), true);
+        long now = System.currentTimeMillis();
+        int late = 0;
+        for (String key : new java.util.ArrayList<>(p.getAll().keySet())) {
+            if (!key.startsWith("s_")) continue;
+            try {
+                long at = Long.parseLong(key.substring(2));
+                if (at < now - 7L * 24 * 60 * 60 * 1000) { p.edit().remove(key).apply(); continue; }
+                setAlarm(c, at > now ? at : now + 5000 + 2000L * late++, snoozeIntent(c, key, at));
+            } catch (Exception ignored) { }
+        }
     }
 
     /** Mostra la notifica salvata sotto la chiave indicata. */
@@ -105,6 +153,7 @@ public final class Notifier {
         try {
             JSONObject n = new JSONObject(json);
             post(c, n, (int) (n.getLong("at") / 1000 % 1_000_000));
+            if (key.startsWith("n_")) markFired(c, json, n.getLong("at"));
         } catch (Exception ignored) { }
         if (key.startsWith("s_")) prefs(c).edit().remove(key).apply();
     }
@@ -168,6 +217,17 @@ public final class Notifier {
             b.addAction(action(c, "Ricordamelo domani", spi, false));
         }
 
+        if (prefs(c).getBoolean(PREF_PRIVACY, false)) {
+            // Blocco attivo: sullo schermo bloccato si vede solo un avviso generico, senza nomi né importi.
+            Notification pub = builder(c)
+                    .setSmallIcon(R.drawable.ic_stat)
+                    .setColor(0xFF0F8A7A)
+                    .setContentTitle("Quote Abbonamenti")
+                    .setContentText("Hai pagamenti da controllare")
+                    .build();
+            b.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(pub);
+        }
+
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(id, b.build());
     }
@@ -180,10 +240,15 @@ public final class Notifier {
             n.put("at", at);
             String key = "s_" + at;
             prefs(c).edit().putString(key, n.toString()).apply();
-            Intent i = new Intent(c, AlarmReceiver.class).setAction(ACTION_NOTIFY + "." + key);
-            i.putExtra("key", key);
-            setAlarm(c, at, PendingIntent.getBroadcast(c, (int) (at / 1000 % 1_000_000) + 500_000, i, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
+            setAlarm(c, at, snoozeIntent(c, key, at));
         } catch (Exception ignored) { }
+    }
+
+    /** Sveglia di un "Ricordamelo domani": la voce resta salvata sotto "s_<ora>" finché non scatta, così sopravvive al riavvio. */
+    private static PendingIntent snoozeIntent(Context c, String key, long at) {
+        Intent i = new Intent(c, AlarmReceiver.class).setAction(ACTION_NOTIFY + "." + key);
+        i.putExtra("key", key);
+        return PendingIntent.getBroadcast(c, (int) (at / 1000 % 1_000_000) + 500_000, i, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
     }
 
     // ---- pagamenti segnati dalla notifica, in attesa che l'app li salvi

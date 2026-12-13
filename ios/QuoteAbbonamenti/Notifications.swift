@@ -11,7 +11,8 @@ struct PlannedNote {
 struct PayItem: Codable { var s: String; var m: String; var p: String; var a: Double }
 
 extension AppData {
-    func notifActions(_ subList: [Sub], _ y: Int, _ m: Int) -> [(title: String, items: [PayItem])] {
+    /// Con `hide` (notifiche senza nomi) c'è una sola azione generica: i nomi sulla schermata di blocco sarebbero visibili.
+    func notifActions(_ subList: [Sub], _ y: Int, _ m: Int, hide: Bool = false) -> [(title: String, items: [PayItem])] {
         let ids = Set(subList.map(\.id)), key = mkey(y, m)
         var owed: [(name: String, sum: Double, items: [PayItem])] = []
         for p in peopleFor(y, m) {
@@ -20,6 +21,7 @@ extension AppData {
             owed.append((p.name, its.reduce(0) { $0 + $1.share }, its.map { PayItem(s: $0.sub.id, m: key, p: p.key, a: $0.share) }))
         }
         let ranked = owed.sorted { $0.sum > $1.sum }
+        if hide { return ranked.isEmpty ? [] : [(title: "Segna tutti come pagati", items: ranked.flatMap(\.items))] }
         var actions = ranked.prefix(2).map { (title: "\($0.name) ha pagato", items: $0.items) }
         if ranked.count > 1 { actions.append((title: "Hanno pagato tutti", items: ranked.flatMap(\.items))) }
         return actions
@@ -28,6 +30,8 @@ extension AppData {
     func buildSchedule() -> [PlannedNote] {
         var list: [PlannedNote] = []
         let n = now(), fu = settings.fu
+        let hide = settings.hidesNotifDetails   // senza nomi né importi: la notifica si legge anche a telefono bloccato
+        let appName = "Quote Abbonamenti"
         // promemoria
         for r in reminders where r.on {
             let sl = subsOf(r); if sl.isEmpty { continue }
@@ -35,6 +39,12 @@ extension AppData {
                 guard let t = notificationText(sl, o.y, o.m) else { continue }
                 var body = t.body
                 if r.rep == "mese", let last = lastOcc(r), sameDay(last, o.date) { body += "\nÈ l'ultimo promemoria: l'abbonamento sta per scadere." }
+                if hide {
+                    var hb = "Controlla chi deve ancora pagare."
+                    if r.rep == "mese", let last = lastOcc(r), sameDay(last, o.date) { hb += "\nÈ l'ultimo promemoria." }
+                    list.append(PlannedNote(at: o.date, title: appName, body: hb, actions: notifActions(sl, o.y, o.m, hide: true)))
+                    continue
+                }
                 list.append(PlannedNote(at: o.date, title: r.label.isEmpty ? t.title : r.label, body: body, actions: notifActions(sl, o.y, o.m)))
             }
         }
@@ -56,6 +66,10 @@ extension AppData {
                 let unpaid = peopleFor(e.y, e.m).map { p in (p: p, items: p.items.filter { $0.paid == nil && e.subs[$0.sub.id] != nil }) }.filter { !$0.items.isEmpty }
                 if unpaid.isEmpty { continue }
                 let tot = unpaid.reduce(0) { $0 + $1.items.reduce(0) { $0 + $1.share } }
+                if hide {
+                    list.append(PlannedNote(at: e.at, title: appName, body: "Qualcuno non ha ancora pagato. Tocca per mandare un sollecito.", actions: notifActions(Array(e.subs.values), e.y, e.m, hide: true)))
+                    continue
+                }
                 list.append(PlannedNote(at: e.at, title: "Ancora da incassare: \(chf(tot))",
                                         body: unpaid.map { "\($0.p.name): \(chf($0.items.reduce(0) { $0 + $1.share })) (\($0.items.map(\.sub.name).joined(separator: ", ")))" }.joined(separator: "\n") + "\nTocca per mandare un sollecito.",
                                         actions: notifActions(Array(e.subs.values), e.y, e.m)))
@@ -66,7 +80,8 @@ extension AppData {
             let price = "\(chf(terms(s, keyOf(n)).total)) \(PER[s.cycle] ?? "")"
             if inTrial(s), let end = parseISO(s.trialEnd) {
                 let at = D(end.y, end.mo, end.d - max(1, s.alertDays), 9)
-                if at > n { list.append(PlannedNote(at: at, title: "La prova di \(s.name) finisce \(fmtShort(end))", body: "Dopo costerà \(price). Se non ti interessa, disdici prima di quella data.", actions: [])) }
+                if at > n && hide { list.append(PlannedNote(at: at, title: "Una prova gratuita finisce \(fmtShort(end))", body: "Se non ti interessa, disdici prima di quella data.", actions: [])) }
+                else if at > n { list.append(PlannedNote(at: at, title: "La prova di \(s.name) finisce \(fmtShort(end))", body: "Dopo costerà \(price). Se non ti interessa, disdici prima di quella data.", actions: [])) }
                 continue
             }
             if !s.renewalAlert { continue }
@@ -75,7 +90,9 @@ extension AppData {
                 guard let c = nextCharge(s, from: from) else { break }
                 from = D(c.y, c.mo, c.d + 1)
                 let at = alertDate(c, s.notice, s.alertDays), dl = cancelDeadline(c, s.notice)
-                if at > n {
+                if at > n && hide {
+                    list.append(PlannedNote(at: at, title: "Un abbonamento si rinnova \(fmtShort(c))", body: "Per disdire hai tempo fino a \(fmtDate(dl)).", actions: []))
+                } else if at > n {
                     list.append(PlannedNote(at: at, title: "\(s.name) si rinnova \(fmtShort(c))",
                                             body: s.notice > 0 ? "Costo \(price). Per disdire hai tempo fino a \(fmtDate(dl)) (preavviso di \(s.notice) giorni)." : "Costo \(price). Se vuoi disdire, fallo entro \(fmtDate(dl)).", actions: []))
                 }

@@ -38,12 +38,12 @@ final class AppStore {
         saveTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
             guard let self, !Task.isCancelled else { return }
-            self.db.save(self.data)
+            if !self.db.save(self.data) { self.show("Impossibile salvare i dati. Riprova o esporta un backup.") }
             Notifications.reschedule(self.data)
         }
     }
     /// Salva subito (per esempio quando l'app va in secondo piano).
-    func saveNow() { saveTask?.cancel(); db.save(data); Notifications.reschedule(data) }
+    func saveNow() { saveTask?.cancel(); if !db.save(data) { show("Impossibile salvare i dati. Riprova o esporta un backup.") }; Notifications.reschedule(data) }
 
     func show(_ msg: String) {
         toast = msg

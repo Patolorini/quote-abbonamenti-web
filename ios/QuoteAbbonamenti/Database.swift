@@ -13,7 +13,9 @@ final class Database {
 
     init(url: URL? = nil) {
         let file = url ?? Database.defaultURL()
+        path = file.path
         if sqlite3_open(file.path, &db) != SQLITE_OK { db = nil; return }
+        sqlite3_busy_timeout(db, 3000)
         exec("PRAGMA journal_mode=WAL;")
         exec("""
         CREATE TABLE IF NOT EXISTS subs (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, data TEXT NOT NULL);
@@ -23,6 +25,7 @@ final class Database {
         CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
+        protectFiles()
     }
     deinit { sqlite3_close(db) }
 
@@ -30,6 +33,17 @@ final class Database {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("quote.sqlite")
+    }
+
+    private let path: String
+    /// File protetti finché il telefono non è stato sbloccato la prima volta dopo l'accensione (anche -wal e -shm).
+    private func protectFiles() {
+        for suffix in ["", "-wal", "-shm"] {
+            let p = path + suffix
+            if FileManager.default.fileExists(atPath: p) {
+                try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: p)
+            }
+        }
     }
 
     @discardableResult
@@ -82,22 +96,31 @@ final class Database {
     }
 
     /// Salva tutto in una sola transazione (i dati sono pochi: è veloce e sicuro).
-    func save(_ data: AppData) {
-        guard db != nil else { return }
-        exec("BEGIN IMMEDIATE;")
+    /// Se qualcosa non va (BEGIN, una riga che non si scrive, COMMIT) annulla tutto e i dati di prima restano intatti. Risponde true se è salvato.
+    @discardableResult
+    func save(_ data: AppData) -> Bool {
+        guard db != nil else { return false }
+        guard exec("BEGIN IMMEDIATE;") else { return false }
         var ok = exec("DELETE FROM subs; DELETE FROM reminders; DELETE FROM payments; DELETE FROM contacts;")
-        for (i, s) in data.subs.enumerated() {
-            if let j = try? enc.encode(s) { ok = ok && query("INSERT OR REPLACE INTO subs (id, pos, data) VALUES (?, ?, ?)", [s.id, i, String(decoding: j, as: UTF8.self)]) }
+        for (i, s) in data.subs.enumerated() where ok {
+            guard let j = try? enc.encode(s) else { ok = false; break }
+            ok = query("INSERT OR REPLACE INTO subs (id, pos, data) VALUES (?, ?, ?)", [s.id, i, String(decoding: j, as: UTF8.self)])
         }
-        for (i, r) in data.reminders.enumerated() {
-            if let j = try? enc.encode(r) { ok = ok && query("INSERT OR REPLACE INTO reminders (id, pos, data) VALUES (?, ?, ?)", [r.id, i, String(decoding: j, as: UTF8.self)]) }
+        for (i, r) in data.reminders.enumerated() where ok {
+            guard let j = try? enc.encode(r) else { ok = false; break }
+            ok = query("INSERT OR REPLACE INTO reminders (id, pos, data) VALUES (?, ?, ?)", [r.id, i, String(decoding: j, as: UTF8.self)])
         }
-        for (mk, items) in data.payments { for (k, p) in items {
-            ok = ok && query("INSERT INTO payments (month, item, paid_on, amount) VALUES (?, ?, ?, ?)", [mk, k, p.on, p.amount])
+        for (mk, items) in data.payments { for (k, p) in items where ok {
+            ok = query("INSERT INTO payments (month, item, paid_on, amount) VALUES (?, ?, ?, ?)", [mk, k, p.on, p.amount])
         } }
-        for (pk, ph) in data.contacts { ok = ok && query("INSERT INTO contacts (person, phone) VALUES (?, ?)", [pk, ph]) }
-        if let j = try? enc.encode(data.settings) { ok = ok && query("INSERT OR REPLACE INTO settings (id, data) VALUES (1, ?)", [String(decoding: j, as: UTF8.self)]) }
-        ok = ok && query("INSERT OR REPLACE INTO meta (key, value) VALUES ('saved', ?)", [isoString(Date())])
-        exec(ok ? "COMMIT;" : "ROLLBACK;")
+        for (pk, ph) in data.contacts where ok { ok = query("INSERT INTO contacts (person, phone) VALUES (?, ?)", [pk, ph]) }
+        if ok {
+            if let j = try? enc.encode(data.settings) { ok = query("INSERT OR REPLACE INTO settings (id, data) VALUES (1, ?)", [String(decoding: j, as: UTF8.self)]) } else { ok = false }
+        }
+        if ok { ok = query("INSERT OR REPLACE INTO meta (key, value) VALUES ('saved', ?)", [isoString(Date())]) }
+        let committed = ok && exec("COMMIT;")
+        if !committed { exec("ROLLBACK;") }
+        protectFiles()
+        return committed
     }
 }

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Compila e firma l'APK senza Android Studio.
 # Serve: JDK 8+ e i pacchetti Ubuntu/Debian android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign.
-# Uso: VERSION_CODE=30 KS_PASS=… ./build.sh   →  crea build/QuoteAbbonamenti.apk
+# Uso: VERSION_CODE=31 KS_PASS=… ./build.sh   (3.7 = versionCode 31; VERSION_NAME per cambiare il nome)
+# ANDROID_JAR deve essere di API 31 o superiore (serve per onRenderProcessGone, API 26, e android:dataExtractionRules, API 31),
+# es. ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar. minSdk resta 23.
+# Crea build/QuoteAbbonamenti.apk
 # Il keystore (keystore/quote-abbonamenti.jks) NON è nel repository: tenerlo fuori da git.
 set -euo pipefail
 cd "$(dirname "$0")"
-AJ=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
+AJ=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-34/android.jar}
+test -f "$AJ" || { echo "Manca $AJ: imposta ANDROID_JAR con un android.jar di API 31 o superiore." >&2; exit 1; }
 OUT=build
 rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes"
 
@@ -14,8 +18,8 @@ rm -rf assets && mkdir -p assets/www
 cp ../../index.html ../../tutorial.mp4 assets/www/
 
 echo "1/5 Risorse e manifest"
-VC=${VERSION_CODE:?Imposta VERSION_CODE (maggiore di quello installato, ora 29)}
-VERSION_ARGS=(--version-code "$VC" --version-name "1.0.$VC")
+VC=${VERSION_CODE:?Imposta VERSION_CODE (maggiore di quello installato; prossimo valore: 31 per la 3.7)}
+VERSION_ARGS=(--version-code "$VC" --version-name "${VERSION_NAME:-3.7}")
 aapt package -f -M AndroidManifest.xml -S res -A assets -I "$AJ" -J "$OUT/gen" -F "$OUT/app.unsigned.apk" "${VERSION_ARGS[@]}"
 
 echo "2/5 Compilazione Java"

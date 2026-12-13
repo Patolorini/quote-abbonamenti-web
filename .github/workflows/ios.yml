@@ -2,7 +2,7 @@ name: App iPhone
 
 on:
   push:
-    branches: [main, claude/ios-native]
+    branches: [main, claude/ios-native, correzioni-3.7]
     paths: ["ios/**", "!ios/**/*.md", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
