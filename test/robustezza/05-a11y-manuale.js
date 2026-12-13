@@ -64,7 +64,7 @@ async function axNames(page, ctx) {
 
   // ---------- Tab e indicatore del focus ----------
   for (let t = 0; t < 5; t++) {
-    await L.goTab(page, t); await page.evaluate(() => { document.activeElement && document.activeElement.blur(); document.getElementById('view').scrollTop = 0; });
+    await L.goTab(page, t); await page.evaluate(() => { const tp = document.getElementById('top'); tp.setAttribute('tabindex', '-1'); tp.focus(); tp.removeAttribute('tabindex'); document.getElementById('view').scrollTop = 0; });
     const seen = []; const noRing = [];
     for (let i = 0; i < 80; i++) { await page.keyboard.press('Tab'); const f = await focusInfo(page); if (!f) break; const kk = f.sel + f.name + Math.round(f.w) + i; if (i > 0 && f.sel === seen.first && f.name === seen.firstName) break; if (i === 0) { seen.first = f.sel; seen.firstName = f.name; } seen.push(kk); if (!f.visible) noRing.push(`${f.sel} "${f.name}"`); }
     L.check(`focus visibile su ogni elemento raggiunto con Tab, scheda ${TABS[t]}`, noRing.length === 0, `${seen.length} elementi, senza indicatore: ${noRing.slice(0, 4).join(' | ')}`);
