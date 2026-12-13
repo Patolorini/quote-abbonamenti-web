@@ -1,0 +1,166 @@
+PASS primo avvio senza dati: compare il tutorial
+INFO video tutorial - {"src":"tutorial.mp4","err":null}
+PASS stato vuoto, scheda mese: nessun NaN/undefined
+PASS stato vuoto, scheda mese: niente scorrimento orizzontale - {"page":0,"views":["view:0"],"out":[],"clipped":[]}
+PASS stato vuoto, scheda abbonamenti: nessun NaN/undefined
+PASS stato vuoto, scheda abbonamenti: niente scorrimento orizzontale - {"page":0,"views":["view:0"],"out":[],"clipped":[]}
+PASS stato vuoto, scheda statistiche: nessun NaN/undefined
+PASS stato vuoto, scheda statistiche: niente scorrimento orizzontale - {"page":0,"views":["view:0"],"out":[],"clipped":[]}
+PASS stato vuoto, scheda promemoria: nessun NaN/undefined
+PASS stato vuoto, scheda promemoria: niente scorrimento orizzontale - {"page":0,"views":["view:0"],"out":[],"clipped":[]}
+PASS stato vuoto, scheda impostazioni: nessun NaN/undefined
+PASS stato vuoto, scheda impostazioni: niente scorrimento orizzontale - {"page":0,"views":["view:0"],"out":[],"clipped":[]}
+PASS stato vuoto: nessun errore
+PASS nomi estremi @390px, scheda mese: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+FAIL nomi estremi @390px, scheda mese: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1335px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1992px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1992px) | DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1335px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (304px)
+PASS nomi estremi @390px, scheda abbonamenti: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+PASS nomi estremi @390px, scheda abbonamenti: nessun testo tagliato senza "..."
+PASS nomi estremi @390px, scheda statistiche: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+FAIL nomi estremi @390px, scheda statistiche: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1255px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (2094px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (273px)
+PASS nomi estremi @390px, scheda promemoria: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+PASS nomi estremi @390px, scheda promemoria: nessun testo tagliato senza "..."
+FAIL nomi estremi @390px, scheda impostazioni: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":["LABEL. 1629","INPUT.in link 1645","LABEL. 2286","INPUT.in link 2302","LABEL. 598"]}
+FAIL nomi estremi @390px, scheda impostazioni: nessun testo tagliato senza "..." - LABEL: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1255px) | LABEL: AAAAAAAAAAAAAAAAAAAAAAAAA (1912px) | LABEL: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (224px)
+PASS foglio modifica lungo 200 senza spazi @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica lungo con spazi @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica emoji @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica arabo (RTL) @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica Zalgo @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+INFO lunghezza messaggio WhatsApp con nome da 200 caratteri - 681 caratteri (wa.me accetta ~2000 nella URL)
+PASS nomi estremi @390px: nessun errore in console
+PASS nomi estremi @320px, scheda mese: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+FAIL nomi estremi @320px, scheda mese: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1205px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1781px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1781px) | DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1205px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (303px)
+PASS nomi estremi @320px, scheda abbonamenti: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+PASS nomi estremi @320px, scheda abbonamenti: nessun testo tagliato senza "..."
+PASS nomi estremi @320px, scheda statistiche: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+FAIL nomi estremi @320px, scheda statistiche: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1125px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1859px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (266px)
+PASS nomi estremi @320px, scheda promemoria: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+PASS nomi estremi @320px, scheda promemoria: nessun testo tagliato senza "..."
+FAIL nomi estremi @320px, scheda impostazioni: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":["LABEL. 1429","INPUT.in link 1445","LABEL. 2005","INPUT.in link 2021","LABEL. 527"]}
+FAIL nomi estremi @320px, scheda impostazioni: nessun testo tagliato senza "..." - LABEL: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1125px) | LABEL: AAAAAAAAAAAAAAAAAAAAAAAAA (1701px) | LABEL: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (223px)
+PASS foglio modifica lungo 200 senza spazi @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica lungo con spazi @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica emoji @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica arabo (RTL) @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS foglio modifica Zalgo @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
+PASS nomi estremi @320px: nessun errore in console
+FAIL importi estremi @390px mese: nessun sbordo - {"p":0,"out":["SPAN.amt 404"]} 
+PASS importi estremi @390px abbonamenti: nessun sbordo - {"p":0,"out":[]} 
+PASS importi estremi @390px statistiche: nessun sbordo - {"p":0,"out":[]} 
+PASS importi estremi @390px promemoria: nessun sbordo - {"p":0,"out":[]} 
+PASS importi estremi @390px impostazioni: nessun sbordo - {"p":0,"out":[]} 
+INFO formattazione chf() - CHF 0.00 | CHF 0.01 | CHF 0.05 | CHF 99999.95 | CHF 33.33 | CHF 1234567.89 | CHF 999999999999999868928.00
+FAIL importi estremi @390px: nessun errore - pageerror: Invalid string length
+FAIL importi estremi @320px mese: nessun sbordo - {"p":0,"out":["SPAN.amt 369"]} 
+FAIL importi estremi @320px abbonamenti: nessun sbordo - {"p":0,"out":["DIV.amt 331","SPAN. 331"]} 
+FAIL importi estremi @320px statistiche: nessun sbordo - {"p":0,"out":["EM. 332"]} 
+PASS importi estremi @320px promemoria: nessun sbordo - {"p":0,"out":[]} 
+PASS importi estremi @320px impostazioni: nessun sbordo - {"p":0,"out":[]} 
+FAIL importi estremi @320px: nessun errore - pageerror: Invalid string length
+PASS parseAmount("5,75") = 5.75 - risultato 5.75
+PASS parseAmount("5.75") = 5.75 - risultato 5.75
+PASS parseAmount("0,01") = 0.01 - risultato 0.01
+PASS parseAmount("0.01") = 0.01 - risultato 0.01
+PASS parseAmount("1'234.50") = 1234.5 - risultato 1234.5
+PASS parseAmount("1.234,50") = 1234.5 - risultato 1234.5
+PASS parseAmount("1,234.50") = 1234.5 - risultato 1234.5
+PASS parseAmount("1 234,50") = 1234.5 - risultato 1234.5
+PASS parseAmount("5,") = 5 - risultato 5
+PASS parseAmount(",5") = 0.5 - risultato 0.5
+PASS parseAmount("99999,95") = 99999.95 - risultato 99999.95
+PASS parseAmount("5.75 CHF") = 5.75 - risultato 5.75
+FAIL parseAmount("CHF 5.75") = 5.75 - risultato 0
+FAIL parseAmount("CHF 5,75") = 5.75 - risultato 0
+PASS parseAmount("5,75 €") = 5.75 - risultato 5.75
+FAIL parseAmount("€ 5,75") = 5.75 - risultato 0
+FAIL parseAmount("1.000") = 1000 - risultato 1
+FAIL parseAmount("1,000") = 1000 - risultato 1
+PASS parseAmount("12,3456") = 12.3456 - risultato 12.3456
+PASS parseAmount("-5") = 0 - risultato 0
+PASS parseAmount("abc") = 0 - risultato 0
+PASS parseAmount("") = 0 - risultato 0
+FAIL parseAmount("1e3") = 0 - risultato 1000
+FAIL parseAmount("٥٫٧٥") = 5.75 - risultato 0
+PASS foglio nuovo abbonamento: costo "11,50" e quota "5,75" danno "La tua quota: CHF 5.75" - La tua quota: CHF 5.75 al mese.
+PASS foglio nuovo abbonamento: "Salva" attivo con dati validi
+PASS costo non numerico: "Salva" disattivato
+INFO data di inizio 0001-01-01: ridisegno del foglio - 2 ms
+INFO data di inizio 0001-01-01: avviso - I 1511 mesi passati sono già stati pagati
+PASS abbonamento con inizio nell'anno 1 (o 1900): salvataggio sotto 3 s e dati contenuti - tempo 515 ms, {"subs":1,"pay":1511,"size":125995}
+PASS prova virgola/date: nessun errore
+PASS Europe/Zurich de-CH passa all'ora legale: il titolo e il mese giusto - Marzo 2026 (atteso Marzo 2026)
+PASS Europe/Zurich passa all'ora legale: "oggi" nel calendario = giorno 29 - trovato 29
+PASS Europe/Zurich passa all'ora legale: "Pagato il" mostra il giorno locale - Pagato il dom 29 mar (atteso ...dom 29)
+PASS Europe/Zurich passa all'ora legale: promemoria alle 02:30 ha una data valida - {"d":29,"h":3,"valid":true}
+PASS Europe/Zurich de-CH passa all'ora legale: nessun errore
+PASS Europe/Zurich it-CH torna all'ora solare: il titolo e il mese giusto - Ottobre 2026 (atteso Ottobre 2026)
+PASS Europe/Zurich torna all'ora solare: "oggi" nel calendario = giorno 25 - trovato 25
+PASS Europe/Zurich torna all'ora solare: "Pagato il" mostra il giorno locale - Pagato il dom 25 ott (atteso ...dom 25)
+PASS Europe/Zurich torna all'ora solare: promemoria alle 02:30 ha una data valida - {"d":25,"h":2,"valid":true}
+PASS Europe/Zurich it-CH torna all'ora solare: nessun errore
+PASS Europe/Zurich it-IT ultimo giorno dell'anno, 23:30: il titolo e il mese giusto - Dicembre 2026 (atteso Dicembre 2026)
+PASS Europe/Zurich ultimo giorno dell'anno, 23:30: "oggi" nel calendario = giorno 31 - trovato 31
+PASS Europe/Zurich ultimo giorno dell'anno, 23:30: "Pagato il" mostra il giorno locale - Pagato il gio 31 dic (atteso ...gio 31)
+PASS Europe/Zurich ultimo giorno dell'anno, 23:30: promemoria alle 02:30 ha una data valida - {"d":31,"h":2,"valid":true}
+PASS Europe/Zurich it-IT ultimo giorno dell'anno, 23:30: nessun errore
+PASS Europe/Zurich fr-CH 1 marzo, 00:10: il titolo e il mese giusto - Marzo 2027 (atteso Marzo 2027)
+PASS Europe/Zurich 1 marzo, 00:10: "oggi" nel calendario = giorno 1 - trovato 1
+PASS Europe/Zurich 1 marzo, 00:10: "Pagato il" mostra il giorno locale - Pagato il lun 1 mar (atteso ...lun 1)
+PASS Europe/Zurich 1 marzo, 00:10: promemoria alle 02:30 ha una data valida - {"d":1,"h":2,"valid":true}
+PASS Europe/Zurich fr-CH 1 marzo, 00:10: nessun errore
+PASS America/Los_Angeles en-US passa all'ora legale (LA): il titolo e il mese giusto - Marzo 2026 (atteso Marzo 2026)
+PASS America/Los_Angeles passa all'ora legale (LA): "oggi" nel calendario = giorno 8 - trovato 8
+PASS America/Los_Angeles passa all'ora legale (LA): "Pagato il" mostra il giorno locale - Pagato il dom 8 mar (atteso ...dom 8)
+PASS America/Los_Angeles passa all'ora legale (LA): promemoria alle 02:30 ha una data valida - {"d":8,"h":3,"valid":true}
+PASS America/Los_Angeles en-US passa all'ora legale (LA): nessun errore
+PASS America/Los_Angeles en-US torna all'ora solare (LA): il titolo e il mese giusto - Novembre 2026 (atteso Novembre 2026)
+PASS America/Los_Angeles torna all'ora solare (LA): "oggi" nel calendario = giorno 1 - trovato 1
+PASS America/Los_Angeles torna all'ora solare (LA): "Pagato il" mostra il giorno locale - Pagato il dom 1 nov (atteso ...dom 1)
+PASS America/Los_Angeles torna all'ora solare (LA): promemoria alle 02:30 ha una data valida - {"d":1,"h":2,"valid":true}
+PASS America/Los_Angeles en-US torna all'ora solare (LA): nessun errore
+PASS Pacific/Auckland en-NZ passa all'ora legale (Auckland): il titolo e il mese giusto - Settembre 2026 (atteso Settembre 2026)
+PASS Pacific/Auckland passa all'ora legale (Auckland): "oggi" nel calendario = giorno 27 - trovato 27
+PASS Pacific/Auckland passa all'ora legale (Auckland): "Pagato il" mostra il giorno locale - Pagato il dom 27 set (atteso ...dom 27)
+PASS Pacific/Auckland passa all'ora legale (Auckland): promemoria alle 02:30 ha una data valida - {"d":27,"h":3,"valid":true}
+PASS Pacific/Auckland en-NZ passa all'ora legale (Auckland): nessun errore
+PASS Pacific/Auckland en-NZ Auckland, 23:59 del 31 dicembre: il titolo e il mese giusto - Dicembre 2026 (atteso Dicembre 2026)
+PASS Pacific/Auckland Auckland, 23:59 del 31 dicembre: "oggi" nel calendario = giorno 31 - trovato 31
+PASS Pacific/Auckland Auckland, 23:59 del 31 dicembre: "Pagato il" mostra il giorno locale - Pagato il gio 31 dic (atteso ...gio 31)
+PASS Pacific/Auckland Auckland, 23:59 del 31 dicembre: promemoria alle 02:30 ha una data valida - {"d":31,"h":2,"valid":true}
+PASS Pacific/Auckland en-NZ Auckland, 23:59 del 31 dicembre: nessun errore
+PASS Pacific/Kiritimati en-US UTC+14, 28 febbraio: il titolo e il mese giusto - Febbraio 2026 (atteso Febbraio 2026)
+PASS Pacific/Kiritimati UTC+14, 28 febbraio: "oggi" nel calendario = giorno 28 - trovato 28
+PASS Pacific/Kiritimati UTC+14, 28 febbraio: "Pagato il" mostra il giorno locale - Pagato il sab 28 feb (atteso ...sab 28)
+PASS Pacific/Kiritimati UTC+14, 28 febbraio: promemoria alle 02:30 ha una data valida - {"d":28,"h":2,"valid":true}
+PASS Pacific/Kiritimati en-US UTC+14, 28 febbraio: nessun errore
+PASS Pacific/Pago_Pago en-US UTC-11, 29 febbraio bisestile: il titolo e il mese giusto - Febbraio 2028 (atteso Febbraio 2028)
+PASS Pacific/Pago_Pago UTC-11, 29 febbraio bisestile: "oggi" nel calendario = giorno 29 - trovato 29
+PASS Pacific/Pago_Pago UTC-11, 29 febbraio bisestile: "Pagato il" mostra il giorno locale - Pagato il mar 29 feb (atteso ...mar 29)
+PASS Pacific/Pago_Pago UTC-11, 29 febbraio bisestile: promemoria alle 02:30 ha una data valida - {"d":29,"h":2,"valid":true}
+PASS Pacific/Pago_Pago en-US UTC-11, 29 febbraio bisestile: nessun errore
+PASS Europe/Zurich ar-EG lingua araba del telefono: il titolo e il mese giusto - Giugno 2026 (atteso Giugno 2026)
+PASS Europe/Zurich lingua araba del telefono: "oggi" nel calendario = giorno 15 - trovato 15
+PASS Europe/Zurich lingua araba del telefono: "Pagato il" mostra il giorno locale - Pagato il lun 15 giu (atteso ...lun 15)
+PASS Europe/Zurich lingua araba del telefono: promemoria alle 02:30 ha una data valida - {"d":15,"h":2,"valid":true}
+PASS Europe/Zurich ar-EG lingua araba del telefono: nessun errore
+PASS Europe/Zurich it-IT orologio del telefono al 1970: il titolo e il mese giusto - Gennaio 1970 (atteso Gennaio 1970)
+PASS Europe/Zurich orologio del telefono al 1970: "oggi" nel calendario = giorno 1 - trovato 1
+PASS Europe/Zurich orologio del telefono al 1970: "Pagato il" mostra il giorno locale - Pagato il gio 1 gen (atteso ...gio 1)
+PASS Europe/Zurich orologio del telefono al 1970: promemoria alle 02:30 ha una data valida - {"d":1,"h":2,"valid":true}
+PASS Europe/Zurich it-IT orologio del telefono al 1970: nessun errore
+PASS Europe/Zurich it-IT orologio del telefono al 2000 (prima dei dati): il titolo e il mese giusto - Gennaio 2000 (atteso Gennaio 2000)
+PASS Europe/Zurich orologio del telefono al 2000 (prima dei dati): "oggi" nel calendario = giorno 1 - trovato 1
+PASS Europe/Zurich orologio del telefono al 2000 (prima dei dati): "Pagato il" mostra il giorno locale - Pagato il sab 1 gen (atteso ...sab 1)
+PASS Europe/Zurich orologio del telefono al 2000 (prima dei dati): promemoria alle 02:30 ha una data valida - {"d":1,"h":2,"valid":true}
+PASS Europe/Zurich it-IT orologio del telefono al 2000 (prima dei dati): nessun errore
+PASS Europe/Zurich it-IT orologio del telefono al 2099: il titolo e il mese giusto - Dicembre 2099 (atteso Dicembre 2099)
+PASS Europe/Zurich orologio del telefono al 2099: "oggi" nel calendario = giorno 31 - trovato 31
+PASS Europe/Zurich orologio del telefono al 2099: "Pagato il" mostra il giorno locale - Pagato il gio 31 dic (atteso ...gio 31)
+PASS Europe/Zurich orologio del telefono al 2099: promemoria alle 02:30 ha una data valida - {"d":31,"h":2,"valid":true}
+PASS Europe/Zurich it-IT orologio del telefono al 2099: nessun errore
+PASS Europe/Zurich it-IT orologio al limite del 2038: il titolo e il mese giusto - Gennaio 2038 (atteso Gennaio 2038)
+PASS Europe/Zurich orologio al limite del 2038: "oggi" nel calendario = giorno 19 - trovato 19
+PASS Europe/Zurich orologio al limite del 2038: "Pagato il" mostra il giorno locale - Pagato il mar 19 gen (atteso ...mar 19)
+PASS Europe/Zurich orologio al limite del 2038: promemoria alle 02:30 ha una data valida - {"d":19,"h":2,"valid":true}
+PASS Europe/Zurich it-IT orologio al limite del 2038: nessun errore
+TOTALE 139 PASS, 21 FAIL

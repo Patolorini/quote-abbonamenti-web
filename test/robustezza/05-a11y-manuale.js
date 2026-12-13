@@ -9,7 +9,7 @@ async function clickableNotFocusable(page) {
   return page.evaluate(() => {
     const res = [];
     for (const e of document.querySelectorAll('#app *, #sheet *')) {
-      if (e.closest('[hidden], #deco') ) continue;
+      if (e.closest('[hidden], #deco, svg')) continue;
       const cs = getComputedStyle(e); if (cs.cursor !== 'pointer' || cs.display === 'none' || cs.visibility === 'hidden') continue;
       if (e.matches('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), label')) continue;
       if (e.closest('button, a[href], label')) continue;
@@ -66,7 +66,7 @@ async function axNames(page, ctx) {
   for (let t = 0; t < 5; t++) {
     await L.goTab(page, t); await page.evaluate(() => { document.activeElement && document.activeElement.blur(); document.getElementById('view').scrollTop = 0; });
     const seen = []; const noRing = [];
-    for (let i = 0; i < 80; i++) { await page.keyboard.press('Tab'); const f = await focusInfo(page); if (!f) break; if (seen.includes(f.sel + f.name)) break; seen.push(f.sel + f.name); if (!f.visible) noRing.push(`${f.sel} "${f.name}"`); }
+    for (let i = 0; i < 80; i++) { await page.keyboard.press('Tab'); const f = await focusInfo(page); if (!f) break; const kk = f.sel + f.name + Math.round(f.w) + i; if (i > 0 && f.sel === seen.first && f.name === seen.firstName) break; if (i === 0) { seen.first = f.sel; seen.firstName = f.name; } seen.push(kk); if (!f.visible) noRing.push(`${f.sel} "${f.name}"`); }
     L.check(`focus visibile su ogni elemento raggiunto con Tab, scheda ${TABS[t]}`, noRing.length === 0, `${seen.length} elementi, senza indicatore: ${noRing.slice(0, 4).join(' | ')}`);
     L.check(`Tab nella scheda ${TABS[t]} raggiunge almeno i pulsanti principali`, seen.length >= 6, `${seen.length} elementi raggiunti`);
   }

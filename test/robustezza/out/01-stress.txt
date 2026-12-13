@@ -1,0 +1,36 @@
+INFO dimensione dati 200 abb / 50 persone / 5 anni - 2.28 milioni di caratteri, 37255 pagamenti
+INFO avvio (DOMContentLoaded) vuoto vs 200/50/5a - 35 ms vs 974 ms
+PASS avvio con dati grandi sotto 1500 ms (pc di prova) - 974 ms
+FAIL avvio con dati grandi sotto 600 ms (budget telefono medio, CPU 4x piu lenta ~ 2400 ms) - 974 ms
+FAIL disegno scheda mese sotto 200 ms - 811 ms
+PASS disegno scheda abbonamenti sotto 200 ms - 14 ms
+FAIL disegno scheda statistiche sotto 200 ms - 275 ms
+PASS disegno scheda promemoria sotto 200 ms - 5 ms
+PASS disegno scheda impostazioni sotto 200 ms - 8 ms
+INFO disegno "Questo mese" per 6 mesi - 755, 765, 697, 700, 666, 649 ms
+FAIL "Questo mese" sotto 200 ms - max 765 ms
+INFO buildSchedule() (calcolo notifiche) - 529 ms
+PASS save() sotto 100 ms - 21 ms
+FAIL un tocco su una spunta (click+save+render) sotto 250 ms - 756 ms
+INFO nodi DOM nella scheda Questo mese - {"nodes":12405,"rows":768}
+INFO nodi DOM nella scheda Abbonamenti (200 righe) - {"nodes":3871,"svgs":213}
+INFO memoria JS usata - 5.4 MB, nodi DOM 4845
+PASS memoria JS sotto 100 MB - 5.4 MB
+PASS nessuna crescita di memoria dopo 90 ridisegni (<5 MB) - 0.00 MB
+PASS nessuna richiesta verso siti esterni senza azione dell'utente
+PASS nessun errore in console / promise rifiutate (carico)
+INFO dati 200/50/5 anni - 2.39 M caratteri (limite Chrome ~5.2 M)
+INFO dati 200/50/8 anni - 3.78 M caratteri (limite Chrome ~5.2 M)
+INFO dati 200/50/10 anni - 4.71 M caratteri (limite Chrome ~5.2 M)
+INFO prova quota: spunta cliccata - true; spunte sullo schermo 0 -> 1; dati salvati 12737 -> 12737 caratteri; dati in memoria 12814
+FAIL quota piena: l'app avvisa che il salvataggio e fallito - nessun avviso: la spunta compare ma non viene salvata (perdita silenziosa)
+FAIL quota piena: lo schermo non mostra una spunta che non e stata salvata - schermo mostra 1 spunte, salvati dati vecchi
+FAIL dopo il riavvio la spunta e ancora li - spunte dopo il riavvio 0 (prima del riavvio 1)
+PASS quota piena: i dati gia salvati restano integri (non corrotti)
+PASS avvio con dati: JSON troncato
+FAIL dati rovinati: al primo salvataggio i vecchi dati restano recuperabili (copia di sicurezza) - prima 5000 caratteri, dopo il salvataggio 304; altre chiavi: nessuna (dati vecchi persi)
+PASS avvio con dati: stringa vuota
+PASS avvio con dati: null in testo
+PASS avvio con dati: array
+PASS avvio con dati: versione 2
+TOTALE 15 PASS, 9 FAIL
