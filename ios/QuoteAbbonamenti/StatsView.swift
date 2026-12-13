@@ -23,11 +23,11 @@ struct StatsView: View {
 
     @ViewBuilder private var content: some View {
         let data = store.data, k = keyOf(now())
-        let mine = data.subs.reduce(0.0) { $0 + monthly($1, myShareOf(terms($1, k))) }
-        let all = data.subs.reduce(0.0) { $0 + monthly($1, terms($1, k).total) }
+        let mine = data.subs.reduce(0.0) { $0 + monthly(effSub($1, k), myShareOf(terms($1, k))) }
+        let all = data.subs.reduce(0.0) { $0 + monthly(effSub($1, k), terms($1, k).total) }
         let byCat: [(String, Double)] = {
             var m: [String: Double] = [:]
-            for s in data.subs { m[s.cat, default: 0] += monthly(s, myShareOf(terms(s, k))) }
+            for s in data.subs { m[s.cat, default: 0] += monthly(effSub(s, k), myShareOf(terms(s, k))) }
             return m.filter { $0.value > 0.004 }.sorted { $0.value > $1.value }
         }()
 
@@ -79,7 +79,7 @@ struct StatsView: View {
         punctuality(months)
 
         SecHead(text: "Più cari (al mese)")
-        let ranked = data.subs.map { ($0, monthly($0, terms($0, k).total)) }.sorted { $0.1 > $1.1 }.prefix(5)
+        let ranked = data.subs.map { ($0, monthly(effSub($0, k), terms($0, k).total)) }.sorted { $0.1 > $1.1 }.prefix(5)
         let mx: Double = max(0.01, ranked.first?.1 ?? 1)
         Card {
             ForEach(Array(ranked.enumerated()), id: \.offset) { i, r in

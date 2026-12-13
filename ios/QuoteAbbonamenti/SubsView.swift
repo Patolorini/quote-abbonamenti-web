@@ -30,7 +30,7 @@ struct SubsView: View {
     @ViewBuilder private var list: some View {
         let k = keyOf(now())
         let subs = store.data.subs.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
-        let mine: Double = subs.reduce(0.0) { $0 + monthly($1, myShareOf(terms($1, k))) }
+        let mine: Double = subs.reduce(0.0) { $0 + monthly(effSub($1, k), myShareOf(terms($1, k))) }
         Card {
             ForEach(subs.indices, id: \.self) { i in
                 let s = subs[i], t = terms(s, k)
@@ -45,7 +45,7 @@ struct SubsView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(chf(t.total)).monospacedDigit().foregroundStyle(pal.fg)
-                        if s.cycle > 1 { Text(PER[s.cycle] ?? "").font(.system(size: FS.min)).foregroundStyle(pal.ink2) }
+                        if effSub(s, k).cycle > 1 { Text(PER[effSub(s, k).cycle] ?? "").font(.system(size: FS.min)).foregroundStyle(pal.ink2) }
                     }
                 }
             }

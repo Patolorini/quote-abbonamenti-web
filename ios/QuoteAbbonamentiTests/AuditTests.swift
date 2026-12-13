@@ -106,16 +106,10 @@ final class AuditTests: XCTestCase {
         XCTAssertEqual(ok.accent.lowercased(), "#abc123")
         XCTAssertEqual(ok.back, "neutro")
         let bad = try decode(#"{"v":1,"subs":[],"settings":{"accent":"rosso","back":"viola"}}"#).settings
-        knownBug("l'accento non valido non viene scartato (il web lo riporta a #0F8A7A); il colore finisce nero") {
-            XCTAssertEqual(bad.accent, "#0F8A7A")
-        }
-        knownBug("lo sfondo sconosciuto non viene riportato a 'tinta' come fa il web") {
-            XCTAssertEqual(bad.back, "tinta")
-        }
+        XCTAssertEqual(bad.accent, "#0F8A7A")
+        XCTAssertEqual(bad.back, "tinta")
         let short = try decode(##"{"v":1,"subs":[],"settings":{"accent":"#fff"}}"##).settings
-        knownBug("'#fff' (3 cifre) non è accettato dal web ma qui diventa un colore sbagliato (#000FFF)") {
-            XCTAssertEqual(short.accent, "#0F8A7A")
-        }
+        XCTAssertEqual(short.accent, "#0F8A7A")
     }
 
     /// Il blocco non va nel backup (web: withoutLock cancella le chiavi) e, importando, restano quelli del telefono.
@@ -239,49 +233,42 @@ final class AuditTests: XCTestCase {
 
     func testSubWithoutIdIsImportedLikeWeb() {
         let d = try? decode(#"{"v":1,"subs":[{"name":"Senza id","total":10,"members":[{"name":"A","share":5}]}]}"#)
-        knownBug("web: `if (!s.id) s.id = uid()`; qui un solo abbonamento senza id fa fallire TUTTO l'import ('non è un backup')") {
-            XCTAssertNotNil(d)
-            XCTAssertEqual(d?.subs.count, 1)
-            XCTAssertFalse(d?.subs.first?.id.isEmpty ?? true)
-        }
+        XCTAssertNotNil(d)
+        XCTAssertEqual(d?.subs.count, 1)
+        XCTAssertFalse(d?.subs.first?.id.isEmpty ?? true)
     }
 
     func testMembersWithLooseTypesKeptLikeWeb() throws {
         let d = try decode(#"{"v":1,"subs":[{"id":"a","name":"X","total":10,"members":[{"name":"A","share":"5.75"},{"name":"B"},{"name":"C","share":2}]}]}"#)
-        knownBug("web: share = +x.share || 0 per ogni persona; qui UNA persona malformata azzera la lista di tutti i partecipanti") {
-            XCTAssertEqual(d.subs[0].members.map(\.name), ["A", "B", "C"])
-            XCTAssertEqual(d.subs[0].members.last?.share, 2)
-        }
+        XCTAssertEqual(d.subs[0].members.map(\.name), ["A", "B", "C"])
+        XCTAssertEqual(d.subs[0].members.map(\.share), [5.75, 0, 2])
     }
 
     func testOneBadPaymentDoesNotWipeAllPayments() throws {
         let d = try decode(#"{"v":1,"subs":[],"payments":{"2026-07":{"a|marco":{"amount":5},"a|luca":{"on":"2026-07-01T00:00:00.000Z","amount":3}},"2026-06":{"a|luca":{"on":"2026-06-01T00:00:00.000Z","amount":3}}}}"#)
-        knownBug("web: un pagamento senza 'on' riceve una data di default; qui un solo pagamento malformato fa sparire TUTTA la cronologia dei pagamenti") {
-            XCTAssertEqual(d.payments["2026-06"]?["a|luca"]?.amount, 3)
-            XCTAssertEqual(d.payments["2026-07"]?["a|luca"]?.amount, 3)
-        }
+        XCTAssertEqual(d.payments["2026-06"]?["a|luca"]?.amount, 3)
+        XCTAssertEqual(d.payments["2026-07"]?["a|luca"]?.amount, 3)
+        XCTAssertEqual(d.payments["2026-07"]?["a|marco"]?.amount, 5, "senza 'on' il pagamento resta, con una data di default")
+        XCTAssertEqual(ymd(parseISO(d.payments["2026-07"]?["a|marco"]?.on)), "2026-7-1 9:0")
     }
 
     func testMissingCreatedAtDoesNotCreateFiveYearsOfArrears() throws {
         let d = try decode(#"{"v":1,"subs":[{"id":"s","name":"Net","total":20,"members":[{"name":"Luca","share":10}]}]}"#)
         XCTAssertEqual(d.subs.count, 1)
-        knownBug("createdAt mancante/non valido: il web usa l'inizio del mese corrente, qui 1970 → 5 anni di 'arretrati' inventati") {
-            XCTAssertGreaterThan(dateOf(d.subs[0].createdAt).timeIntervalSince1970, 86_400 * 365)
-            XCTAssertNil(d.arrearsBefore(now().y, now().mo)["luca"])
-        }
+        XCTAssertGreaterThan(dateOf(d.subs[0].createdAt).timeIntervalSince1970, 86_400 * 365)
+        XCTAssertTrue(sameDay(dateOf(d.subs[0].createdAt), now()), "mancante: oggi, non il 1970")
+        XCTAssertNil(d.arrearsBefore(now().y, now().mo)["luca"])
     }
 
     func testInvalidReminderStartStillFires() throws {
         let d = try decode(#"{"v":1,"subs":[],"reminders":[{"id":"r","day":5,"rep":"mese","start":"non-una-data"}]}"#)
         XCTAssertEqual(d.reminders.count, 1)
-        knownBug("start non valido: il web lo sostituisce con ora; qui diventa 1970 e il promemoria non suona mai (la sequenza si ferma a 240 mesi dal 1970)") {
-            XCTAssertFalse(nextOcc(d.reminders[0], 1).isEmpty)
-        }
+        XCTAssertFalse(nextOcc(d.reminders[0], 1).isEmpty)
     }
 
     func testUnknownCategoryFallsBackToAltro() throws {
         let d = try decode(#"{"v":1,"subs":[{"id":"a","name":"X","cat":"boh"}]}"#)
-        knownBug("web: `if (!hasOwn(CATS, s.cat)) s.cat = 'altro'`") { XCTAssertEqual(d.subs[0].cat, "altro") }
+        XCTAssertEqual(d.subs[0].cat, "altro")
     }
 
     func testDuplicateMemberNamesGiveUniqueItemIds() throws {
@@ -308,19 +295,14 @@ final class AuditTests: XCTestCase {
     }
 
     func testParseAmountThousandsLikeWeb() {
-        knownBug("il web gestisce '1.234,50' e '1,234.50' (migliaia + decimali); qui diventano 0 in silenzio") {
-            XCTAssertEqual(parseAmount("1.234,50"), 1234.5)
-            XCTAssertEqual(parseAmount("1,234.50"), 1234.5)
-        }
+        XCTAssertEqual(parseAmount("1.234,50"), 1234.5)
+        XCTAssertEqual(parseAmount("1,234.50"), 1234.5)
     }
 
     func testParseAmountRejectsAbsurdValues() {
-        knownBug("'1e307' passa isFinite ma round2() lo manda a infinito: poi il JSON non si può più scrivere") {
-            XCTAssertTrue(round2(parseAmount("1e307")).isFinite)
-        }
-        knownBug("'0x10' è letto come 16 (Double() accetta gli esadecimali)") {
-            XCTAssertEqual(parseAmount("0x10"), 0)
-        }
+        XCTAssertTrue(round2(parseAmount("1e307")).isFinite)
+        XCTAssertEqual(parseAmount("1e307"), 0)
+        XCTAssertEqual(parseAmount("0x10"), 0)
     }
 
     func testCHFRounding() {
@@ -582,21 +564,21 @@ final class AuditTests: XCTestCase {
 
     func testSQLiteDoesNotSilentlyDropSubWithNonFiniteNumber() {
         let url = tmpDB("inf")
+        let db = Database(url: url)
+        var b = Sub(id: "b", name: "Normale"); b.total = 5
+        var good = AppData(); good.subs = [b]
+        XCTAssertTrue(db.save(good))
         var d = AppData()
         var a = Sub(id: "a", name: "Infinito"); a.total = .infinity
-        var b = Sub(id: "b", name: "Normale"); b.total = 5
         d.subs = [a, b]
-        Database(url: url).save(d)
+        XCTAssertFalse(db.save(d), "un abbonamento non codificabile fa fallire il salvataggio")
         let back = Database(url: url).load()
-        XCTAssertTrue(back.subs.contains { $0.id == "b" })
-        knownBug("save(): se un abbonamento non si codifica (numero non finito) viene saltato ma la transazione fa COMMIT dopo il DELETE: dato perso in silenzio") {
-            XCTAssertEqual(back.subs.count, 2)
-        }
+        XCTAssertEqual(back.subs.map(\.id), ["b"], "il rollback lascia intatti i dati di prima")
     }
 
     // MARK: blocco con codice
 
-    private func resetLockDefaults() { for k in ["pinFails", "pinWaitUntil"] { UserDefaults.standard.removeObject(forKey: k) } }
+    private func resetLockDefaults() { for k in ["pinFails", "pinWaitUntil", "pinWaitStart"] { UserDefaults.standard.removeObject(forKey: k) } }
     override func setUp() { super.setUp(); resetLockDefaults() }
     override func tearDown() { resetLockDefaults(); super.tearDown() }
 

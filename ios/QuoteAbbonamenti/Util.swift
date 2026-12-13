@@ -51,9 +51,34 @@ func round2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
 func rappen(_ x: Double) -> Double { (x * 20).rounded() / 20 }
 func chf(_ n: Double) -> String { "CHF " + String(format: "%.2f", round2(n)) }
 func personKey(_ n: String) -> String { n.trimmingCharacters(in: .whitespaces).lowercased() }
+/// Importo massimo accettato (CHF) in campi e backup: oltre, le statistiche e le somme perdono senso.
+let MAX_AMOUNT = 100_000.0
+/// Importo valido: finito, non negativo, al massimo MAX_AMOUNT (altrimenti 0 o il massimo).
+func sanitizeAmount(_ x: Double) -> Double { x.isFinite ? min(max(x, 0), MAX_AMOUNT) : 0 }
+/// Legge un importo scritto a mano: "5,75", "1'234.50", "1.234,50", "1,234.50", "CHF 5,75".
+/// Rifiuta (0) testo con lettere o simboli ("1e307", "0x10", "inf"), numeri negativi e importi oltre MAX_AMOUNT.
 func parseAmount(_ s: String) -> Double {
-    let t = s.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: " ", with: "").replacingOccurrences(of: ",", with: ".")
-    guard let v = Double(t), v.isFinite, v >= 0 else { return 0 }
+    var t = String(s.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) }).lowercased()
+    t = t.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
+    for p in ["chf", "sfr", "fr.", "fr", "\u{20AC}", "eur"] where t.hasPrefix(p) { t = String(t.dropFirst(p.count)); break }
+    for p in ["chf", "sfr", "fr.", "fr", "\u{20AC}", "eur"] where t.hasSuffix(p) { t = String(t.dropLast(p.count)); break }
+    guard !t.isEmpty, t.unicodeScalars.allSatisfy({ (u: Unicode.Scalar) -> Bool in (u.value >= 48 && u.value <= 57) || u == "." || u == "," }) else { return 0 }
+    let dot = t.lastIndex(of: "."), comma = t.lastIndex(of: ",")
+    if let d = dot, let c = comma {
+        // c'è sia il punto sia la virgola: l'ultimo è il decimale, l'altro separa le migliaia
+        let dec: Character = d > c ? "." : ","
+        let thou: Character = d > c ? "," : "."
+        t = t.filter { $0 != thou }
+        t = t.replacingOccurrences(of: String(dec), with: ".")
+    } else if let sep = dot ?? comma {
+        let ch = t[sep]
+        let parts = t.split(separator: ch, omittingEmptySubsequences: false)
+        let multiple = parts.count > 2
+        // "1.200" o "1,200": gruppo di 3 cifre dopo un solo separatore e parte intera di 1-3 cifre diversa da 0 = migliaia
+        let thousands = multiple || (parts.count == 2 && parts[1].count == 3 && (1...3).contains(parts[0].count) && parts[0] != "0")
+        if thousands { t = t.filter { $0 != ch } } else { t = t.replacingOccurrences(of: String(ch), with: ".") }
+    }
+    guard let v = Double(t), v.isFinite, v >= 0, v <= MAX_AMOUNT else { return 0 }
     return v
 }
 func amountText(_ v: Double) -> String { v > 0 ? String(format: "%.2f", v) : "" }
@@ -66,7 +91,12 @@ func parseISO(_ s: String?) -> Date? {
     guard let s, !s.isEmpty else { return nil }
     return isoFrac.date(from: s) ?? isoPlain.date(from: s) ?? isoDay.date(from: s)
 }
-func dateOf(_ s: String?) -> Date { parseISO(s) ?? Date(timeIntervalSince1970: 0) }
+/// Data letta dal testo; se manca o non è valida vale "adesso" (mai il 1970).
+func dateOf(_ s: String?) -> Date { parseISO(s) ?? Date() }
+/// Giorno di calendario salvato a mezzogiorno locale: cambiando fuso orario resta lo stesso giorno.
+func dayISO(_ d: Date) -> String { isoString(D(d.y, d.mo, d.d, 12)) }
+/// Il testo se è una data leggibile, altrimenti `fallback`.
+func validISO(_ s: String?, _ fallback: String) -> String { (s != nil && parseISO(s) != nil) ? s! : fallback }
 
 /// Numero in formato internazionale per WhatsApp/SMS (svizzero se inizia con 0). Stessa regola della versione web.
 func intlDigits(_ phone: String) -> String {

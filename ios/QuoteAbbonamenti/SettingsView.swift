@@ -40,6 +40,7 @@ struct SettingsView: View {
                     access
                     messages(st)
                     followUp
+                    notifPrivacy
                     backup
                     dataSection
                 }.screen().padding(.bottom, 30).padding(.top, 6)
@@ -250,6 +251,18 @@ struct SettingsView: View {
         SecFoot(fu > 0 ? "\(fu) giorni dopo il promemoria, se qualcuno non ha ancora pagato, ricevi una notifica con chi manca. Se hanno pagato tutti, non arriva." : "Nessun sollecito: ricevi solo il promemoria.")
     }
 
+    @ViewBuilder private var notifPrivacy: some View {
+        let hide = store.data.settings.hidesNotifDetails
+        SecHead(text: "Notifiche")
+        Card {
+            Row(last: true) {
+                Toggle("Nascondi importi nelle notifiche", isOn: Binding(get: { hide }, set: { store.data.settings.hideNotif = $0 })).tint(pal.accent)
+            }
+        }
+        SecFoot(hide ? "Le notifiche non mostrano nomi né importi: si leggono anche a telefono bloccato. Dettagli e pulsanti restano dentro l'app."
+                : "Le notifiche mostrano chi deve pagare e quanto, anche sulla schermata di blocco del telefono." + (store.data.settings.hideNotif == nil ? " Se attivi il blocco dell'app, vengono nascosti." : ""))
+    }
+
     @ViewBuilder private var backup: some View {
         let day = "\(keyOf(now()))-\(two(now().d))"
         SecHead(text: "Backup")
@@ -280,7 +293,7 @@ struct SettingsView: View {
                 LinkText(wipeConfirm ? "Tocca di nuovo per cancellare tutto" : "Cancella tutti i dati", danger: true)
             }
         }
-        SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
+        SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.7")")
     }
 }
 

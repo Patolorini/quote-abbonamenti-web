@@ -1,15 +1,28 @@
 import Foundation
+import CommonCrypto
 
 // Calcoli: quote, rinnovi, promemoria sul calendario vero, chi deve pagare.
 // È la stessa logica della versione web, riga per riga.
 
-struct Terms { var total: Double; var members: [Member] }
+/// Condizioni valide in un mese. cycle/renewal/split sono nil se lo storico non le registra (valgono quelle attuali).
+struct Terms { var total: Double; var members: [Member]; var cycle: Int? = nil; var renewal: Int? = nil; var split: String? = nil }
 
 func terms(_ sub: Sub, _ key: String) -> Terms {
     let h = sub.history.sorted { $0.from < $1.from }
     if h.isEmpty { return Terms(total: sub.total, members: sub.members) }
     let c = h.reversed().first { $0.from <= key } ?? h[0]
-    return Terms(total: c.total, members: c.members)
+    return Terms(total: c.total, members: c.members, cycle: c.cycle, renewal: c.renewal, split: c.split)
+}
+/// L'abbonamento com'era nel mese `key`: periodicità, mese di rinnovo e divisione dallo storico (se registrati).
+/// Cambiare periodicità o rata non riscrive così i mesi passati.
+func effSub(_ sub: Sub, _ key: String) -> Sub {
+    if sub.history.isEmpty { return sub }
+    let t = terms(sub, key)
+    var s = sub
+    if let c = t.cycle { s.cycle = c }
+    if let r = t.renewal { s.renewal = r }
+    if let p = t.split { s.split = p }
+    return s
 }
 func myShareOf(_ t: Terms) -> Double { max(0, t.total - t.members.reduce(0) { $0 + $1.share }) }
 func cyclePos(_ sub: Sub, _ m1: Int) -> Int { let c = max(1, sub.cycle); return (((m1 - sub.renewal) % c) + c) % c }
@@ -137,15 +150,16 @@ extension AppData {
         var map: [String: Person] = [:], order: [String] = []
         for s in subs {
             if startOfDay(dateOf(s.createdAt)) > D(y, m + 1, 0) { continue } // abbonamento aggiunto dopo
+            let es = effSub(s, key)
             for mem in terms(s, key).members {
-                let share = dueShare(s, mem.share, m + 1), pk = personKey(mem.name)
+                let share = dueShare(es, mem.share, m + 1), pk = personKey(mem.name)
                 if share == 0 || pk.isEmpty { continue }
                 if map[pk] == nil { map[pk] = Person(key: pk, name: mem.name.trimmingCharacters(in: .whitespaces)); order.append(pk) }
                 let paid = payments[key]?["\(s.id)|\(pk)"]
                 var due = dueDate(s, y, m)
                 let created = dateOf(s.createdAt)
                 if created > due { due = D(created.y, created.mo, created.d, 9) }
-                map[pk]!.items.append(Item(sub: s, share: paid?.amount ?? share, paid: paid, due: due, late: paid != nil ? 0 : max(0, daysBetween(due, n)), y: y, m: m))
+                map[pk]!.items.append(Item(sub: es, share: paid?.amount ?? share, paid: paid, due: due, late: paid != nil ? 0 : max(0, daysBetween(due, n)), y: y, m: m))
             }
         }
         return order.compactMap { map[$0] }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
@@ -197,7 +211,7 @@ extension AppData {
             owed.append((p.key, p.name, its.reduce(0) { $0 + $1.share }, its.map(\.sub.name)))
         }
         if owed.isEmpty {
-            let ren = subList.filter { isRenewal($0, m + 1) }
+            let ren = subList.filter { isRenewal(effSub($0, mkey(y, m)), m + 1) }
             if ren.isEmpty { return nil }
             return (title: "Rinnovo abbonamenti", body: ren.map(\.name).joined(separator: ", "))
         }
@@ -228,7 +242,11 @@ func guessCat(_ name: String) -> String {
     return "altro"
 }
 
-// MARK: codice d'accesso (stessa impronta della versione web, così i backup restano validi)
+// MARK: codice d'accesso
+// Due formati: quello vecchio (stessa impronta della versione web, 16 caratteri) e "p2$" (PBKDF2-SHA256 con sale).
+// Il codice di 4 cifre resta una barriera visiva (ha solo 10 000 combinazioni); l'impronta lenta rende più costoso provarle tutte.
+
+let PIN_ROUNDS: UInt32 = 200_000
 
 func hashPin(_ pin: String, _ salt: String) -> String {
     var h1: UInt32 = 0xdeadbeef, h2: UInt32 = 0x41c6ce57
@@ -242,4 +260,33 @@ func hashPin(_ pin: String, _ salt: String) -> String {
         str = String(h1, radix: 16) + String(h2, radix: 16)
     }
     return str
+}
+
+/// Impronta nuova: "p2$" + PBKDF2-HMAC-SHA256 (200 000 giri, 32 byte) in esadecimale.
+func hashPinV2(_ pin: String, _ salt: String, rounds: UInt32 = PIN_ROUNDS) -> String {
+    let pw: [CChar] = Array(pin.utf8).map { CChar(bitPattern: $0) }
+    let sl: [UInt8] = Array(salt.utf8)
+    var out = [UInt8](repeating: 0, count: 32)
+    let outLen = out.count
+    let status: Int32 = CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pw, pw.count, sl, sl.count,
+                                             CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), rounds, &out, outLen)
+    if status != Int32(kCCSuccess) { return "p2$error" }
+    return "p2$" + out.map { String(format: "%02x", $0) }.joined()
+}
+
+/// Sale casuale per un nuovo codice.
+func newPinSalt() -> String { Data((0..<12).map { _ in UInt8.random(in: 0...255) }).base64EncodedString() }
+
+/// Il codice è giusto? Riconosce sia l'impronta nuova (p2$) sia quella vecchia.
+func pinMatches(_ pin: String, _ s: Settings) -> Bool {
+    if s.pinHash.isEmpty { return false }
+    if s.pinHash.hasPrefix("p2$") { return hashPinV2(pin, s.pinSalt) == s.pinHash }
+    return hashPin(pin, s.pinSalt) == s.pinHash
+}
+
+/// Dopo uno sblocco riuscito con l'impronta vecchia: nuovo sale e nuova impronta da salvare (nil se è già quella nuova).
+func pinUpgrade(_ pin: String, _ s: Settings) -> (salt: String, hash: String)? {
+    if s.pinHash.isEmpty || s.pinHash.hasPrefix("p2$") { return nil }
+    let salt = newPinSalt()
+    return (salt, hashPinV2(pin, salt))
 }

@@ -50,11 +50,19 @@ struct SubEditor: View {
     private var isNew: Bool { original == nil }
     private func cleanMembers() -> [Member] { d.members.map { Member(name: $0.name.trimmingCharacters(in: .whitespaces), share: round2($0.share)) }.filter { !$0.name.isEmpty && $0.share > 0 } }
     private var dup: String? { var seen = Set<String>(); for x in cleanMembers() { let k = personKey(x.name); if seen.contains(k) { return x.name }; seen.insert(k) }; return nil }
+    /// Periodicità, mese di rinnovo o divisione cambiati: vanno nello storico come totale e persone, così i mesi passati restano com'erano.
+    private var structChanged: Bool {
+        guard let o = original, let cur else { return false }
+        return d.cycle != (cur.cycle ?? o.cycle) || d.renewal != (cur.renewal ?? o.renewal) || d.split != (cur.split ?? o.split)
+    }
     private var termsChanged: Bool {
         guard let cur else { return false }
         let a = cur.members.map { "\(personKey($0.name)):\(round2($0.share))" }, b = cleanMembers().map { "\(personKey($0.name)):\($0.share)" }
-        return round2(cur.total) != round2(d.total) || a != b
+        return round2(cur.total) != round2(d.total) || a != b || structChanged
     }
+    /// La data d'inizio è cambiata (o l'abbonamento è nuovo): solo allora il giorno d'addebito si ricalcola.
+    private var startChanged: Bool { isNew || startOfDay(startDate) != origDate }
+    private var billing: Int { startChanged ? startDate.d : d.billingDay }
     private var canSave: Bool { !d.name.trimmingCharacters(in: .whitespaces).isEmpty && d.total > 0 && dup == nil }
 
     var body: some View {
@@ -124,7 +132,7 @@ struct SubEditor: View {
                 }
             }
         }
-        SecFoot("L'addebito è il \(startDate.d) di ogni \(d.cycle == 1 ? "mese" : "rinnovo").")
+        SecFoot("L'addebito è il \(billing > 0 ? billing : startDate.d) di ogni \(d.cycle == 1 ? "mese" : "rinnovo").")
         if newPast > 0 { SecFoot(pastPaid ? "I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato." : "I mesi passati restano da pagare: in Questo mese li trovi tra gli arretrati.") }
     }
 
@@ -217,19 +225,31 @@ struct SubEditor: View {
                 }
             }
         }
-        SecFoot(remOn ? "Ogni mese il \(remDay)\(remDay > 28 ? " (nei mesi più corti l'ultimo giorno)" : ""): è la scadenza per pagare. " + (shared.isEmpty ? "" : "Con più promemoria vale il primo del mese. ") + "Lo trovi e lo modifichi anche in Promemoria."
-                : shared.isEmpty ? "Senza promemoria la scadenza è il 1° del mese." : "La scadenza per pagare è il giorno del promemoria.")
+        SecFoot(reminderFoot(shared: shared))
+    }
+
+    private func reminderFoot(shared: [Reminder]) -> String {
+        var t = ""
+        if ownRem?.on == false { t += "Il promemoria di questo abbonamento è in pausa: lo riattivi in Promemoria. " }
+        if remOn {
+            t += "Ogni mese il \(remDay)" + (remDay > 28 ? " (nei mesi più corti l'ultimo giorno)" : "") + ": è la scadenza per pagare. "
+            if !shared.isEmpty { t += "Con più promemoria vale il primo del mese. " }
+            t += "Lo trovi e lo modifichi anche in Promemoria."
+        } else {
+            t += shared.isEmpty ? "Senza promemoria la scadenza è il 1° del mese." : "La scadenza per pagare è il giorno del promemoria."
+        }
+        return t
     }
 
     @ViewBuilder private var renewalAlerts: some View {
         let trial = d.trialEnd != nil
         SecHead(text: "Rinnovo e disdetta")
         Card {
-            Row { Toggle("È una prova gratuita", isOn: Binding(get: { d.trialEnd != nil }, set: { d.trialEnd = $0 ? isoString(trialEnd) : nil })).tint(pal.accent) }
+            Row { Toggle("È una prova gratuita", isOn: Binding(get: { d.trialEnd != nil }, set: { d.trialEnd = $0 ? dayISO(trialEnd) : nil })).tint(pal.accent) }
             if trial {
                 Row {
                     Text("La prova finisce il").frame(maxWidth: .infinity, alignment: .leading)
-                    DatePicker("", selection: Binding(get: { trialEnd }, set: { trialEnd = $0; d.trialEnd = isoString(startOfDay($0)) }), displayedComponents: .date).labelsHidden()
+                    DatePicker("", selection: Binding(get: { trialEnd }, set: { trialEnd = $0; d.trialEnd = dayISO($0) }), displayedComponents: .date).labelsHidden()
                 }
             }
             Row(last: !(d.renewalAlert || trial) && trial) {
@@ -256,9 +276,9 @@ struct SubEditor: View {
             let al = D(te.y, te.mo, te.d - d.alertDays)
             return "La prova finisce \(fmtDate(te)). Ti avviso \(fmtDate(al)), così puoi disdire se non ti interessa."
         }
-        var s = d; s.billingDay = startDate.d
+        var s = d; s.billingDay = billing
         guard let c = nextCharge(s) else { return "" }
-        return "Addebito il \(s.billingDay) (il giorno d'inizio). Prossimo rinnovo: \(fmtDate(c)). Per disdire: entro \(fmtDate(cancelDeadline(c, d.notice)))." + (d.renewalAlert ? " Ti avviso \(fmtDate(alertDate(c, d.notice, d.alertDays)))." : "")
+        return "Addebito il \(billing > 0 ? billing : startDate.d) (il giorno d'inizio). Prossimo rinnovo: \(fmtDate(c)). Per disdire: entro \(fmtDate(cancelDeadline(c, d.notice)))." + (d.renewalAlert ? " Ti avviso \(fmtDate(alertDate(c, d.notice, d.alertDays)))." : "")
     }
 
     private var deleteRow: some View {
@@ -287,16 +307,22 @@ struct SubEditor: View {
         out.name = d.name.trimmingCharacters(in: .whitespaces)
         out.total = round2(d.total)
         out.members = members
-        out.billingDay = startDate.d
+        out.billingDay = billing
         let ago = max(0, monthsAgo(startDate))
-        if startOfDay(startDate) != origDate { out.createdAt = isoString(startOfDay(startDate)) }
+        if startChanged { out.createdAt = dayISO(startDate) } // mezzogiorno locale: cambiando fuso il giorno non slitta
         if let o = original, let cur {
             if termsChanged {
                 var hist = o.history
                 if hist.isEmpty { hist.append(PriceChange(from: "0000-01", total: cur.total, members: cur.members)) }
+                // le voci senza periodicità/rinnovo/divisione valevano quelle di prima del cambio: si fissano ora
+                for i in hist.indices {
+                    if hist[i].cycle == nil { hist[i].cycle = o.cycle }
+                    if hist[i].renewal == nil { hist[i].renewal = o.renewal }
+                    if hist[i].split == nil { hist[i].split = o.split }
+                }
                 let from = keyOf(D(now().y, now().mo + eff, 1))
                 hist = hist.filter { $0.from < from || $0.from == "0000-01" }
-                hist.append(PriceChange(from: from, total: out.total, members: members))
+                hist.append(PriceChange(from: from, total: out.total, members: members, cycle: out.cycle, renewal: out.renewal, split: out.split))
                 out.history = hist
             } else { out.history = o.history }
             if let i = data.subs.firstIndex(where: { $0.id == o.id }) { data.subs[i] = out }
@@ -312,11 +338,11 @@ struct SubEditor: View {
         // promemoria solo per questo abbonamento
         if remOn {
             if let own = ownRem, let i = data.reminders.firstIndex(where: { $0.id == own.id }) {
-                data.reminders[i].day = remDay; data.reminders[i].h = remTime.hh; data.reminders[i].m = remTime.mi; data.reminders[i].on = true
+                data.reminders[i].day = remDay; data.reminders[i].h = remTime.hh; data.reminders[i].m = remTime.mi // `on` non si tocca: un promemoria in pausa resta in pausa
                 if own.label.isEmpty || own.label == original?.name { data.reminders[i].label = out.name }
             } else {
                 var r = Reminder(); r.day = remDay; r.h = remTime.hh; r.m = remTime.mi
-                r.start = isoString(startDate < startOfDay(now()) ? startDate : Date()); r.label = out.name; r.all = false; r.subs = [out.id]
+                r.start = isoString(startDate < startOfDay(now()) ? startOfDay(startDate) : Date()); r.label = out.name; r.all = false; r.subs = [out.id]
                 data.reminders.append(r)
                 Notifications.requestPermission()
             }
