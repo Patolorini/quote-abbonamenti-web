@@ -17,7 +17,7 @@ const L = require("./lib.js");
   L.check("offline: dati ancora presenti (localStorage)", (await L.S(p)).subs[0].name === "Offline Sub");
   await L.tab(p, "Statistiche"); L.check("offline: schede funzionano", /La tua parte/.test(await L.txt(p)));
   // offline: segna pagato e salva
-  await L.tab(p, "Questo mese"); await p.click('button[aria-label="Offline Sub pagato"]'); L.check("offline: pagamento salvato", Object.keys((await L.S(p)).payments).length === 1);
+  await L.tab(p, "Questo mese"); await p.click('button[aria-label$="Offline Sub pagato"]'); L.check("offline: pagamento salvato", Object.keys((await L.S(p)).payments).length === 1);
   // navigazione con query (?utm) offline
   await p.goto(url + "?utm=1"); await L.enter(p); L.check("offline: apertura con query string servita dalla cache", /Questo mese|Offline Sub/.test(await p.innerText("body")));
   // pagina inesistente offline: deve dare errore (non fallback a index)? (navigazione -> index)

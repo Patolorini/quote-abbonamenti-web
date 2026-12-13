@@ -10,7 +10,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   L.check("senza promemoria: scadenza il 1° -> in ritardo di 14 giorni", /in ritardo di 14 giorni/.test(t), t.slice(0, 400));
   L.check("riepilogo: 2 persone in ritardo", /2 persone in ritardo/.test(t));
   // segna pagato
-  await p.click('button[aria-label="Netflix pagato"] >> nth=0');
+  await p.click('button[aria-label$="Netflix pagato"] >> nth=0');
   let st = await L.S(p);
   const keys = Object.keys(st.payments["2026-06"] || {});
   L.eq("pagamento salvato con chiave sub|persona", keys, ["n|giulia"]);
@@ -18,7 +18,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   // togli la spunta: riaprire "In pari" non e' richiesto: Giulia resta nella sezione grazie allo snapshot
   t = await L.txt(p);
   L.check("dopo la spunta Giulia non si sposta subito (snapshot)", /Giulia/.test(t) && !/In pari/.test(t), t);
-  await p.click('button[aria-label="Netflix pagato"] >> nth=0');
+  await p.click('button[aria-label$="Netflix pagato"] >> nth=0');
   st = await L.S(p); L.check("togliere la spunta rimuove il pagamento", !Object.keys(st.payments["2026-06"] || {}).length);
   // segna tutto pagato
   await p.click("text=Segna tutto pagato >> nth=0");

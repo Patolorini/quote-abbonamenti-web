@@ -137,7 +137,7 @@ const S = require('./server');
     await warm.goto(U + '/index.html', { waitUntil: 'commit' });
     await warm.waitForFunction(() => document.getElementById('lock') && !!document.body, null, { timeout: 20000 }).catch(() => {});
     const dt = Date.now() - t0;
-    L.check('rete lentissima (server risponde dopo 7 s): l\'app parte subito dalla copia salvata (<2 s)', dt < 2000, `parte dopo ${dt} ms: il service worker aspetta la rete prima di usare la cache (nessun timeout)`);
+    L.check('rete lentissima (server risponde dopo 7 s): l\'app parte dalla copia salvata dopo il timeout di rete di 3 s (<4 s; il timeout scelto e 3 s, non 2)', dt < 4000, `parte dopo ${dt} ms: il service worker aspetta la rete prima di usare la cache (nessun timeout)`);
     await warm.close(); sv.knobs.delayIndex = 0;
     const w2 = await ctx.newPage(); sv.knobs.indexStatus = 503;
     await w2.goto(U + '/index.html').catch(() => {});

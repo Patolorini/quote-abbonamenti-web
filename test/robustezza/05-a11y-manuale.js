@@ -12,7 +12,7 @@ async function clickableNotFocusable(page) {
       if (e.closest('[hidden], #deco, svg')) continue;
       const cs = getComputedStyle(e); if (cs.cursor !== 'pointer' || cs.display === 'none' || cs.visibility === 'hidden') continue;
       if (e.matches('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), label')) continue;
-      if (e.closest('button, a[href], label')) continue;
+      if (e.closest('button, a[href], label, [role="button"], [role="checkbox"]')) continue; // dentro un elemento che si raggiunge con Tab
       if (e.querySelector('button, input, select, a[href]') && !e.matches('.row')) continue;
       if (e.parentElement && getComputedStyle(e.parentElement).cursor === 'pointer' && e.parentElement.matches('.row.tap')) continue; // figlio di una riga: si conta la riga
       res.push((e.className || e.tagName) + ': ' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 40));

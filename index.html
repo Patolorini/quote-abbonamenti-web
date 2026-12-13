@@ -36,6 +36,7 @@ button, input, select { font: inherit; color: inherit }
 .top { padding: calc(14px + env(safe-area-inset-top, 0px)) var(--sr) 4px var(--sl); display: flex; align-items: center; gap: 8px; flex: none }
 .top h1 { font-size: var(--fs-title); font-weight: 800; margin: 0; flex: 1; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .iconbtn { border: 0; background: none; color: var(--accent-ink); font-size: 1rem; padding: 8px 6px; cursor: pointer; border-radius: 8px; white-space: nowrap }
+html.has-deco .iconbtn { background: color-mix(in srgb, var(--cell) 80%, transparent) } /* sopra petali e luci del tema il tasto resta leggibile */
 .iconbtn.big { font-size: 1.7rem; line-height: 1; padding: 2px 8px }
 .view { flex: 1; overflow-y: auto; padding: 4px var(--sr) 24px var(--sl); overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch }
 .view > * { flex-shrink: 0 }
@@ -87,7 +88,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .stepper button { border: 0; background: var(--cell); width: 34px; height: 30px; border-radius: 7px; font-size: 1.1rem; cursor: pointer }
 .stepper span { min-width: 30px; text-align: center; font-weight: 700 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-#view:focus, #shTitle:focus { outline: none } /* ricevono il focus solo da codice (nuovo foglio, ritorno dal foglio) */
+#view:focus:not(:focus-visible), #shTitle:focus { outline: none } /* ricevono il focus solo da codice (nuovo foglio, ritorno dal foglio) */
 
 /* tile categorie */
 .tile { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff }
@@ -122,7 +123,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .amt { font-variant-numeric: tabular-nums; flex: none }
 .amt.paid { color: var(--ink2) }
 .paidname { color: var(--ink2) }
-.acts { display: flex; justify-content: flex-start; gap: 8px; padding: 10px 16px; position: relative }
+.acts { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 10px 16px; position: relative }
 .act { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent-ink) 60%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
 .per { display: block; font-size: var(--fs-min); color: var(--ink2); text-align: right }
 
@@ -213,7 +214,7 @@ html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transpar
 @keyframes bub { to { transform: translateY(-110vh) } }
 html.privacy body > *:not(#lock) { visibility: hidden !important }
 html.privacy body { background: var(--bg) }
-#deco .glow { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .55; animation: drift ease-in-out infinite alternate }
+#deco .glow { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .24; animation: drift ease-in-out infinite alternate }
 @keyframes drift { from { transform: translate(-8%, 0) scale(1) } to { transform: translate(10%, 6%) scale(1.25) } }
 #deco .branch { position: absolute; right: -10px; top: calc(env(safe-area-inset-top, 0px) + 2px); width: min(62vw, 250px); opacity: .42; animation: sway 7s ease-in-out infinite alternate; transform-origin: 100% 0 }
 @keyframes sway { from { transform: rotate(-2deg) } to { transform: rotate(2.5deg) } }
@@ -235,8 +236,9 @@ html.privacy body { background: var(--bg) }
 
 /* barra schede */
 .tabbar { display: flex; border-top: 0.5px solid var(--sep); background: var(--cell); padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px)); flex: none }
-.tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .64rem; color: var(--ink2); border: 0; background: none; cursor: pointer; padding: 2px 0 }
+.tabbar button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .64rem; color: var(--ink2); border: 0; background: none; cursor: pointer; padding: 2px 0 }
 .tabbar button svg { width: 24px; height: 24px }
+.tabbar button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis }
 .tabbar button.on { color: var(--accent-ink); font-weight: 600 }
 
 /* foglio a schermo intero */
@@ -284,7 +286,7 @@ html.privacy body { background: var(--bg) }
 @keyframes artIn { from { transform: scale(.6); opacity: 0 } to { transform: none; opacity: 1 } }
 .lock { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; overflow: hidden;
   background: var(--lockbg, linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 62%, #000) 58%, #070b0a 100%)) }
-.lock .tiles { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.lock .tiles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000 52%); mask-image: linear-gradient(to bottom, transparent 30%, #000 52%) } /* le icone che salgono non passano dietro al titolo */
 .lock .tiles .tile { position: absolute; bottom: -70px; opacity: .38; animation: floatUp linear infinite }
 @keyframes floatUp { from { transform: translateY(0) rotate(-12deg) } to { transform: translateY(-1100px) rotate(12deg) } }
 .lock .body { position: relative; flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 18vh 28px 36px }
@@ -346,7 +348,7 @@ html.privacy body { background: var(--bg) }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) } }
 @keyframes openUp { to { opacity: 0; transform: scale(1.18); visibility: hidden } }
 @media (prefers-reduced-motion: reduce) {
-  .lock.intro *, .sheet { animation: none !important } .lock.intro .ai .chk, .lock.intro .ai .qarc { stroke-dashoffset: 0 } .lock.intro .ai .coin, .lock.intro .ai .qhead { opacity: 1 }
+  .lock.opening, .tut, .dots.shake, .toast, .lock.intro *, .sheet { animation: none !important } .lock.intro .ai .chk, .lock.intro .ai .qarc { stroke-dashoffset: 0 } .lock.intro .ai .coin, .lock.intro .ai .qhead { opacity: 1 }
   .lock .tiles { display: none } .switch, .switch::after { transition: none }
   /* apertura del blocco, tutorial, scuotimento del codice, frecce e animazioni dell'icona: tutto fermo */
   .lock.opening { animation: none !important; opacity: 0 }
@@ -380,7 +382,7 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
 <div id="deco" aria-hidden="true"></div>
 <div id="app">
   <div class="top" id="top"></div>
-  <main class="view" id="view" tabindex="-1"></main>
+  <main class="view" id="view"></main>
   <nav class="tabbar" id="tabbar" aria-label="Schede"></nav>
 </div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -476,7 +478,7 @@ const withYear = (d) => `${fmtShort(d)} ${d.getFullYear()}`;
 const personKey = (n) => n.trim().toLowerCase();
 const MAX_AMOUNT = 100000; // CHF per abbonamento: oltre è quasi di sicuro un errore di battitura
 const rawAmount = (s) => { // stesse regole dell'app iPhone: "1.234,50", "1'234.50", "CHF 5,75", "1.200" = 1200
-  let t = String(s).toLowerCase().replace(/[\s'\u2019]/g, "").replace(/^(chf|sfr|fr\.|fr|€|eur)/, "").replace(/(chf|sfr|fr\.|fr|€|eur)$/, "");
+  let t = String(s).toLowerCase().replace(/[\u0660-\u0669]/g, (c) => c.charCodeAt(0) - 0x660).replace(/\u066b/g, ",").replace(/\u066c/g, ".").replace(/[\s'\u2019]/g, "").replace(/^(chf|sfr|fr\.|fr|€|eur)/, "").replace(/(chf|sfr|fr\.|fr|€|eur)$/, "");
   if (!t || !/^[\d.,]+$/.test(t)) return 0;
   const dot = t.lastIndexOf("."), com = t.lastIndexOf(",");
   if (dot >= 0 && com >= 0) { const dec = dot > com ? "." : ","; t = t.split(dec === "." ? "," : ".").join("").replace(dec, "."); }
@@ -672,7 +674,7 @@ const THEMES = {
   stelle: { name: "Stelle", light: ["#FFD36E", "#070B1F"], dark: ["#FFD36E", "#070B1F"], forceDark: true, cell: "#121833", deco: "stelle", onAccent: "#1A1405",
     decobg: ["radial-gradient(120% 70% at 70% 0%, #1B2559 0%, #0B1233 45%, #050816 100%)", "radial-gradient(120% 70% at 70% 0%, #1B2559 0%, #0B1233 45%, #050816 100%)"],
     lockbg: "radial-gradient(120% 70% at 70% 0%, #2A3A80 0%, #0B1233 50%, #03050F 100%)" },
-  aurora: { name: "Aurora", light: ["#5BE7AE", "#050B12"], dark: ["#5BE7AE", "#050B12"], forceDark: true, cell: "#0F1A22", deco: "aurora", onAccent: "#04140C",
+  aurora: { name: "Aurora", light: ["#5BE7AE", "#050B12"], dark: ["#5BE7AE", "#050B12"], forceDark: true, cell: "#0F1A22", deco: "aurora", onAccent: "#04140C", peak: ["#2F5386", "#255A66"], // peak: colori più chiari che le luci dello sfondo raggiungono dietro al testo
     decobg: ["linear-gradient(180deg, #071824 0%, #050B12 60%)", "linear-gradient(180deg, #071824 0%, #050B12 60%)"],
     lockbg: "linear-gradient(160deg, #0F6B5A 0%, #1B3D86 45%, #3B1D5E 75%, #05080F 100%)" },
   autunno: { name: "Autunno", light: ["#B8501A", "#F8EEE3"], dark: ["#F09A5A", "#160E08"], deco: "autunno", decobg: ["linear-gradient(180deg, #F6E1C9 0%, #F8EEE3 60%)", "linear-gradient(180deg, #24150B 0%, #160E08 70%)"] },
@@ -714,7 +716,7 @@ function applyTheme() {
   // colori dei testi: partono dai soliti e si spostano (verso nero o bianco) solo quanto serve per arrivare a 4,5:1 su tutti gli sfondi dove compaiono
   const soft = mix(accent, cell, .2), to = dark ? "#FFFFFF" : "#000000";
   const decoCols = (t.decobg && t.decobg[dark ? 1 : 0].match(/#[0-9a-f]{6}/gi)) || [];
-  const surf = [bg, cell, ...decoCols], tint = (k) => mix(k, cell, .15); // tint: sfondo dei badge
+  const surf = [bg, cell, ...decoCols, ...(t.peak || [])], tint = (k) => mix(k, cell, .15); // tint: sfondo dei badge
   const ink2 = fitContrast(dark ? "#8D8D93" : "#636F6C", to, [...surf, soft]);
   const accentInk = fitContrast(accent, to, [...surf, soft]);
   const late = fitContrast(dark ? "#FF6961" : "#D7372F", to, (k) => [...surf, tint(k)]);
@@ -773,7 +775,7 @@ function buildDeco(kind, dark, accent) {
   } else if (kind === "aurora") {
     h += `<span class="glow" style="left:-20%;top:-10%;width:90%;height:38%;background:#2FE0A0;animation-duration:11s"></span>`;
     h += `<span class="glow" style="right:-25%;top:4%;width:85%;height:34%;background:#3A6DF0;animation-duration:14s;animation-delay:-4s"></span>`;
-    h += `<span class="glow" style="left:10%;top:18%;width:70%;height:26%;background:#A64DF0;opacity:.35;animation-duration:17s;animation-delay:-8s"></span>`;
+    h += `<span class="glow" style="left:10%;top:18%;width:70%;height:26%;background:#A64DF0;opacity:.2;animation-duration:17s;animation-delay:-8s"></span>`;
     for (let i = 0; i < 24; i++) { const s = 1 + r() * 1.6; h += `<span class="star" style="left:${(r() * 100).toFixed(1)}%;top:${(30 + r() * 70).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;animation-duration:${(2 + r() * 4).toFixed(1)}s;animation-delay:${(-r() * 5).toFixed(1)}s"></span>`; }
   } else if (kind === "mare") {
     const c1 = dark ? "rgb(79 195 224 / .16)" : "rgb(14 124 158 / .13)", c2 = dark ? "rgb(79 195 224 / .26)" : "rgb(14 124 158 / .22)";
@@ -1455,7 +1457,7 @@ function rememberOpener() {
 function restoreFocus(o) {
   let t = null;
   if (o) { const same = appControls().filter((e) => e.tagName === o.tag && labelOf(e) === o.lab); t = same[Math.min(o.n, same.length - 1)] || null; }
-  try { (t || $("view")).focus({ preventScroll: true }); } catch (e) {}
+  try { if (!t) { t = $("view"); t.tabIndex = -1; t.addEventListener("blur", () => t.removeAttribute("tabindex"), { once: true }); } t.focus({ preventScroll: true }); } catch (e) {}
 }
 const focusables = (root) => [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((e) => !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
 let lockInert = false;
@@ -1856,7 +1858,7 @@ function renderReminders(v) {
     else { if (nx && r.rep === "mese") parts.push(`Prossimo: ${fmtShort(nx)}`); if (last && r.rep === "mese") parts.push(`fino a ${withYear(last)}`); }
     if (!r.all) parts.push(subsOf(r).map((s) => s.name).join(", ") || "Nessun abbonamento");
     if (parts.length) gg.append(el("div", "sub", parts.join(" · ")));
-    tappable(gg, () => editReminder(r), `${r.label || whenText(r)}${r.label ? ", " + whenText(r) : ""}${parts.length ? ". " + parts.join(", ") : ""}. Modifica`);
+    tappable(gg, () => editReminder(r));
     row.append(gg);
     if (ended) row.append(el("span", "badge mid", "Terminato"));
     else { const sw = el("input", "switch"); sw.type = "checkbox"; sw.checked = r.on; sw.setAttribute("aria-label", `Attivo: ${r.label || whenText(r)}${r.all ? "" : " (" + subsLabel(r) + ")"}`); sw.addEventListener("change", () => { r.on = sw.checked; save(); render(); }); row.append(sw); }
@@ -1954,7 +1956,7 @@ function editReminder(rem) {
       body.append(el("div", "sechead", "Titolo della notifica"));
       const gt = el("div", "group"), rt = el("div", "row"), lt = el("input", "in left");
       const autoTitle = () => { const chosen = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id)), nx = nextWithMonth(spec(), 1)[0], t = chosen.length ? (nx ? notificationText(chosen, nx.y, nx.m) : notificationText(chosen, now().getFullYear(), now().getMonth())) : null; return t ? t.title : "Nessuna quota"; }; lt.placeholder = "Facoltativo: se vuoto mostra il totale"; lt.value = d.label; lt.setAttribute("aria-label", "Titolo");
-      lt.addEventListener("input", () => { d.label = lt.value; const nt = body.querySelector(".notif .nbTitle"); if (nt) nt.textContent = d.label || autoTitle(); }); // l'anteprima segue mentre scrivi rt.append(lt); gt.append(rt); body.append(gt);
+      lt.addEventListener("input", () => { d.label = lt.value; const nt = body.querySelector(".notif .nbTitle"); if (nt) nt.textContent = d.label || autoTitle(); }); /* l'anteprima segue mentre scrivi */ rt.append(lt); gt.append(rt); body.append(gt);
       // abbonamenti
       body.append(el("div", "sechead", "Per quali abbonamenti"));
       const gs = el("div", "group"), ra = el("div", "row"), la = el("label", "grow", "Tutti gli abbonamenti"); la.htmlFor = "allSw";
