@@ -16,8 +16,8 @@ check("manifest sorgente: nessun android:debuggable", "debuggable" not in man)
 check("manifest sorgente: nessun permesso INTERNET", "permission.INTERNET" not in man)
 check("manifest sorgente: targetSdk 34", 'targetSdkVersion="34"' in man)
 check("manifest sorgente: minSdk 23", 'minSdkVersion="23"' in man)
-check("manifest sorgente: solo MainActivity esportata (+ BootReceiver)",
-      len(re.findall(r'android:exported="true"', man)) == 2)
+check("manifest sorgente: solo MainActivity esportata (BootReceiver non esportato dalla 3.7: B6)",
+      len(re.findall(r'android:exported="true"', man)) == 1 and re.search(r'BootReceiver"\s+android:exported="false"', man))
 check("manifest sorgente: ricevitori Alarm/Action non esportati",
       re.search(r'AlarmReceiver"\s+android:exported="false"', man) and re.search(r'ActionReceiver"\s+android:exported="false"', man))
 check("manifest sorgente: allowBackup=false o regole di esclusione (vedi rapporto: oggi allowBackup=true senza regole)",
