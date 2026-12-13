@@ -2,6 +2,7 @@
 const { check, info, teorico, open, baseData, withPin, hashPin, main } = require("./lib");
 
 const vis = (page, hidden) => page.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, hidden);
+const unlocking = (page) => page.evaluate(() => { const L = document.getElementById("lock"); return L.hidden || L.classList.contains("success") || L.classList.contains("opening"); });
 const lockShown = (page) => page.evaluate(() => { const L = document.getElementById("lock"); return !L.hidden && getComputedStyle(L).display !== "none"; });
 async function typePin(page, pin) { for (const d of pin) await page.evaluate((d) => [...document.querySelectorAll("#lockPin .pad button")].find((b) => b.textContent === d).click(), d); await page.waitForTimeout(350); }
 const err = (page) => page.evaluate(() => document.getElementById("lockErr").hidden ? "" : document.getElementById("lockErr").textContent);
@@ -55,7 +56,7 @@ main(async (browser, base) => {
     const p3 = await ctx.newPage();
     await p3.addInitScript(() => { const off = 3600e3, R = Date.now; Date.now = () => R() + off; });
     await p3.goto(base + "index.html"); await p3.waitForTimeout(300); await typePin(p3, "2580");
-    const bypass = !(await lockShown(p3));
+    const bypass = await unlocking(p3);
     check("cambiare l'ora di sistema (+1 h) NON azzera l'attesa dei tentativi", !bypass, bypass ? "con l'orologio avanti di 1 h il PIN giusto e' stato accettato durante l'attesa (serve poter cambiare data/ora del telefono)" : "");
     await ctx.close();
   }
