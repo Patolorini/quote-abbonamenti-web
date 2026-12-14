@@ -21,7 +21,7 @@ PASS icona icons/icon-maskable-512.png: dimensioni 512x512 = dichiarate 512x512
 PASS apple-touch-icon 180x180 - 180x180
 PASS icona maskable: angoli opachi (nessuna trasparenza) - [255,255,255,255]
 PASS icona maskable: disegno dentro la zona sicura (80% centrale) - disegno da 124 a 387 su 512
-PASS service worker registrato e attivo - {"scope":"http://localhost:45263/","state":"activated"}
+PASS service worker registrato e attivo - {"scope":"http://localhost:40745/","state":"activated"}
 PASS Chrome: nessun errore di installabilita - []
 PASS Chrome: manifest senza errori di lettura - []
 INFO cache dopo il primo avvio - {"quote-v35":["/","/index.html","/icons/apple-touch-icon.png","/icons/icon-192.png","/icons/icon-512.png","/icons/icon-maskable-512.png","/manifest.webmanifest"]}
@@ -44,7 +44,7 @@ PASS aggiornamento: offline dopo l'aggiornamento non compare la pagina vecchia -
 PASS aggiornamento: i dati dell'utente sono intatti - 4
 PASS aggiornamento: nessun errore
 INFO aggiornamento: l'app avvisa l'utente che c'e una versione nuova? - no: skipWaiting + clients.claim senza messaggio; la pagina aperta resta con il vecchio codice fino al riavvio
-PASS rete lentissima (server risponde dopo 7 s): l'app parte dalla copia salvata dopo il timeout di rete di 3 s (<4 s; il timeout scelto e 3 s, non 2) - parte dopo 3059 ms: il service worker aspetta la rete prima di usare la cache (nessun timeout)
+PASS rete lentissima (server risponde dopo 7 s): l'app parte dalla copia salvata dopo il timeout di rete di 3 s (<4 s; il timeout scelto e 3 s, non 2) - parte dopo 3075 ms: il service worker aspetta la rete prima di usare la cache (nessun timeout)
 PASS server che risponde 503: l'app si apre dalla copia salvata - pagina mostrata: "Dicembre 2026 ‹ › Da incassare a dicembre CHF 28.7" (il service worker usa la cache solo se la rete e assente, non se risponde con errore)
 PASS nessun errore in console durante le prove PWA
 TOTALE 42 PASS, 1 FAIL
