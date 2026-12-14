@@ -3,33 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=720">
-<title>Studio video tutorial</title>
+<title>Studio video Remabo</title>
 <style>
-  /* Pagina di regia per registrare il video tutorial: l'app vera dentro un iPhone. */
+  /* Pagina di regia per registrare il video "Come funziona": l'app vera dentro un iPhone, con didascalie che spiegano ogni schermata. */
   html, body { margin: 0; width: 720px; height: 1280px; overflow: hidden; font-family: -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif; }
   body { background: radial-gradient(120% 80% at 50% 0%, #1FB39E 0%, #0F8A7A 38%, #0A5F54 72%, #073F38 100%); color: #fff; }
   .glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .35; }
-  .head { position: absolute; left: 0; right: 0; top: 70px; text-align: center; padding: 0 50px; }
-  .chip { display: inline-flex; align-items: center; gap: 8px; background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .25); padding: 7px 16px; border-radius: 999px; font-weight: 700; font-size: 18px; letter-spacing: .02em; }
-  .chip b { width: 26px; height: 26px; border-radius: 50%; background: #F6C343; color: #3a2a00; display: grid; place-items: center; font-size: 15px; }
-  h1 { font-size: 46px; line-height: 1.08; margin: 18px 0 10px; font-weight: 800; letter-spacing: -.01em; }
-  .sub { font-size: 22px; line-height: 1.35; opacity: .88; margin: 0; }
-  .swap { transition: opacity .35s ease, transform .35s ease; }
-  .swap.out { opacity: 0; transform: translateY(14px); }
+  .head { position: absolute; left: 0; right: 0; top: 52px; height: 250px; text-align: center; padding: 0 44px; box-sizing: border-box; }
+  .chip { display: inline-block; background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .25); padding: 7px 18px; border-radius: 999px; font-weight: 700; font-size: 19px; letter-spacing: .03em; text-transform: uppercase; }
+  h1 { font-size: 42px; line-height: 1.1; margin: 16px 0 10px; font-weight: 800; letter-spacing: -.01em; }
+  .sub { font-size: 26px; line-height: 1.32; opacity: .95; margin: 0; }
+  .swap { transition: opacity .4s ease, transform .4s ease; }
+  .swap.out { opacity: 0; transform: translateY(12px); }
   .phone { position: absolute; left: 50%; top: 330px; width: 390px; height: 844px; transform: translateX(-50%) scale(1.04); transform-origin: top center;
            border-radius: 58px; padding: 14px; background: #0b0f0e; box-shadow: 0 50px 90px -30px rgb(0 0 0 / .65), inset 0 0 0 2px #2a3331; }
   .phone .screen { width: 390px; height: 844px; border-radius: 46px; overflow: hidden; position: relative; background: #fff; }
   .phone .island { position: absolute; top: 26px; left: 50%; width: 118px; height: 34px; margin-left: -59px; background: #000; border-radius: 20px; z-index: 5; }
   iframe { width: 390px; height: 844px; border: 0; display: block; }
-  .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 60px;
-          background: radial-gradient(120% 80% at 50% 0%, #1FB39E 0%, #0F8A7A 38%, #0A5F54 72%, #073F38 100%); z-index: 10; transition: opacity .5s ease; }
+  /* schede a tutto schermo (inizio, spiegazioni, fine) */
+  .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 60px;
+          background: radial-gradient(120% 80% at 50% 0%, #1FB39E 0%, #0F8A7A 38%, #0A5F54 72%, #073F38 100%); z-index: 10; transition: opacity .6s ease; }
   .card.hidden { opacity: 0; pointer-events: none; }
   .card .logo { width: 170px; height: 170px; border-radius: 40px; overflow: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .55); animation: pop .7s cubic-bezier(.34, 1.56, .64, 1) both; }
   .card .logo svg { width: 100%; height: 100%; display: block; }
-  .card h2 { font-size: 54px; margin: 18px 0 0; font-weight: 800; animation: rise .6s ease .2s both; }
-  .card p { font-size: 26px; margin: 0; opacity: .9; line-height: 1.35; animation: rise .6s ease .35s both; }
+  .card h2 { font-size: 58px; margin: 14px 0 0; font-weight: 800; animation: rise .6s ease .2s both; }
+  .card p { font-size: 32px; margin: 0; opacity: .95; line-height: 1.38; animation: rise .6s ease .35s both; }
+  .card .big { font-size: 40px; font-weight: 700; line-height: 1.25; }
+  .card .l1 { animation: rise .7s ease .2s both; } .card .l2 { animation: rise .7s ease 2.6s both; } .card .l3 { animation: rise .7s ease 5s both; } .card .l4 { animation: rise .7s ease 8s both; }
+  .card .lead { font-size: 26px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+  /* messaggio come in WhatsApp */
+  .bubble { text-align: left; background: #DCF8C6; color: #0b1f12; border-radius: 22px 22px 6px 22px; padding: 22px 26px; font-size: 25px; line-height: 1.42; white-space: pre-line; max-width: 560px; box-shadow: 0 24px 50px -20px rgb(0 0 0 / .5); animation: rise .7s ease .3s both; }
   @keyframes pop { from { transform: scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
-  @keyframes rise { from { transform: translateY(20px); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes rise { from { transform: translateY(22px); opacity: 0 } to { transform: none; opacity: 1 } }
+  /* dito e cerchio di evidenza */
+  .finger { position: absolute; z-index: 20; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgb(255 255 255 / .55); border: 3px solid #fff; box-shadow: 0 8px 24px rgb(0 0 0 / .35); opacity: 0; transition: left .75s cubic-bezier(.4, 0, .2, 1), top .75s cubic-bezier(.4, 0, .2, 1), opacity .3s, transform .15s; pointer-events: none; }
+  .finger.down { transform: scale(.8); background: rgb(246 195 67 / .85); }
+  .ring { position: absolute; z-index: 19; border: 4px solid #F6C343; border-radius: 18px; box-shadow: 0 0 0 6px rgb(246 195 67 / .25); opacity: 0; transition: opacity .4s, left .4s, top .4s, width .4s, height .4s; pointer-events: none; animation: pulse 1.4s ease-in-out infinite; }
+  .ring.on { opacity: 1; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 4px rgb(246 195 67 / .25) } 50% { box-shadow: 0 0 0 12px rgb(246 195 67 / .12) } }
 </style>
 </head>
 <body>
@@ -37,21 +48,30 @@
   <div class="glow" style="width:480px;height:480px;right:-220px;bottom:-100px;background:#F6C343;opacity:.18"></div>
   <div class="head swap out" id="head"><span class="chip" id="chip"></span><h1 id="title"></h1><p class="sub" id="sub"></p></div>
   <div class="phone"><div class="screen"><div class="island"></div><iframe id="app" src="../index.html"></iframe></div></div>
+  <div class="ring" id="ring"></div>
+  <div class="finger" id="finger"></div>
   <div class="card" id="card"></div>
 <script>
-  // Comandi chiamati dallo script di registrazione.
-  window.setStep = (n, title, sub) => {
+  // Comandi chiamati dallo script di registrazione (video/registra.js).
+  window.setStep = (label, title, sub) => {
     const h = document.getElementById('head');
     h.classList.add('out');
     setTimeout(() => {
-      document.getElementById('chip').innerHTML = n ? `<b>${n}</b>Passo ${n} di 5` : 'Remabo';
+      document.getElementById('chip').textContent = label;
       document.getElementById('title').textContent = title;
       document.getElementById('sub').textContent = sub || '';
       h.classList.remove('out');
-    }, 300);
+    }, 400);
   };
   window.showCard = (html) => { const c = document.getElementById('card'); c.innerHTML = html; c.classList.remove('hidden'); };
   window.hideCard = () => document.getElementById('card').classList.add('hidden');
+  const f = () => document.getElementById('finger');
+  window.fingerTo = (x, y) => { const e = f(); e.style.opacity = 1; e.style.left = x + 'px'; e.style.top = y + 'px'; };
+  window.fingerDown = () => f().classList.add('down');
+  window.fingerUp = () => f().classList.remove('down');
+  window.fingerHide = () => { f().style.opacity = 0; };
+  window.ringOn = (x, y, w, h) => { const r = document.getElementById('ring'); Object.assign(r.style, { left: x - 8 + 'px', top: y - 8 + 'px', width: w + 16 + 'px', height: h + 16 + 'px' }); r.classList.add('on'); };
+  window.ringOff = () => document.getElementById('ring').classList.remove('on');
 </script>
 </body>
 </html>

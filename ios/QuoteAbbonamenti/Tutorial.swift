@@ -1,7 +1,7 @@
 import SwiftUI
 import AVKit
 
-/// Mini video tutorial: al primo accesso e da Impostazioni › Aiuto.
+/// Video "Come funziona": al primo accesso e da Impostazioni › Aiuto.
 struct TutorialView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.pal) private var pal
@@ -13,7 +13,7 @@ struct TutorialView: View {
         let first = !again && store.data.subs.isEmpty
         VStack(spacing: 0) {
             HStack {
-                Text("Come funziona · 30 secondi").fs(14).foregroundStyle(pal.ink2)
+                Text("Come funziona · 2 minuti e mezzo").fs(14).foregroundStyle(pal.ink2)
                 Spacer()
                 Button(first ? "Salta" : "Chiudi") { close() }.foregroundStyle(pal.accentText)
             }.padding(.horizontal, 20).frame(minHeight: 44)

@@ -2104,7 +2104,7 @@ function renderSettings(v) {
   // dati
   v.append(el("div", "sechead", "Aiuto"));
   const gh = el("div", "group"), rh = el("div", "row"); rh.append(el("span", "grow link", "Guarda il video tutorial")); tappable(rh, () => showTutorial(true)); gh.append(rh);
-  v.append(gh, el("div", "secfoot", "Un mini video di 30 secondi su come usare l'app."));
+  v.append(gh, el("div", "secfoot", "Un video di due minuti e mezzo che spiega come usare l'app."));
   v.append(el("div", "sechead", "Dati"));
   const g8 = el("div", "group");
   const r8 = el("div", "row"), l8 = el("span", "grow link", "Carica dati di esempio"); let smp = false; r8.append(l8);
@@ -2391,14 +2391,14 @@ function openLock() {
    Tutorial: al primo accesso e da Impostazioni › Aiuto
    ========================================================================== */
 let tutClose = null;
-/** Mini video tutorial (30 secondi) con i pulsanti per continuare. */
+/** Video "Come funziona" (circa 2 minuti e mezzo) con i pulsanti per continuare. */
 function showTutorial(again) {
   const T = $("tut"), first = !again && !S.subs.length;
   const opener = rememberOpener();
   const close = () => { S.settings.tutorialSeen = true; save(); const v = T.querySelector("video"); if (v) v.pause(); T.hidden = true; T.textContent = ""; tutClose = null; updateInert(); if (!lockInert) restoreFocus(opener); };
   tutClose = close;
   T.textContent = "";
-  const bar = el("div", "tbar"); bar.append(el("span", null, "Come funziona · 30 secondi"));
+  const bar = el("div", "tbar"); bar.append(el("span", null, "Come funziona · 2 minuti e mezzo"));
   const skip = el("button", null, first ? "Salta" : "Chiudi"); skip.addEventListener("click", close); bar.append(skip);
   const body = el("div", "tbody vid");
   const v = el("video"); v.src = "tutorial.mp4"; v.muted = true; v.autoplay = true; v.controls = true; v.preload = "auto";
