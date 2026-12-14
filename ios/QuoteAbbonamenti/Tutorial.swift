@@ -13,7 +13,7 @@ struct TutorialView: View {
         let first = !again && store.data.subs.isEmpty
         VStack(spacing: 0) {
             HStack {
-                Text("Come funziona · 2 minuti e mezzo").fs(14).foregroundStyle(pal.ink2)
+                Text("Come funziona · meno di 2 minuti").fs(14).foregroundStyle(pal.ink2)
                 Spacer()
                 Button(first ? "Salta" : "Chiudi") { close() }.foregroundStyle(pal.accentText)
             }.padding(.horizontal, 20).frame(minHeight: 44)

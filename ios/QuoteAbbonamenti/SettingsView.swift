@@ -286,7 +286,7 @@ struct SettingsView: View {
     @ViewBuilder private var dataSection: some View {
         SecHead(text: "Aiuto")
         Card { Row(last: true, action: { store.tutorialAgain = true }) { LinkText("Guarda il video tutorial") } }
-        SecFoot("Un video di due minuti e mezzo che spiega come usare l'app.")
+        SecFoot("Un video di meno di due minuti che spiega come usare l'app.")
         SecHead(text: "Dati")
         Card {
             Row(action: { store.loadSample() }) { LinkText("Carica dati di esempio") }
