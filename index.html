@@ -554,16 +554,18 @@ const ICONS = {
   altro: '<circle class="f" cx="6" cy="12" r="1.6"/><circle class="f" cx="12" cy="12" r="1.6"/><circle class="f" cx="18" cy="12" r="1.6"/>',
 };
 const CATS = {
-  musica: { name: "Musica", color: "#E0457B", keys: ["spotify", "apple music", "deezer", "tidal", "youtube music", "soundcloud", "audible"] },
-  video: { name: "Video", color: "#D9342B", keys: ["netflix", "disney", "prime video", "amazon prime", "apple tv", "sky", "dazn", "paramount", "youtube", "blue", "teleclub", "zattoo"] },
-  cloud: { name: "Cloud", color: "#2F80ED", keys: ["icloud", "google one", "dropbox", "onedrive", "drive", "cloud"] },
-  giochi: { name: "Giochi", color: "#7B5CF0", keys: ["playstation", "ps plus", "xbox", "game pass", "nintendo", "steam", "arcade"] },
-  notizie: { name: "Notizie", color: "#C47F17", keys: ["giornale", "news", "corriere", "nzz", "tages", "blick", "rsi", "times", "kindle", "magazine"] },
-  fitness: { name: "Fitness", color: "#1F9D5C", keys: ["palestra", "gym", "fitness", "strava", "peloton", "yoga"] },
-  software: { name: "Software", color: "#55657A", keys: ["office", "microsoft 365", "adobe", "chatgpt", "claude", "notion", "1password", "canva"] },
-  internet: { name: "Internet e telefono", color: "#0E97A6", keys: ["swisscom", "sunrise", "salt", "wingo", "yallo", "internet", "telefono", "mobile", "fibra", "wifi"] },
-  altro: { name: "Altro", color: "#8A8A8E", keys: [] },
+  musica: { name: K("Musica"), color: "#E0457B", keys: ["spotify", "apple music", "deezer", "tidal", "youtube music", "soundcloud", "audible"] },
+  video: { name: K("Video"), color: "#D9342B", keys: ["netflix", "disney", "prime video", "amazon prime", "apple tv", "sky", "dazn", "paramount", "youtube", "blue", "teleclub", "zattoo"] },
+  cloud: { name: K("Cloud"), color: "#2F80ED", keys: ["icloud", "google one", "dropbox", "onedrive", "drive", "cloud"] },
+  giochi: { name: K("Giochi"), color: "#7B5CF0", keys: ["playstation", "ps plus", "xbox", "game pass", "nintendo", "steam", "arcade"] },
+  notizie: { name: K("Notizie"), color: "#C47F17", keys: ["giornale", "news", "corriere", "nzz", "tages", "blick", "rsi", "times", "kindle", "magazine"] },
+  fitness: { name: K("Fitness"), color: "#1F9D5C", keys: ["palestra", "gym", "fitness", "strava", "peloton", "yoga"] },
+  software: { name: K("Software"), color: "#55657A", keys: ["office", "microsoft 365", "adobe", "chatgpt", "claude", "notion", "1password", "canva"] },
+  internet: { name: K("Internet e telefono"), color: "#0E97A6", keys: ["swisscom", "sunrise", "salt", "wingo", "yallo", "internet", "telefono", "mobile", "fibra", "wifi"] },
+  altro: { name: K("Altro"), color: "#8A8A8E", keys: [] },
 };
+/** Il nome del tipo nella lingua in uso (CATS contiene i testi italiani come chiavi: si traducono al momento di mostrarli). */
+const catName = (c) => { const k = (CATS[c] || CATS.altro).name; return T(k); };
 const icon = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.altro}</svg>`;
 // Icone stilizzate dei tipi di abbonamento
 const CAT_GRAD = { musica: ["#FF6FA0", "#D02F6B"], video: ["#FF6250", "#C42121"], cloud: ["#5AB2FF", "#2366E0"], giochi: ["#A68BFF", "#6A3FE6"], notizie: ["#F7BE4A", "#C47A0E"],
@@ -957,7 +959,9 @@ window.addEventListener("storage", (e) => { if (e.key === KEY || e.key === null)
 const PER = { 1: K("al mese"), 3: K("al trimestre"), 6: K("al semestre"), 12: K("all'anno") };
 /** Il periodo tradotto ("al mese", ...): PER contiene i testi italiani (chiavi), si traduce al momento di usarli. */
 const per = (c) => { const k = PER[c]; return T(k); };
-const COST = { 1: "Costo mensile", 3: "Costo trimestrale", 6: "Costo semestrale", 12: "Costo annuale" };
+const COST = { 1: K("Costo mensile"), 3: K("Costo trimestrale"), 6: K("Costo semestrale"), 12: K("Costo annuale") };
+/** L'etichetta del costo nella lingua in uso ("Costo mensile", ...). */
+const cost = (c) => { const k = COST[c]; return T(k); };
 /** Condizioni di un mese: totale, persone e (se versionati nello storico) periodicità, mese di rinnovo e tipo di rata. Le voci vecchie senza questi campi usano quelli dell'abbonamento. */
 function termsOf(sub, c) {
   return { total: c.total, members: c.members, cycle: c.cycle || sub.cycle || 1, renewal: c.renewal || sub.renewal || 1, split: c.split !== undefined ? c.split : sub.split };
@@ -1466,8 +1470,8 @@ function renderMonth(v) {
 
 // ---------- Abbonamenti ----------
 function renderSubs(v) {
-  setTop("Abbonamenti", topBtn("+", () => editSub(null), true, "Nuovo abbonamento"));
-  if (!S.subs.length) { emptyState(v, "Nessun abbonamento", "Aggiungi Spotify, Netflix o qualsiasi abbonamento che dividi.", [["Aggiungi abbonamento", () => editSub(null)], ["Prova con dati di esempio", loadSample, true]]); return; }
+  setTop(T("Abbonamenti"), topBtn("+", () => editSub(null), true, T("Nuovo abbonamento")));
+  if (!S.subs.length) { emptyState(v, T("Nessun abbonamento"), T("Aggiungi Spotify, Netflix o qualsiasi abbonamento che dividi."), [[T("Aggiungi abbonamento"), () => editSub(null)], [T("Prova con dati di esempio"), loadSample, true]]); return; }
   const g = el("div", "group"); let tot = 0, mine = 0; const k = keyOf(now());
   for (const s of [...S.subs].sort((a, b) => a.name.localeCompare(b.name))) {
     const t = terms(s, k), my = myShareOf(t); tot += monthly(t, t.total); mine += monthly(t, my);
@@ -1475,17 +1479,17 @@ function renderSubs(v) {
     const gr = el("div", "grow");
     // al massimo 2 righe: titolo (con l'eventuale prova gratuita) e una riga secondaria
     const ttl = el("div", "ttl"); ttl.append(el("span", null, s.name));
-    if (inTrial(s)) ttl.append(el("span", "badge mid", `prova fino ${fmtDM(new Date(s.trialEnd))}`));
+    if (inTrial(s)) ttl.append(el("span", "badge mid", T("prova fino {0}", fmtDM(new Date(s.trialEnd)))));
     gr.append(ttl);
-    const who = t.members.length ? t.members.map((x) => x.name).join(", ") : "Solo tu";
+    const who = t.members.length ? t.members.map((x) => x.name).join(", ") : T("Solo tu");
     const c = !inTrial(s) && (t.cycle > 1 || s.renewalAlert) ? nextCharge(s) : null;
-    gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? `rinnovo ${fmtDM(c)} · ${who}` : `${who} · rinnovo ${fmtDM(c)}`) : (t.members.length ? `tua ${chf(my)} · ${who}` : `${who} · tua ${chf(my)}`)));
-    const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if (t.cycle > 1) right.append(el("span", "per", PER[t.cycle]));
+    gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? T("rinnovo {0} · {1}", fmtDM(c), who) : T("{0} · rinnovo {1}", who, fmtDM(c))) : (t.members.length ? T("tua {0} · {1}", chf(my), who) : T("{0} · tua {1}", who, chf(my)))));
+    const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if (t.cycle > 1) right.append(el("span", "per", per(t.cycle)));
     row.append(tl.firstChild, gr, right);
     tappable(row, () => editSub(s));
     g.append(row);
   }
-  v.append(g, el("div", "secfoot", `La tua parte ≈ ${chf(mine)} al mese`));
+  v.append(g, el("div", "secfoot", T("La tua parte ≈ {0} al mese", chf(mine))));
 }
 
 // ---------- foglio a schermo intero ----------
@@ -1522,7 +1526,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
 });
-function openSheet(title, build, onSave, saveLabel = "Salva") {
+function openSheet(title, build, onSave, saveLabel = T("Salva")) {
   if ($("sheet").hidden) sheetOpener = rememberOpener();
   $("shTitle").textContent = title; $("shSave").textContent = saveLabel; $("shSave").hidden = false;
   const body = $("shBody"); body.textContent = ""; body.scrollTop = 0;
@@ -1559,156 +1563,156 @@ function editSub(sub) {
   const termsChanged = () => { if (isNew) return false; const cyc = (x) => [x.cycle, x.cycle > 1 ? x.renewal || 1 : 0, x.cycle > 1 ? x.split || "rate" : 0]; const a = JSON.stringify({ t: round2(cur.total), c: cyc(cur), m: cur.members.map((x) => [personKey(x.name), round2(x.share)]) }); const b = JSON.stringify({ t: round2(d.total), c: cyc(d), m: cleanMembers().map((x) => [personKey(x.name), x.share]) }); return a !== b; };
   const dup = () => { const seen = new Set(); for (const x of cleanMembers()) { const kk = personKey(x.name); if (seen.has(kk)) return x.name; seen.add(kk); } return null; };
 
-  openSheet(isNew ? "Nuovo abbonamento" : "Modifica", (body) => {
+  openSheet(isNew ? T("Nuovo abbonamento") : T("Modifica"), (body) => {
     const draw = () => {
       body.textContent = "";
       // nome e costo
       const g1 = el("div", "group");
       const r1 = el("div", "row"); const tl = el("span"); tl.innerHTML = tile(d.cat);
-      const nm = el("input", "in left"); nm.placeholder = "Nome (es. Spotify Family)"; nm.value = d.name; nm.id = "fName"; nm.setAttribute("aria-label", "Nome");
+      const nm = el("input", "in left"); nm.placeholder = T("Nome (es. Spotify Family)"); nm.value = d.name; nm.id = "fName"; nm.setAttribute("aria-label", T("Nome"));
       nm.addEventListener("input", () => { d.name = nm.value; if (!catTouched) { const c = guessCat(d.name); if (c !== d.cat) { d.cat = c; tl.innerHTML = tile(c); body.querySelectorAll(".cat").forEach((b) => b.classList.toggle("sel", b.dataset.c === c)); } } validate(); });
       tl.style.display = "contents"; r1.append(tl, nm); g1.append(r1);
       const r2 = el("div", "row"); const seg = el("div", "seg");
-      for (const [c, lab] of [[1, "Mese"], [3, "3 mesi"], [6, "6 mesi"], [12, "Anno"]]) { const b = el("button", d.cycle === c ? "sel" : null, lab); b.addEventListener("click", () => { d.cycle = c; draw(); }); seg.append(b); }
+      for (const [c, lab] of [[1, T("Mese")], [3, T("3 mesi")], [6, T("6 mesi")], [12, T("Anno")]]) { const b = el("button", d.cycle === c ? "sel" : null, lab); b.addEventListener("click", () => { d.cycle = c; draw(); }); seg.append(b); }
       r2.append(seg); g1.append(r2);
-      const r3 = el("div", "row"); r3.append(el("span", "grow", COST[d.cycle]));
-      const tot = el("input", "in num"); tot.inputMode = "decimal"; tot.placeholder = "0.00"; tot.value = d.total ? d.total.toFixed(2) : ""; tot.style.maxWidth = "110px"; tot.setAttribute("aria-label", "Costo");
-      tot.addEventListener("input", () => { if (rawAmount(tot.value) > MAX_AMOUNT) { tot.value = String(MAX_AMOUNT); toast(`Importo massimo: CHF ${MAX_AMOUNT}`); } d.total = parseAmount(tot.value); updateMine(); validate(); });
+      const r3 = el("div", "row"); r3.append(el("span", "grow", cost(d.cycle)));
+      const tot = el("input", "in num"); tot.inputMode = "decimal"; tot.placeholder = "0.00"; tot.value = d.total ? d.total.toFixed(2) : ""; tot.style.maxWidth = "110px"; tot.setAttribute("aria-label", T("Costo"));
+      tot.addEventListener("input", () => { if (rawAmount(tot.value) > MAX_AMOUNT) { tot.value = String(MAX_AMOUNT); toast(T("Importo massimo: CHF {0}", MAX_AMOUNT)); } d.total = parseAmount(tot.value); updateMine(); validate(); });
       r3.append(tot, el("span", "sub", "CHF")); g1.append(r3);
       body.append(g1);
       // inizio
-      body.append(el("div", "sechead", "Da quando lo dividete"));
-      const gs = el("div", "group"); const rs0 = el("div", "row"); const ls0 = el("label", "grow", "Dal giorno"); ls0.htmlFor = "fStart";
+      body.append(el("div", "sechead", T("Da quando lo dividete")));
+      const gs = el("div", "group"); const rs0 = el("div", "row"); const ls0 = el("label", "grow", T("Dal giorno")); ls0.htmlFor = "fStart";
       const ss = el("input", "in link"); ss.type = "date"; ss.id = "fStart"; ss.value = isoDay(startDate);
       ss.addEventListener("change", () => { if (!ss.value) { ss.value = isoDay(startDate); return; } const [yy, mm, dd] = ss.value.split("-").map(Number); startDate = new Date(yy, mm - 1, dd); draw(); });
       rs0.append(ls0, ss); gs.append(rs0);
       const startAgo = Math.max(0, monthsAgo(startDate));
       const newPast = Math.max(0, startAgo - (isNew ? 0 : origStart));
       if (newPast) {
-        const rp = el("div", "row"); const lp = el("label", "grow", newPast === 1 ? "Il mese scorso è già stato pagato" : `I ${newPast} mesi passati sono già stati pagati`); lp.htmlFor = "swPastPaid";
+        const rp = el("div", "row"); const lp = el("label", "grow", Tn(newPast, "Il mese scorso è già stato pagato", "I {0} mesi passati sono già stati pagati")); lp.htmlFor = "swPastPaid";
         const sp = el("input", "switch"); sp.type = "checkbox"; sp.id = "swPastPaid"; sp.checked = pastPaid;
         sp.addEventListener("change", () => { pastPaid = sp.checked; draw(); }); rp.append(lp, sp); gs.append(rp);
       }
       body.append(gs);
-      body.append(el("div", "secfoot", `L'addebito è il ${billing() || startDate.getDate()} di ogni ${d.cycle === 1 ? "mese" : "rinnovo"}.`));
-      if (newPast) body.append(el("div", "secfoot", pastPaid ? "I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato." : "I mesi passati restano da pagare: in Questo mese, con ‹, vedi chi è in ritardo."));
+      body.append(el("div", "secfoot", d.cycle === 1 ? T("L'addebito è il {0} di ogni mese.", billing() || startDate.getDate()) : T("L'addebito è il {0} di ogni rinnovo.", billing() || startDate.getDate())));
+      if (newPast) body.append(el("div", "secfoot", pastPaid ? T("I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato.") : T("I mesi passati restano da pagare: in Questo mese, con ‹, vedi chi è in ritardo.")));
       if (d.cycle > 1) {
-        body.append(el("div", "sechead", "Rinnovo"));
+        body.append(el("div", "sechead", T("Rinnovo")));
         const g = el("div", "group");
-        const r = el("div", "row"); r.append(el("span", "grow", "Mese del rinnovo"));
-        const sel = el("select", "in"); sel.setAttribute("aria-label", "Mese del rinnovo"); MONTHS.forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
+        const r = el("div", "row"); r.append(el("span", "grow", T("Mese del rinnovo")));
+        const sel = el("select", "in"); sel.setAttribute("aria-label", T("Mese del rinnovo")); MONTHS.forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
         sel.addEventListener("change", () => { d.renewal = +sel.value; draw(); }); r.append(sel); g.append(r);
         const r4 = el("div", "row"); const s2 = el("div", "seg");
-        for (const [val, lab] of [["rate", "Una rata al mese"], ["unica", "Tutto al rinnovo"]]) { const b = el("button", d.split === val ? "sel" : null, lab); b.addEventListener("click", () => { d.split = val; draw(); }); s2.append(b); }
+        for (const [val, lab] of [["rate", T("Una rata al mese")], ["unica", T("Tutto al rinnovo")]]) { const b = el("button", d.split === val ? "sel" : null, lab); b.addEventListener("click", () => { d.split = val; draw(); }); s2.append(b); }
         r4.append(s2); g.append(r4); body.append(g);
-        body.append(el("div", "secfoot", d.split === "rate" ? "La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza." : `Nel mese del rinnovo (${MONTHS[d.renewal - 1]}) ognuno paga la quota intera; negli altri mesi niente.`));
+        body.append(el("div", "secfoot", d.split === "rate" ? T("La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.") : T("Nel mese del rinnovo ({0}) ognuno paga la quota intera; negli altri mesi niente.", MONTHS[d.renewal - 1])));
       }
       // tipo
-      body.append(el("div", "sechead", "Tipo"));
+      body.append(el("div", "sechead", T("Tipo")));
       const gc = el("div", "group"); const cats = el("div", "cats");
       for (const [c, info] of Object.entries(CATS)) {
-        const b = el("button", "cat" + (d.cat === c ? " sel" : "")); b.dataset.c = c; b.innerHTML = tile(c) + `<span>${info.name}</span>`;
+        const b = el("button", "cat" + (d.cat === c ? " sel" : "")); b.dataset.c = c; b.innerHTML = tile(c) + `<span>${esc(catName(c))}</span>`;
         b.addEventListener("click", () => { d.cat = c; catTouched = true; draw(); }); cats.append(b);
       }
       gc.append(cats); body.append(gc);
       // persone
-      body.append(el("div", "sechead", d.cycle === 1 ? "Con chi lo dividi" : `Con chi lo dividi (quota ${PER[d.cycle]})`));
+      body.append(el("div", "sechead", d.cycle === 1 ? T("Con chi lo dividi") : T("Con chi lo dividi (quota {0})", per(d.cycle))));
       const gm = el("div", "group");
       d.members.forEach((mem, i) => {
         const r = el("div", "row");
-        const n1 = el("input", "in left box"); n1.placeholder = "Nome"; n1.value = mem.name; n1.setAttribute("aria-label", "Nome persona");
+        const n1 = el("input", "in left box"); n1.placeholder = T("Nome"); n1.value = mem.name; n1.setAttribute("aria-label", T("Nome persona"));
         n1.addEventListener("input", () => { mem.name = n1.value; updateMine(); validate(); });
-        const s1 = el("input", "in num box"); s1.inputMode = "decimal"; s1.placeholder = "0.00"; s1.value = mem.share ? mem.share.toFixed(2) : ""; s1.style.maxWidth = "88px"; s1.setAttribute("aria-label", "Quota");
-        s1.addEventListener("input", () => { if (rawAmount(s1.value) > MAX_AMOUNT) { s1.value = String(MAX_AMOUNT); toast(`Importo massimo: CHF ${MAX_AMOUNT}`); } mem.share = parseAmount(s1.value); updateMine(); validate(); });
-        const x = el("button", "iconbtn", "✕"); x.setAttribute("aria-label", "Rimuovi persona"); x.addEventListener("click", () => { d.members.splice(i, 1); draw(); });
+        const s1 = el("input", "in num box"); s1.inputMode = "decimal"; s1.placeholder = "0.00"; s1.value = mem.share ? mem.share.toFixed(2) : ""; s1.style.maxWidth = "88px"; s1.setAttribute("aria-label", T("Quota"));
+        s1.addEventListener("input", () => { if (rawAmount(s1.value) > MAX_AMOUNT) { s1.value = String(MAX_AMOUNT); toast(T("Importo massimo: CHF {0}", MAX_AMOUNT)); } mem.share = parseAmount(s1.value); updateMine(); validate(); });
+        const x = el("button", "iconbtn", "✕"); x.setAttribute("aria-label", T("Rimuovi persona")); x.addEventListener("click", () => { d.members.splice(i, 1); draw(); });
         r.append(n1, s1, x); gm.append(r);
       });
-      const add = el("div", "row"); add.append(el("span", "grow link", "+ Aggiungi persona")); tappable(add, () => { d.members.push({ name: "", share: 0 }); draw(); }); gm.append(add);
-      const eq = el("div", "row"); eq.append(el("span", "grow link", "Dividi in parti uguali (te incluso)"));
-      tappable(eq, () => { const named = d.members.filter((x) => x.name.trim()); if (!d.total || !named.length) { toast("Inserisci prima il costo e almeno un nome"); return; } const each = rappen(d.total / (named.length + 1)); named.forEach((x) => (x.share = each)); draw(); });
+      const add = el("div", "row"); add.append(el("span", "grow link", T("+ Aggiungi persona"))); tappable(add, () => { d.members.push({ name: "", share: 0 }); draw(); }); gm.append(add);
+      const eq = el("div", "row"); eq.append(el("span", "grow link", T("Dividi in parti uguali (te incluso)")));
+      tappable(eq, () => { const named = d.members.filter((x) => x.name.trim()); if (!d.total || !named.length) { toast(T("Inserisci prima il costo e almeno un nome")); return; } const each = rappen(d.total / (named.length + 1)); named.forEach((x) => (x.share = each)); draw(); });
       gm.append(eq); body.append(gm);
       const mineEl = el("div", "secfoot"); mineEl.id = "mineNote"; body.append(mineEl);
       // da quando vale il cambio
       const effBox = el("div"); effBox.id = "effBox"; body.append(effBox);
       // promemoria
-      body.append(el("div", "sechead", "Promemoria"));
+      body.append(el("div", "sechead", T("Promemoria")));
       const gp = el("div", "group");
       const shared = S.reminders.filter((r) => r.on && (r.all || (sub && r.subs.includes(sub.id))) && r !== ownRem);
-      shared.forEach((r) => { const rr = el("div", "row"); const gg = el("div", "grow"); gg.append(el("div", null, r.label || whenText(r)), el("div", "sub", r.all ? "Promemoria per tutti gli abbonamenti" : "Promemoria condiviso con altri abbonamenti")); rr.append(gg); gp.append(rr); });
-      const rp0 = el("div", "row"); const lp0 = el("label", "grow", shared.length ? "Aggiungi un promemoria solo per questo" : "Promemoria ogni mese"); lp0.htmlFor = "swOwnRem";
+      shared.forEach((r) => { const rr = el("div", "row"); const gg = el("div", "grow"); gg.append(el("div", null, r.label || whenText(r)), el("div", "sub", r.all ? T("Promemoria per tutti gli abbonamenti") : T("Promemoria condiviso con altri abbonamenti"))); rr.append(gg); gp.append(rr); });
+      const rp0 = el("div", "row"); const lp0 = el("label", "grow", shared.length ? T("Aggiungi un promemoria solo per questo") : T("Promemoria ogni mese")); lp0.htmlFor = "swOwnRem";
       const sp0 = el("input", "switch"); sp0.type = "checkbox"; sp0.id = "swOwnRem"; sp0.checked = rem.on;
       sp0.addEventListener("change", () => { rem.on = sp0.checked; draw(); }); rp0.append(lp0, sp0); gp.append(rp0);
       if (rem.on) {
-        const rdy = el("div", "row"); const ldy = el("label", "grow", "Giorno del mese"); ldy.htmlFor = "remDay";
-        const sdy = el("select", "in"); sdy.id = "remDay"; if (rem.day === 0) sdy.append(new Option("L'ultimo giorno del mese", 0)); for (let i = 1; i <= 31; i++) sdy.append(new Option(i > 28 ? `Il ${i} (o l'ultimo giorno)` : `Il ${i}`, i)); sdy.value = rem.day;
+        const rdy = el("div", "row"); const ldy = el("label", "grow", T("Giorno del mese")); ldy.htmlFor = "remDay";
+        const sdy = el("select", "in"); sdy.id = "remDay"; if (rem.day === 0) sdy.append(new Option(T("L'ultimo giorno del mese"), 0)); for (let i = 1; i <= 31; i++) sdy.append(new Option(i > 28 ? T("Il {0} (o l'ultimo giorno)", i) : T("Il {0}", i), i)); sdy.value = rem.day;
         sdy.addEventListener("change", () => { rem.day = +sdy.value; draw(); }); rdy.append(ldy, sdy); gp.append(rdy);
-        const rhm = el("div", "row"); const lhm = el("label", "grow", "Ora"); lhm.htmlFor = "remTime";
+        const rhm = el("div", "row"); const lhm = el("label", "grow", T("Ora")); lhm.htmlFor = "remTime";
         const ihm = el("input", "in link"); ihm.type = "time"; ihm.id = "remTime"; ihm.value = `${two(rem.h)}:${two(rem.m)}`;
         ihm.addEventListener("change", () => { if (!ihm.value) return; const [hh, mi] = ihm.value.split(":").map(Number); rem.h = hh; rem.m = mi; }); rhm.append(lhm, ihm); gp.append(rhm);
       }
       body.append(gp);
-      body.append(el("div", "secfoot", rem.on ? `Ogni mese ${rem.day === 0 ? "l'ultimo giorno" : "il " + rem.day}${rem.day > 28 ? " (nei mesi più corti l'ultimo giorno)" : ""}: è la scadenza per pagare. ` + (shared.length ? "Con più promemoria vale il primo del mese. " : "") + "Lo trovi e lo modifichi anche in Promemoria." : shared.length ? "La scadenza per pagare è il giorno del promemoria." : "Senza promemoria la scadenza è il 1° del mese."));
+      body.append(el("div", "secfoot", rem.on ? (rem.day === 0 ? T("Ogni mese l'ultimo giorno: è la scadenza per pagare.") : rem.day > 28 ? T("Ogni mese il {0} (nei mesi più corti l'ultimo giorno): è la scadenza per pagare.", rem.day) : T("Ogni mese il {0}: è la scadenza per pagare.", rem.day)) + " " + (shared.length ? T("Con più promemoria vale il primo del mese.") + " " : "") + T("Lo trovi e lo modifichi anche in Promemoria.") : shared.length ? T("La scadenza per pagare è il giorno del promemoria.") : T("Senza promemoria la scadenza è il 1° del mese.")));
       // rinnovo e disdetta
-      body.append(el("div", "sechead", "Rinnovo e disdetta"));
+      body.append(el("div", "sechead", T("Rinnovo e disdetta")));
       const gr = el("div", "group");
       d.billingDay = billing(); // l'addebito è il giorno d'inizio (ricalcolato solo se cambi la data)
-      const rt = el("div", "row"); const lt = el("label", "grow", "È una prova gratuita"); lt.htmlFor = "swTrial";
+      const rt = el("div", "row"); const lt = el("label", "grow", T("È una prova gratuita")); lt.htmlFor = "swTrial";
       const st = el("input", "switch"); st.type = "checkbox"; st.id = "swTrial"; st.checked = !!d.trialEnd;
       st.addEventListener("change", () => { d.trialEnd = st.checked ? new Date(now().getFullYear(), now().getMonth(), now().getDate() + 30).toISOString() : null; draw(); });
       rt.append(lt, st); gr.append(rt);
       if (d.trialEnd) {
-        const re = el("div", "row"); const le = el("label", "grow", "La prova finisce il"); le.htmlFor = "trialEnd";
+        const re = el("div", "row"); const le = el("label", "grow", T("La prova finisce il")); le.htmlFor = "trialEnd";
         const de = el("input", "in link"); de.type = "date"; de.id = "trialEnd"; const te = new Date(d.trialEnd); de.value = `${te.getFullYear()}-${two(te.getMonth() + 1)}-${two(te.getDate())}`;
         de.addEventListener("change", () => { if (de.value) { const [yy, mm, dd] = de.value.split("-").map(Number); d.trialEnd = new Date(yy, mm - 1, dd).toISOString(); draw(); } });
         re.append(le, de); gr.append(re);
       }
-      const ra = el("div", "row"); const la = el("label", "grow", d.trialEnd ? "Avvisami prima della fine" : "Avvisami prima del rinnovo"); la.htmlFor = "swAlert";
+      const ra = el("div", "row"); const la = el("label", "grow", d.trialEnd ? T("Avvisami prima della fine") : T("Avvisami prima del rinnovo")); la.htmlFor = "swAlert";
       const sa = el("input", "switch"); sa.type = "checkbox"; sa.id = "swAlert"; sa.checked = d.renewalAlert || !!d.trialEnd; sa.disabled = !!d.trialEnd;
       sa.addEventListener("change", () => { d.renewalAlert = sa.checked; draw(); }); ra.append(la, sa); gr.append(ra);
       if (d.renewalAlert || d.trialEnd) {
-        const rs = el("div", "row"); rs.append(el("span", "grow", `${d.alertDays} ${d.alertDays === 1 ? "giorno" : "giorni"} prima`));
+        const rs = el("div", "row"); rs.append(el("span", "grow", Tn(d.alertDays, "{0} giorno prima", "{0} giorni prima")));
         const stp = el("div", "stepper"); const mi = el("button", null, "−"), pl = el("button", null, "+");
-        mi.setAttribute("aria-label", "Un giorno in meno"); pl.setAttribute("aria-label", "Un giorno in più");
+        mi.setAttribute("aria-label", T("Un giorno in meno")); pl.setAttribute("aria-label", T("Un giorno in più"));
         mi.addEventListener("click", () => { d.alertDays = Math.max(1, d.alertDays - 1); draw(); }); pl.addEventListener("click", () => { d.alertDays = Math.min(30, d.alertDays + 1); draw(); });
         stp.append(mi, el("span", "num", d.alertDays), pl); rs.append(stp); gr.append(rs);
       }
       if (!d.trialEnd) {
-        const rn = el("div", "row"); rn.append(el("span", "grow", "Preavviso di disdetta"));
-        const sn = el("select", "in"); sn.setAttribute("aria-label", "Preavviso di disdetta"); [[0, "Nessuno"], [7, "7 giorni"], [14, "14 giorni"], [30, "1 mese"], [60, "2 mesi"], [90, "3 mesi"]].forEach(([vv, lab]) => sn.append(new Option(lab, vv))); sn.value = d.notice || 0;
+        const rn = el("div", "row"); rn.append(el("span", "grow", T("Preavviso di disdetta")));
+        const sn = el("select", "in"); sn.setAttribute("aria-label", T("Preavviso di disdetta")); [[0, T("Nessuno")], [7, T("7 giorni")], [14, T("14 giorni")], [30, T("1 mese")], [60, T("2 mesi")], [90, T("3 mesi")]].forEach(([vv, lab]) => sn.append(new Option(lab, vv))); sn.value = d.notice || 0;
         sn.addEventListener("change", () => { d.notice = +sn.value; draw(); }); rn.append(sn); gr.append(rn);
       }
       body.append(gr);
       let summary;
-      if (d.trialEnd) { const te = new Date(d.trialEnd), al = new Date(te.getFullYear(), te.getMonth(), te.getDate() - d.alertDays); summary = `La prova finisce ${fmtDate(te)}. Ti avviso ${fmtDate(al)}, così puoi disdire se non ti interessa.`; }
-      else { const c = nextCharge(d); summary = !c ? "" : `Addebito il ${d.billingDay || 1}${sub && d.billingDay === sub.billingDay && !isNew ? "" : " (il giorno d'inizio)"}. Prossimo rinnovo: ${fmtDate(c)}. Per disdire: entro ${fmtDate(cancelDeadline(c, d.notice))}.` + (d.renewalAlert ? ` Ti avviso ${fmtDate(alertDate(c, d.notice, d.alertDays))}.` : ""); }
+      if (d.trialEnd) { const te = new Date(d.trialEnd), al = new Date(te.getFullYear(), te.getMonth(), te.getDate() - d.alertDays); summary = T("La prova finisce {0}. Ti avviso {1}, così puoi disdire se non ti interessa.", fmtDate(te), fmtDate(al)); }
+      else { const c = nextCharge(d); summary = !c ? "" : (sub && d.billingDay === sub.billingDay && !isNew ? T("Addebito il {0}.", d.billingDay || 1) : T("Addebito il {0} (il giorno d'inizio).", d.billingDay || 1)) + " " + T("Prossimo rinnovo: {0}. Per disdire: entro {1}.", fmtDate(c), fmtDate(cancelDeadline(c, d.notice))) + (d.renewalAlert ? " " + T("Ti avviso {0}.", fmtDate(alertDate(c, d.notice, d.alertDays))) : ""); }
       body.append(el("div", "secfoot", summary));
       if (!isNew) {
         const gd = el("div", "group"); gd.style.marginTop = "18px";
-        const rdl = el("div", "row"); const lbl = el("span", "grow danger", delConfirm ? "Tocca di nuovo per eliminare" : "Elimina abbonamento");
+        const rdl = el("div", "row"); const lbl = el("span", "grow danger", delConfirm ? T("Tocca di nuovo per eliminare") : T("Elimina abbonamento"));
         rdl.append(lbl); tappable(rdl, () => {
-          if (!delConfirm) { delConfirm = true; lbl.textContent = "Tocca di nuovo per eliminare"; rdl.setAttribute("aria-label", "Tocca di nuovo per eliminare " + d.name); return; }
+          if (!delConfirm) { delConfirm = true; lbl.textContent = T("Tocca di nuovo per eliminare"); rdl.setAttribute("aria-label", T("Tocca di nuovo per eliminare {0}", d.name)); return; }
           S.subs = S.subs.filter((x) => x.id !== sub.id);
           for (const mk in S.payments) for (const pk in S.payments[mk]) if (pk.startsWith(sub.id + "|")) delete S.payments[mk][pk];
           S.reminders = S.reminders.filter((r) => { const had = r.subs.includes(sub.id); r.subs = r.subs.filter((x) => x !== sub.id); return r.all || !had || r.subs.length > 0; }); // niente promemoria rimasti senza abbonamenti
-          save(); closeSheet(); toast("Abbonamento eliminato");
-        }, "Elimina abbonamento " + d.name);
+          save(); closeSheet(); toast(T("Abbonamento eliminato"));
+        }, T("Elimina abbonamento {0}", d.name));
         gd.append(rdl); body.append(gd);
       }
       updateMine(); validate();
     };
     const updateMine = () => {
       const others = d.members.reduce((a, x) => a + (x.share || 0), 0), mine = d.total - others, dp = dup();
-      const n = $("mineNote"); if (n) { n.textContent = dp ? `${dp} compare due volte: usa nomi diversi.` : mine < -0.001 ? `Le quote superano il costo di ${chf(-mine)}: correggile per poter salvare.` : `La tua quota: ${chf(mine)} ${PER[d.cycle]}.`; n.style.color = dp || mine < -0.001 ? "var(--late)" : ""; }
+      const n = $("mineNote"); if (n) { n.textContent = dp ? T("{0} compare due volte: usa nomi diversi.", dp) : mine < -0.001 ? T("Le quote superano il costo di {0}: correggile per poter salvare.", chf(-mine)) : T("La tua quota: {0} {1}.", chf(mine), per(d.cycle)); n.style.color = dp || mine < -0.001 ? "var(--late)" : ""; }
       const box = $("effBox"); if (!box) return; box.textContent = "";
       if (termsChanged()) {
-        box.append(el("div", "sechead", "Da quando vale il cambio"));
-        const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow", "Vale da"));
-        const sel = el("select", "in"); sel.setAttribute("aria-label", "Da quando vale il cambio");
-        for (let o = -6; o <= 12; o++) { const dd = new Date(now().getFullYear(), now().getMonth() + o, 1); const op = new Option(o === 0 ? "Questo mese" : o === 1 ? "Il prossimo mese" : `${cap(MONTHS[dd.getMonth()])} ${dd.getFullYear()}`, o); if (o === eff) op.selected = true; sel.append(op); }
+        box.append(el("div", "sechead", T("Da quando vale il cambio")));
+        const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow", T("Vale da")));
+        const sel = el("select", "in"); sel.setAttribute("aria-label", T("Da quando vale il cambio"));
+        for (let o = -6; o <= 12; o++) { const dd = new Date(now().getFullYear(), now().getMonth() + o, 1); const op = new Option(o === 0 ? T("Questo mese") : o === 1 ? T("Il prossimo mese") : `${cap(MONTHS[dd.getMonth()])} ${dd.getFullYear()}`, o); if (o === eff) op.selected = true; sel.append(op); }
         sel.addEventListener("change", () => { eff = +sel.value; updateMine(); });
         r.append(sel); g.append(r); box.append(g);
         const from = new Date(now().getFullYear(), now().getMonth() + eff, 1), before = terms(sub, keyOf(new Date(from.getFullYear(), from.getMonth() - 1, 1)));
-        box.append(el("div", "secfoot", `Fino a ${MONTHS[(from.getMonth() + 11) % 12]} resta ${chf(before.total)}; da ${MONTHS[from.getMonth()]} ${from.getFullYear()} diventa ${chf(d.total)}. I pagamenti già segnati non cambiano.`));
+        box.append(el("div", "secfoot", T("Fino a {0} resta {1}; da {2} {3} diventa {4}. I pagamenti già segnati non cambiano.", MONTHS[(from.getMonth() + 11) % 12], chf(before.total), MONTHS[from.getMonth()], from.getFullYear(), chf(d.total))));
       }
     };
     const over = () => d.total - d.members.reduce((a, x) => a + (x.share || 0), 0) < -0.001; // quote oltre il costo: non si salva
@@ -1717,7 +1721,7 @@ function editSub(sub) {
   }, () => {
     const members = cleanMembers();
     if (!d.name.trim() || !(d.total > 0) || dup()) return false;
-    if (d.total - cleanMembers().reduce((a, x) => a + x.share, 0) < -0.001) { toast("Le quote superano il costo: correggile prima di salvare"); return false; }
+    if (d.total - cleanMembers().reduce((a, x) => a + x.share, 0) < -0.001) { toast(T("Le quote superano il costo: correggile prima di salvare")); return false; }
     const out = { ...d, name: d.name.trim(), total: round2(d.total), members, billingDay: billing() };
     const startAgo = Math.max(0, monthsAgo(startDate));
     if (isNew || startDate.getTime() !== origDate.getTime()) Object.assign(out, startFields(startDate));
@@ -1760,7 +1764,7 @@ function editSub(sub) {
         }
       }
     }
-    if (save()) toast(isNew ? (startAgo ? `Abbonamento aggiunto dal ${fmtDate(startDate)}` : "Abbonamento aggiunto") : "Salvato");
+    if (save()) toast(isNew ? (startAgo ? T("Abbonamento aggiunto dal {0}", fmtDate(startDate)) : T("Abbonamento aggiunto")) : T("Salvato"));
   });
 }
 

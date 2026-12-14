@@ -38,15 +38,21 @@ const AREE = {
     { nome: "scheda Questo mese: savePhone, monthItemRow, renderMonth", da: /^\/\/ ---------- Questo mese ----------/, a: /^\/\/ ---------- Abbonamenti ----------/ },
     { nome: "greeting", da: /^function greeting\(\)/, a: /^\/\* Tentativi del codice/ },
   ],
-  c: [], // Abbonamenti, editSub, openSheet, categorie (3c)
+  // (c) scheda Abbonamenti, openSheet, editSub (nuovo abbonamento / modifica), categorie e tipi
+  c: [
+    { nome: "CATS (nomi dei tipi: K) e catName()", da: /^const CATS = /, a: /^const icon = / },
+    { nome: "COST (etichette del costo: K) e cost()", da: /^const COST = /, a: /^\/\*\* Condizioni di un mese/ },
+    { nome: "scheda Abbonamenti, foglio a schermo intero (openSheet, closeSheet) ed editSub", da: /^\/\/ ---------- Abbonamenti ----------/, a: /^\/\/ ---------- Statistiche ----------/ },
+  ],
   d: [], // Promemoria, Statistiche, renderSettings, backup, CSV, aiuto (3d)
 };
 /** Aree gia' avvolte: le loro regioni non devono avere testi non avvolti. */
-const AREE_FATTE = ["a", "b"];
+const AREE_FATTE = ["a", "b", "c"];
 /** Chiavi che la visita deve aver incontrato per ogni area fatta (testi che passano da T/Tn a tempo di esecuzione). */
 const CHIAVI_ATTESE = {
   a: ["Sblocca", "Entra", "Come funziona · meno di 2 minuti", "Codice sbagliato", "Questo mese", "Impostazioni", "Messaggio copiato", "Prima scegli un codice di riserva"],
   b: ["Benvenuto!", "Segna tutto pagato", "Incassati {0} su {1}", "Da incassare a {0}", "Ciao {0}! Quote abbonamenti di {1} {2}:", "Totale: {0}.", "Era da pagare entro {0}.", "Puoi mandarmeli quando riesci? Grazie!", "Copia", "WhatsApp a {0}", "In pari", "{0} persona in ritardo"],
+  c: ["Nuovo abbonamento", "Aggiungi abbonamento", "Nessun abbonamento", "Modifica", "Salva", "Tipo", "Musica", "Internet e telefono", "Costo mensile", "Elimina abbonamento", "Tocca di nuovo per eliminare", "La tua quota: {0} {1}.", "Con chi lo dividi", "{0} giorni prima"],
 };
 
 /** Righe (1-based, [da, a) con a esclusa) delle regioni di un'area nel testo `html`. Restituisce { intervalli, errori }. */
@@ -219,6 +225,118 @@ function confrontaRegistri(atteso, ottenuto) {
         L.check("area b (de finto): scheda Questo mese: stato per persona con Tn e importo (arretrati)", /DE:6 mesi arretrati · CHF 36\.00/.test(scheda.testo) && /DE:6 mesi passati non pagati/.test(scheda.testo) && /DE:Segna tutto pagato · CHF 36\.00/.test(scheda.testo), scheda.testo.split("\n").slice(4, 12));
       }
       L.check("area b (de finto): nessun errore in console", p.errors.length === 0, p.errors);
+    } finally { await b.close(); srv.close(); }
+  }
+
+  // ---------------------------------------------------------------- (vii) area (c): Abbonamenti, editSub, openSheet, categorie (dizionario finto "DE:" + chiave)
+  {
+    const { srv, url } = await L.serve(), b = await L.launch();
+    try {
+      const dati = L.base({ subs: [L.sub({ id: "s1", name: "Netflix", total: 20, cycle: 3, renewal: 6, members: [{ name: "Luca", share: 5 }, { name: "Marta", share: 5 }], renewalAlert: true, billingDay: 28, notice: 30 }),
+        L.sub({ id: "s2", name: "Spotify", cat: "musica", total: 12, members: [{ name: "Luca", share: 3 }] }),
+        L.sub({ id: "s3", name: "Dropbox", cat: "cloud", total: 9, trialEnd: new Date(2026, 6, 10).toISOString() })] });
+      dati.settings.lang = "de";
+      const p = await L.open(b, url, { time: "2026-06-15T10:00:00+02:00", seed: dati });
+      const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+      const { chiavi } = E.chiaviETdinamiche(html);
+      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; tab = "abbonamenti"; render(); }, chiavi);
+      // i testi del foglio: ogni nodo di testo, placeholder, aria-label, titolo, Salva, Annulla
+      const foglio = () => ev(() => { const r = [], w = document.createTreeWalker($("sheet"), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (t) r.push(t); }
+        for (const e of $("sheet").querySelectorAll("[placeholder]")) r.push(e.placeholder); for (const e of $("sheet").querySelectorAll("[aria-label]")) r.push(e.getAttribute("aria-label"));
+        return r.concat([$("shTitle").textContent, $("shSave").textContent, $("shCancel").textContent]); });
+      // testi che per scelta restano com'e': unita', simboli, numeri, nomi di mesi (Task 4), nomi delle persone e dei servizi (dati)
+      const MESI = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+      const restaItaliano = (t) => /^(CHF|✕|\+|−|\d+|0\.00|[\d.]+)$/.test(t) || MESI.includes(t) || ["Luca", "Marta", "Netflix"].includes(t);
+      const nonTradotti = (r) => r.filter((t) => !t.startsWith("DE:") && !restaItaliano(t));
+      const clic = (testo) => ev((t) => { const e = [...document.querySelectorAll("#shBody button, #shBody .row, #shBody [role=button]")].find((x) => x.textContent.trim() === t); if (!e) return false; e.click(); return true; }, testo);
+
+      // scheda Abbonamenti
+      const lista = await ev(() => $("view").innerText);
+      L.eq("area c (de finto): scheda Abbonamenti: righe (rinnovo, tua quota, periodo, La tua parte), nomi e importi intatti", lista, "Dropbox\nDE:prova fino 10 lug\nDE:DE:Solo tu · tua CHF 9.00\nCHF 9.00\nNetflix\nDE:rinnovo 28 giu · Luca, Marta\nCHF 20.00\nDE:al trimestre\nSpotify\nDE:tua CHF 9.00 · Luca\nCHF 12.00\nDE:La tua parte ≈ CHF 21.33 al mese"); // "Solo tu" e' un valore gia' tradotto dentro la frase "{0} · tua {1}"
+      L.eq("area c (de finto): scheda Abbonamenti: titolo, '+' e stato vuoto", await ev(() => { const a = [$("top").innerText.replace(/\n/g, "|"), $("top").querySelector("button").getAttribute("aria-label")]; const sv = S.subs; S.subs = []; render(); a.push($("view").innerText.replace(/\n/g, "|")); S.subs = sv; render(); return a; }),
+        ["DE:Abbonamenti|+", "DE:Nuovo abbonamento", "DE:Nessun abbonamento|DE:Aggiungi Spotify, Netflix o qualsiasi abbonamento che dividi.|DE:Aggiungi abbonamento|DE:Prova con dati di esempio"]);
+      L.eq("area c (de finto): prova gratuita sulla riga", await ev(() => { const r = [...document.querySelectorAll("#view .row")].find((x) => /Dropbox/.test(x.textContent)); return r.querySelector(".badge").textContent; }), "DE:prova fino 10 lug");
+
+      // nuovo abbonamento: tutti i testi del foglio
+      await ev(() => editSub(null));
+      const nuovo = await foglio();
+      L.check("area c (de finto): nuovo abbonamento: ogni testo del foglio e' tradotto (restano solo unita', simboli, mesi)", nonTradotti(nuovo).length === 0, nonTradotti(nuovo));
+      L.eq("area c (de finto): nuovo abbonamento: titolo, Salva (anche il predefinito di openSheet), Annulla, segnaposto e aria-label", [nuovo.at(-3), nuovo.at(-2), nuovo.at(-1), nuovo.includes("DE:Nome (es. Spotify Family)"), nuovo.includes("DE:Nome"), nuovo.includes("DE:Costo"), nuovo.includes("DE:Nome persona"), nuovo.includes("DE:Quota"), nuovo.includes("DE:Rimuovi persona")], ["DE:Nuovo abbonamento", "DE:Salva", "DE:Annulla", true, true, true, true, true, true]);
+      L.eq("area c (de finto): nuovo abbonamento: i quattro cicli, costo, tipi e persone", await ev(() => [[...document.querySelectorAll("#shBody .seg button")].map((x) => x.textContent), [...document.querySelectorAll("#shBody .cat > span:last-child")].map((x) => x.textContent), [...document.querySelectorAll("#shBody .sechead")].map((x) => x.textContent), $("mineNote").textContent]),
+        [["DE:Mese", "DE:3 mesi", "DE:6 mesi", "DE:Anno"], ["DE:Musica", "DE:Video", "DE:Cloud", "DE:Giochi", "DE:Notizie", "DE:Fitness", "DE:Software", "DE:Internet e telefono", "DE:Altro"], ["DE:Da quando lo dividete", "DE:Tipo", "DE:Con chi lo dividi", "DE:Promemoria", "DE:Rinnovo e disdetta"], "DE:La tua quota: CHF 0.00 DE:al mese."]);
+      L.eq("area c: i VALORI (dati) dei tipi, del preavviso e del giorno non si traducono; le chiavi dei tipi restano gli id", await ev(() => [[...document.querySelectorAll("#shBody .cat")].map((x) => x.dataset.c), [...document.querySelectorAll("#shBody select")].find((s) => s.getAttribute("aria-label") === "DE:Preavviso di disdetta") && [...[...document.querySelectorAll("#shBody select")].find((s) => s.getAttribute("aria-label") === "DE:Preavviso di disdetta").options].map((o) => o.value), Object.values(CATS).map((c) => c.name), Object.values(PER), Object.values(COST)]),
+        [["musica", "video", "cloud", "giochi", "notizie", "fitness", "software", "internet", "altro"], ["0", "7", "14", "30", "60", "90"], ["Musica", "Video", "Cloud", "Giochi", "Notizie", "Fitness", "Software", "Internet e telefono", "Altro"], ["al mese", "al trimestre", "al semestre", "all'anno"], ["Costo mensile", "Costo trimestrale", "Costo semestrale", "Costo annuale"]]);
+      L.eq("area c: guessCat usa le parole chiave, non i nomi tradotti", await ev(() => { const r = ["Netflix", "Spotify Family", "Swisscom", "Palestra", "xyz"].map(guessCat); const k = Object.values(CATS).map((c) => c.keys.length); return [r, k]; }), [["video", "musica", "internet", "fitness", "altro"], [7, 12, 6, 7, 10, 6, 8, 10, 0]]);
+      L.eq("area c (de finto): categoria: catName() passa dal dizionario, tipo sconosciuto = Altro", await ev(() => [catName("video"), catName("internet"), catName("boh")]), ["DE:Video", "DE:Internet e telefono", "DE:Altro"]);
+      // il nome scritto dall'utente resta, il tipo si indovina e la scelta del tipo passa dall'id
+      await ev(() => { const n = $("fName"); n.value = "Spotify Family"; n.dispatchEvent(new Event("input")); });
+      L.eq("area c (de finto): nome scritto dall'utente intatto, tipo indovinato (musica), nome del tipo tradotto", await ev(() => [$("fName").value, document.querySelector("#shBody .cat.sel").dataset.c, document.querySelector("#shBody .cat.sel > span:last-child").textContent]), ["Spotify Family", "musica", "DE:Musica"]);
+      // ciclo trimestrale, data nel passato, trial, rinnovo, persone
+      await clic("DE:3 mesi");
+      await ev(() => { const s = $("fStart"); s.value = "2026-03-10"; s.dispatchEvent(new Event("change")); });
+      await clic("DE:+ Aggiungi persona");
+      const trim = await foglio();
+      L.check("area c (de finto): ciclo trimestrale con rate: ogni testo e' tradotto", nonTradotti(trim).length === 0, nonTradotti(trim));
+      const tx = await ev(() => [...document.querySelectorAll("#shBody .secfoot, #shBody .sechead, #shBody label, #shBody .row > span")].map((e) => e.textContent));
+      L.check("area c (de finto): ciclo trimestrale: costo, mesi passati (plurale), addebito, rinnovo, rata, quota con periodo", ["DE:Costo trimestrale", "DE:I 3 mesi passati sono già stati pagati", "DE:L'addebito è il 10 di ogni rinnovo.", "DE:I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato.", "DE:Rinnovo", "DE:Mese del rinnovo", "DE:La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.", "DE:Con chi lo dividi (quota DE:al trimestre)", "DE:La tua quota: CHF 0.00 DE:al trimestre."].every((t) => tx.includes(t)), tx);
+      await clic("DE:Tutto al rinnovo");
+      L.check("area c (de finto): 'Tutto al rinnovo' con il mese del rinnovo", (await ev(() => [...document.querySelectorAll("#shBody .secfoot")].map((e) => e.textContent))).includes("DE:Nel mese del rinnovo (giugno) ognuno paga la quota intera; negli altri mesi niente."));
+      await clic("DE:Una rata al mese");
+      // il mese scorso (plurale 1) e la scelta "mesi passati restano da pagare"
+      await ev(() => { const s = $("fStart"); s.value = "2026-05-10"; s.dispatchEvent(new Event("change")); });
+      L.check("area c (de finto): 'Il mese scorso' (Tn, uno) e mesi passati da pagare", (await ev(() => [...document.querySelectorAll("#shBody label")].map((e) => e.textContent))).includes("DE:Il mese scorso è già stato pagato"));
+      await ev(() => { $("swPastPaid").click(); });
+      L.check("area c (de finto): mesi passati da pagare", (await ev(() => [...document.querySelectorAll("#shBody .secfoot")].map((e) => e.textContent))).includes("DE:I mesi passati restano da pagare: in Questo mese, con ‹, vedi chi è in ritardo."));
+      await ev(() => { $("swPastPaid").click(); $("swTrial").click(); });
+      const prova = await foglio();
+      L.check("area c (de finto): prova gratuita: ogni testo e' tradotto, plurale '3 giorni prima'", nonTradotti(prova).length === 0 && prova.includes("DE:La prova finisce il") && prova.includes("DE:3 giorni prima") && prova.includes("DE:Avvisami prima della fine") && prova.some((t) => /^DE:La prova finisce \S+ \d+ \S+ 2026\. Ti avviso \S+ \d+ \S+ 2026, così puoi disdire se non ti interessa\.$/.test(t)), nonTradotti(prova));
+      await ev(() => { document.querySelector("#shBody .stepper button").click(); document.querySelector("#shBody .stepper button").click(); });
+      L.eq("area c (de finto): plurale dei giorni di avviso (uno)", await ev(() => [...document.querySelectorAll("#shBody .row > span.grow")].map((e) => e.textContent).filter((t) => /giorn/.test(t))), ["DE:1 giorno prima"]);
+      await ev(() => { $("swTrial").click(); });
+      // promemoria proprio e persone
+      await ev(() => { $("swOwnRem").click(); });
+      const rem = await foglio();
+      L.check("area c (de finto): promemoria proprio: ogni testo e' tradotto, 'Il 29 (o l'ultimo giorno)', frase della scadenza", nonTradotti(rem).length === 0 && rem.includes("DE:Il 29 (o l'ultimo giorno)") && rem.includes("DE:Il 5") && rem.includes("DE:Giorno del mese") && rem.includes("DE:Ora") && rem.some((t) => /^DE:Ogni mese il 15: è la scadenza per pagare\. DE:Lo trovi e lo modifichi anche in Promemoria\.$/.test(t)), nonTradotti(rem));
+      L.eq("area c: le opzioni del giorno hanno i valori numerici (dati) intatti", await ev(() => { const s = $("remDay"); return [s.options.length, s.options[0].value, s.options[30].value, s.options[28].text, s.options[0].text]; }), [31, "1", "31", "DE:Il 29 (o l'ultimo giorno)", "DE:Il 1"]);
+      // nomi e quote: duplicato, quote oltre il costo, dividi in parti uguali senza costo
+      const digita = (sel, i, val) => ev(([s, k, v]) => { const e = document.querySelectorAll(s)[k]; e.value = v; e.dispatchEvent(new Event("input")); }, [sel, i, val]);
+      await digita("#shBody input[aria-label='DE:Nome persona']", 0, "Anna"); await digita("#shBody input[aria-label='DE:Costo']", 0, "10"); await digita("#shBody input[aria-label='DE:Quota']", 0, "4");
+      L.eq("area c (de finto): 'La tua quota' con importo e periodo (persona Anna intatta)", await ev(() => [$("mineNote").textContent, document.querySelector("#shBody input[aria-label='DE:Nome persona']").value]), ["DE:La tua quota: CHF 6.00 DE:al trimestre.", "Anna"]);
+      await digita("#shBody input[aria-label='DE:Quota']", 0, "12");
+      L.eq("area c (de finto): le quote superano il costo: messaggio e salvataggio bloccato con avviso", await ev(() => [$("mineNote").textContent, $("shSave").disabled, sheetSave(), $("toast").textContent]), ["DE:Le quote superano il costo di CHF 2.00: correggile per poter salvare.", true, false, "DE:Le quote superano il costo: correggile prima di salvare"]);
+      await clic("DE:+ Aggiungi persona"); await digita("#shBody input[aria-label='DE:Nome persona']", 0, "Anna"); await digita("#shBody input[aria-label='DE:Nome persona']", 1, "anna"); await digita("#shBody input[aria-label='DE:Quota']", 0, "2"); await digita("#shBody input[aria-label='DE:Quota']", 1, "2");
+      L.eq("area c (de finto): nome doppio: messaggio col nome scritto dall'utente", await ev(() => $("mineNote").textContent), "DE:anna compare due volte: usa nomi diversi.");
+      await digita("#shBody input[aria-label='DE:Nome persona']", 1, "Bea");
+      await ev(() => { document.querySelectorAll("#shBody input[aria-label='DE:Quota']").forEach((e, i) => { e.value = i ? "" : "2"; e.dispatchEvent(new Event("input")); }); });
+      const tocca = (testo) => ev((t) => { const r = [...document.querySelectorAll("#shBody .row")].find((x) => x.textContent.trim() === t); r.click(); }, testo);
+      await tocca("DE:Dividi in parti uguali (te incluso)");
+      L.eq("area c (de finto): 'Dividi in parti uguali' (quote = costo / persone con te)", await ev(() => [...document.querySelectorAll("#shBody input[aria-label='DE:Quota']")].map((e) => e.value)), ["3.35", "3.35", ""]);
+      // salva: dati nuovi senza testo tradotto, toast con la data
+      const salvato = await ev(() => { const r = sheetSave(); const s = S.subs[S.subs.length - 1]; closeSheet(); return { r, toast: $("toast").textContent, sub: s, json: JSON.stringify(S) }; });
+      L.check("area c (de finto): nuovo abbonamento salvato: toast tradotto con la data", salvato.r !== false && /^DE:Abbonamento aggiunto dal \S+ 10 maggio 2026$/.test(salvato.toast), salvato.toast);
+      L.check("area c: nessun testo tradotto finisce nei dati (S contiene 'DE:'? no); tipo = id, ciclo numerico, nomi dell'utente", !salvato.json.includes("DE:") && salvato.sub.cat === "musica" && salvato.sub.cycle === 3 && salvato.sub.name === "Spotify Family" && salvato.sub.members.map((m) => m.name).join() === "Anna,Bea" && salvato.sub.split === "rate", salvato.sub);
+      L.check("area c (de finto): il promemoria creato dall'abbonamento ha l'etichetta dell'utente, non un testo tradotto", await ev(() => { const r = S.reminders.filter((x) => x.subs.length === 1 && x.subs[0] === S.subs[S.subs.length - 1].id); return r.length === 1 && r[0].label === "Spotify Family"; }));
+
+      // modifica di un abbonamento con cambio di condizioni ("Da quando vale il cambio") e conferma di eliminazione
+      await ev(() => editSub(S.subs.find((x) => x.id === "s1")));
+      const mod = await foglio();
+      L.check("area c (de finto): modifica: ogni testo e' tradotto, titolo 'Modifica', 'Elimina abbonamento', riga di addebito", nonTradotti(mod).length === 0 && mod.at(-3) === "DE:Modifica" && mod.includes("DE:Elimina abbonamento") && mod.includes("DE:Elimina abbonamento Netflix") && mod.some((t) => /^DE:Addebito il 28\. DE:Prossimo rinnovo: \S+ 28 giugno 2026\. Per disdire: entro \S+ \d+ maggio 2026\. DE:Ti avviso \S+ \d+ maggio 2026\.$/.test(t)), nonTradotti(mod));
+      await digita("#shBody input[aria-label='DE:Costo']", 0, "30");
+      const eff = await ev(() => [[...document.querySelectorAll("#effBox .sechead, #effBox .row > span, #effBox .secfoot")].map((e) => e.textContent), document.querySelector("#effBox select").getAttribute("aria-label"), [...document.querySelector("#effBox select").options].slice(6, 9).map((o) => [o.value, o.text])]);
+      L.eq("area c (de finto): 'Da quando vale il cambio': testi, aria-label e opzioni (valori numerici intatti, mesi come valori)", eff, [["DE:Da quando vale il cambio", "DE:Vale da", "DE:Fino a maggio resta CHF 20.00; da giugno 2026 diventa CHF 30.00. I pagamenti già segnati non cambiano."], "DE:Da quando vale il cambio", [["0", "DE:Questo mese"], ["1", "DE:Il prossimo mese"], ["2", "Agosto 2026"]]]);
+      await tocca("DE:Elimina abbonamento");
+      L.eq("area c (de finto): eliminazione: chiede conferma (testo e aria-label con il nome del servizio)", await ev(() => { const r = document.querySelector("#shBody .danger"); return [r.textContent, r.parentElement.getAttribute("aria-label"), S.subs.some((x) => x.id === "s1")]; }), ["DE:Tocca di nuovo per eliminare", "DE:Tocca di nuovo per eliminare Netflix", true]);
+      await tocca("DE:Tocca di nuovo per eliminare");
+      L.eq("area c (de finto): eliminazione confermata: avviso e abbonamento tolto", await ev(() => [$("toast").textContent, S.subs.some((x) => x.id === "s1"), $("sheet").hidden]), ["DE:Abbonamento eliminato", false, true]);
+      // salvare una modifica
+      await ev(() => editSub(S.subs.find((x) => x.id === "s2")));
+      await digita("#shBody input[aria-label='DE:Nome']", 0, "Spotify Duo");
+      const salvato2 = await ev(() => { const r = sheetSave(); const out = { r, toast: $("toast").textContent, json: JSON.stringify(S) }; closeSheet(); return out; });
+      L.check("area c (de finto): modifica salvata: avviso 'Salvato' tradotto, nessun testo tradotto nei dati", salvato2.toast === "DE:Salvato" && !salvato2.json.includes("DE:") && salvato2.json.includes("Spotify Duo"), salvato2.toast);
+      // openSheet: l'etichetta di salvataggio predefinita e quella data
+      L.eq("area c (de finto): openSheet: 'Salva' predefinito tradotto e etichetta data intatta", await ev(() => { openSheet("T1", () => {}, () => {}); const a = [$("shTitle").textContent, $("shSave").textContent]; closeSheet(); openSheet("T2", () => {}, () => {}, "Fatto"); const b = $("shSave").textContent; closeSheet(); return [a, b]; }), [["T1", "DE:Salva"], "Fatto"]);
+      L.eq("area c: openSheet con lang it: 'Salva' resta Salva (nessun testo tradotto in data)", await ev(() => { setLang("it"); openSheet("T", () => {}, () => {}); const a = $("shSave").textContent; closeSheet(); setLang("de"); return a; }), "Salva");
+      L.check("area c (de finto): nessun errore in console", p.errors.length === 0, p.errors);
     } finally { await b.close(); srv.close(); }
   }
 
