@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quote Abbonamenti</title>
 <meta name="description" content="Dividi gli abbonamenti con amici e famiglia: chi deve pagare, quanto e quando.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,16 +17,17 @@
 <style>
 /* Una sola schermata: titolo in alto, contenuto che scorre, barra delle schede in basso. Fogli a schermo intero per le modifiche. */
 :root {
-  --bg: #eaf2f0; --cell: #ffffff; --fg: #14201e; --ink2: #636F6C; --sep: #dcdfe0;
-  --accent: #0f8a7a; --accent-soft: #d8efeb; --on-accent: #ffffff;
-  --late: #d7372f; --ok: #1f9d5c; --warn: #b4540a; --switch-off: #e3e3e8; --banner: rgb(245 245 247 / .96);
+  --bg: #eaf2f0; --cell: #ffffff; --fg: #14201e; --ink2: #5a6663; --sep: #dcdfe0;
+  --accent: #0f8a7a; --accent-ink: #0b7466; --accent-soft: #d8efeb; --on-accent: #ffffff; --on-ok: #ffffff;
+  --late: #c42e26; --ok: #157a47; --warn: #a64c08; --switch-off: #e3e3e8; --banner: rgb(245 245 247 / .96);
   --fs-title: 1.6rem; --fs-hero: 2rem; --fs-body: 1rem; --fs-sub: .8rem; --fs-min: .7rem;
   --track: color-mix(in srgb, var(--accent) 35%, var(--cell));
   --f: system-ui, -apple-system, "Roboto", "Segoe UI", sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
-html, body { margin: 0; height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; background: var(--bg); color: var(--fg); font-family: var(--f); font-size: 15px; line-height: 1.4 }
+html, body { margin: 0; height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; background: var(--bg); color: var(--fg); font-family: var(--f); line-height: 1.4 }
+html { font-size: 93.75% } body { font-size: 1rem } /* 15px: relativo, così vale anche la dimensione scelta nel browser */
 button, input, select { font: inherit; color: inherit }
 [hidden] { display: none !important }
 .num { font-variant-numeric: tabular-nums }
@@ -34,7 +35,8 @@ button, input, select { font: inherit; color: inherit }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column }
 .top { padding: calc(14px + env(safe-area-inset-top, 0px)) var(--sr) 4px var(--sl); display: flex; align-items: center; gap: 8px; flex: none }
 .top h1 { font-size: var(--fs-title); font-weight: 800; margin: 0; flex: 1; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.iconbtn { border: 0; background: none; color: var(--accent); font-size: 1rem; padding: 8px 6px; cursor: pointer; border-radius: 8px; white-space: nowrap }
+.iconbtn { border: 0; background: none; color: var(--accent-ink); font-size: 1rem; padding: 8px 6px; cursor: pointer; border-radius: 8px; white-space: nowrap }
+html.has-deco .iconbtn { background: color-mix(in srgb, var(--cell) 80%, transparent) } /* sopra petali e luci del tema il tasto resta leggibile */
 .iconbtn.big { font-size: 1.7rem; line-height: 1; padding: 2px 8px }
 .view { flex: 1; overflow-y: auto; padding: 4px var(--sr) 24px var(--sl); overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch }
 .view > * { flex-shrink: 0 }
@@ -45,23 +47,24 @@ button, input, select { font: inherit; color: inherit }
 .group { background: var(--cell); border-radius: 14px; overflow: hidden }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; position: relative; min-height: 48px }
 .row + .row::before, .row + .acts::before, .acts + .row::before, .pastdrop + .row::before, .settled + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep) }
-.row .grow { flex: 1; min-width: 0 }
+.row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.row > label:not(.grow) { min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } /* nomi lunghi senza spazi: puntini, il campo del numero resta nello schermo */
 .sub { font-size: var(--fs-sub); color: var(--ink2) }
 .sub.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .hero { display: block; font-size: var(--fs-hero); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1 }
 .sub.late, .st.late { color: var(--late) } .sub.ok, .st.ok { color: var(--ok) } .st.due, .change { color: var(--warn) }
 .change { font-size: var(--fs-sub); font-weight: 600 }
 .tap { cursor: pointer }
-.row.off .grow { opacity: .45 }
-.link { color: var(--accent) }
+.row.off .grow > div:first-child { color: var(--ink2) } /* in pausa / terminato: titolo in grigio (niente opacità: il testo resta leggibile) */
+.link { color: var(--accent-ink) }
 .danger { color: var(--late) }
 .empty { text-align: center; padding: 28px 16px; color: var(--ink2); display: flex; flex-direction: column; gap: 12px; align-items: center }
 .empty b { color: var(--fg); font-size: var(--fs-body); font-weight: 600 }
 .empty span { font-size: var(--fs-sub); color: var(--ink2); max-width: 32ch }
 .btn { border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 700; padding: 12px 18px; cursor: pointer }
-.btn.ghost { background: var(--accent-soft); color: var(--accent) }
+.btn.ghost { background: var(--accent-soft); color: var(--accent-ink) }
 .hint { background: var(--accent-soft); color: var(--fg); border-radius: 12px; padding: 12px 14px; font-size: .86rem; display: flex; gap: 10px; align-items: flex-start }
-.hint b { color: var(--accent) }
+.hint b { color: var(--accent-ink) }
 .hint button { border: 0; background: none; color: var(--ink2); font-size: 1rem; cursor: pointer; padding: 0 2px; margin-left: auto }
 
 /* switch e controlli */
@@ -76,15 +79,16 @@ button, input, select { font: inherit; color: inherit }
 .in { border: 0; background: transparent; outline: none; min-width: 0; text-align: right; flex: 1 }
 .in.left { text-align: left }
 .in::placeholder { color: var(--ink2) }
-select.in { appearance: none; -webkit-appearance: none; text-align-last: right; color: var(--accent) }
+select.in { appearance: none; -webkit-appearance: none; text-align-last: right; color: var(--accent-ink) }
 .box { border: 1px solid var(--sep); border-radius: 8px; padding: 6px 8px; background: var(--bg) }
 .chip { border: 0; border-radius: 999px; background: var(--bg); padding: 6px 11px; font-size: .82rem; cursor: pointer }
-.chip.sel { background: var(--accent-soft); color: var(--accent); font-weight: 700 }
+.chip.sel { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700 }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 12px }
 .stepper { display: flex; align-items: center; gap: 4px; background: var(--bg); border-radius: 9px; padding: 2px; flex: none }
 .stepper button { border: 0; background: var(--cell); width: 34px; height: 30px; border-radius: 7px; font-size: 1.1rem; cursor: pointer }
 .stepper span { min-width: 30px; text-align: center; font-weight: 700 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#view:focus:not(:focus-visible), #shTitle:focus { outline: none } /* ricevono il focus solo da codice (nuovo foglio, ritorno dal foglio) */
 
 /* tile categorie */
 .tile { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff }
@@ -114,38 +118,38 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .pastdrop .chev, .settled .chev { font-size: 1.3rem; line-height: 1; transition: transform .2s; color: var(--ink2) }
 .pastdrop.open .chev, .settled.open .chev { transform: rotate(90deg) }
 .row.indent { padding-left: 44px }
-.ck { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sep); background: transparent; display: grid; place-items: center; color: #fff; cursor: pointer; flex: none; font-size: .85rem; padding: 0 }
+.ck { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sep); background: transparent; display: grid; place-items: center; color: var(--on-ok); cursor: pointer; flex: none; font-size: .85rem; padding: 0 }
 .ck.on { background: var(--ok); border-color: var(--ok) }
 .amt { font-variant-numeric: tabular-nums; flex: none }
 .amt.paid { color: var(--ink2) }
 .paidname { color: var(--ink2) }
-.acts { display: flex; justify-content: flex-start; gap: 8px; padding: 10px 16px; position: relative }
-.act { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 60%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
+.acts { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 10px 16px; position: relative }
+.act { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent-ink) 60%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
 .per { display: block; font-size: var(--fs-min); color: var(--ink2); text-align: right }
 
 /* calendario */
 .cal { padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 6px }
 .calhead { display: flex; align-items: center; justify-content: space-between; padding: 0 4px }
-.calhead button { border: 0; background: none; color: var(--accent); font-size: 1.3rem; cursor: pointer; width: 38px; height: 32px; border-radius: 8px }
+.calhead button { border: 0; background: none; color: var(--accent-ink); font-size: 1.3rem; cursor: pointer; width: 38px; height: 32px; border-radius: 8px }
 .wk, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px }
 .wk span { text-align: center; font-size: .68rem; font-weight: 700; color: var(--ink2) }
 .wk span:nth-child(n+6) { color: var(--ink2) }
 .d { aspect-ratio: 1; border: 0; border-radius: 50%; background: transparent; font-size: .92rem; font-variant-numeric: tabular-nums; position: relative; display: grid; place-items: center; padding: 0 }
 button.d { cursor: pointer }
 .d.we { color: var(--ink2) }
-.d.today { font-weight: 800; color: var(--accent) }
+.d.today { font-weight: 800; color: var(--accent-ink) }
 .d.today::before { content: "oggi"; position: absolute; top: 1px; font-size: .5rem; font-weight: 700 }
 .d.dot::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink2) }
 .d.on { background: var(--accent); color: var(--on-accent); font-weight: 800 }
 .d.on::after { background: var(--on-accent) }
-.d.paused { background: var(--accent-soft); color: var(--accent); font-weight: 700 }
-.d.past { border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent); color: var(--accent); font-weight: 700 }
+.d.paused { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--accent) } /* anello pieno: "in pausa" si distingue anche senza colori */
+.d.past { border: 1.5px dashed var(--accent); color: var(--accent-ink); font-weight: 700 }
 .calnote.pastlist { color: var(--fg); padding: 0 16px 12px }
 .calnote.pastlist div:first-child { font-weight: 600 }
 .lg { display: flex; gap: 14px; padding: 0 16px 8px; font-size: var(--fs-min); color: var(--ink2) }
 .lg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: -1px; box-sizing: border-box }
 .lg i.on { background: var(--accent) }
-.lg i.paused { background: var(--accent-soft) }
+.lg i.paused { background: var(--accent-soft); border: 1.5px solid var(--accent) }
 .lg i.past { border: 1.5px dashed var(--accent) }
 .d.fires { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 800 }
 .d.ghost { color: var(--ink2); text-decoration: line-through }
@@ -195,6 +199,7 @@ html.has-deco #deco { display: block }
 #app { z-index: 1 }
 html.has-deco #app { background: transparent }
 html.has-deco #app .group { background: color-mix(in srgb, var(--cell) 92%, transparent) }
+html.has-deco .sechead, html.has-deco .secfoot { background: color-mix(in srgb, var(--bg) 85%, transparent); background-clip: content-box; border-radius: 4px } /* petali e luci che passano dietro al testo non ne tolgono la leggibilità */
 html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
 #deco .p { position: absolute; top: -40px; animation: fall linear infinite; will-change: transform }
 #deco .p svg { display: block; width: 100%; height: 100% }
@@ -210,7 +215,7 @@ html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transpar
 @keyframes bub { to { transform: translateY(-110vh) } }
 html.privacy body > *:not(#lock) { visibility: hidden !important }
 html.privacy body { background: var(--bg) }
-#deco .glow { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .55; animation: drift ease-in-out infinite alternate }
+#deco .glow { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .24; animation: drift ease-in-out infinite alternate }
 @keyframes drift { from { transform: translate(-8%, 0) scale(1) } to { transform: translate(10%, 6%) scale(1.25) } }
 #deco .branch { position: absolute; right: -10px; top: calc(env(safe-area-inset-top, 0px) + 2px); width: min(62vw, 250px); opacity: .42; animation: sway 7s ease-in-out infinite alternate; transform-origin: 100% 0 }
 @keyframes sway { from { transform: rotate(-2deg) } to { transform: rotate(2.5deg) } }
@@ -232,9 +237,10 @@ html.privacy body { background: var(--bg) }
 
 /* barra schede */
 .tabbar { display: flex; border-top: 0.5px solid var(--sep); background: var(--cell); padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px)); flex: none }
-.tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .64rem; color: var(--ink2); border: 0; background: none; cursor: pointer; padding: 2px 0 }
+.tabbar button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .64rem; color: var(--ink2); border: 0; background: none; cursor: pointer; padding: 2px 0 }
 .tabbar button svg { width: 24px; height: 24px }
-.tabbar button.on { color: var(--accent); font-weight: 600 }
+.tabbar button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis }
+.tabbar button.on { color: var(--accent-ink); font-weight: 600 }
 
 /* foglio a schermo intero */
 .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: flex; flex-direction: column; animation: up .25s ease-out }
@@ -255,7 +261,7 @@ html.privacy body { background: var(--bg) }
 .tut { position: fixed; inset: 0; z-index: 26; background: var(--bg); display: flex; flex-direction: column; color: var(--fg); animation: tutIn .35s ease-out }
 .tut .tbar { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top, 0px)) var(--sr) 0 var(--sl) }
 .tut .tbar span { font-size: .85rem; color: var(--ink2) }
-.tut .tbar button { border: 0; background: none; color: var(--accent); font-size: 1rem; padding: 8px 4px; cursor: pointer }
+.tut .tbar button { border: 0; background: none; color: var(--accent-ink); font-size: 1rem; padding: 8px 4px; cursor: pointer }
 .tut .tbody { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px max(28px, var(--sl)) 0; overflow: hidden; touch-action: pan-y }
 .tut .art { width: 168px; height: 168px; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; position: relative; margin-bottom: 28px; animation: artIn .45s cubic-bezier(.34, 1.56, .64, 1) }
 .tut .art .big { width: 84px; height: 84px; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 24px -8px rgb(0 0 0 / .35) }
@@ -276,12 +282,12 @@ html.privacy body { background: var(--bg) }
 @keyframes pulse { 50% { transform: scale(1.04) } }
 .tut .tfoot { padding: 0 var(--sr) calc(18px + env(safe-area-inset-bottom, 0px)) var(--sl); display: flex; flex-direction: column; gap: 10px }
 .tut .tfoot .next { border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 1.05rem; padding: 15px; cursor: pointer }
-.tut .tfoot .alt { border: 0; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 1rem; padding: 13px; cursor: pointer }
+.tut .tfoot .alt { border: 0; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 1rem; padding: 13px; cursor: pointer }
 @keyframes tutIn { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
 @keyframes artIn { from { transform: scale(.6); opacity: 0 } to { transform: none; opacity: 1 } }
 .lock { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; overflow: hidden;
   background: var(--lockbg, linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 62%, #000) 58%, #070b0a 100%)) }
-.lock .tiles { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.lock .tiles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000 52%); mask-image: linear-gradient(to bottom, transparent 30%, #000 52%) } /* le icone che salgono non passano dietro al titolo */
 .lock .tiles .tile { position: absolute; bottom: -70px; opacity: .38; animation: floatUp linear infinite }
 @keyframes floatUp { from { transform: translateY(0) rotate(-12deg) } to { transform: translateY(-1100px) rotate(12deg) } }
 .lock .body { position: relative; flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 18vh 28px 36px }
@@ -333,7 +339,7 @@ html.privacy body { background: var(--bg) }
 .pinsheet .ptitle { color: var(--fg); font-weight: 700; font-size: 1.1rem; text-align: center }
 .pinsheet .psub { color: var(--ink2); font-size: .85rem; text-align: center; margin-top: 4px; min-height: 1.2em }
 .pinsheet .pad button { background: var(--cell); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08) }
-.pinsheet .pad button.ghost { background: none; box-shadow: none; color: var(--accent) }
+.pinsheet .pad button.ghost { background: none; box-shadow: none; color: var(--accent-ink) }
 .lock.success .ai { transform: scale(1.12); box-shadow: 0 0 44px rgb(255 255 255 / .65) }
 .lock.opening { animation: openUp .55s ease-in forwards }
 @keyframes iconIn { from { transform: scale(.55); opacity: 0 } }
@@ -343,8 +349,12 @@ html.privacy body { background: var(--bg) }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) } }
 @keyframes openUp { to { opacity: 0; transform: scale(1.18); visibility: hidden } }
 @media (prefers-reduced-motion: reduce) {
-  .lock.intro *, .sheet { animation: none !important } .lock.intro .ai .chk, .lock.intro .ai .qarc { stroke-dashoffset: 0 } .lock.intro .ai .coin, .lock.intro .ai .qhead { opacity: 1 }
+  .lock.opening, .tut, .dots.shake, .toast, .lock.intro *, .sheet { animation: none !important } .lock.intro .ai .chk, .lock.intro .ai .qarc { stroke-dashoffset: 0 } .lock.intro .ai .coin, .lock.intro .ai .qhead { opacity: 1 }
   .lock .tiles { display: none } .switch, .switch::after { transition: none }
+  /* apertura del blocco, tutorial, scuotimento del codice, frecce e animazioni dell'icona: tutto fermo */
+  .lock.opening { animation: none !important; opacity: 0 }
+  .lock .ai, .lock .ring, .lock .ai * { animation: none !important; transition: none !important }
+  .tut, .tut *, .tut .tdots i, .dots.shake, .toast, .pastdrop .chev, .settled .chev { animation: none !important; transition: none !important }
 }
 
 /* Proporzioni su tutti i dispositivi */
@@ -363,9 +373,9 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
 .sheet::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 200px; background: var(--bg); pointer-events: none }
 .sheet, .lock { bottom: auto; height: 100%; height: 100dvh; height: var(--apph, 100dvh) }
 .sheet .bar2 { padding-left: max(10px, calc(var(--sl) - 6px)); padding-right: max(10px, calc(var(--sr) - 6px)) }
-@media (min-width: 390px) { html, body { font-size: 16px } }
-@media (max-width: 359px) { html, body { font-size: 14px } }
-@media (min-width: 700px) { :root { --col: 640px } html, body { font-size: 17px } .tabbar button { font-size: .7rem } }
+@media (min-width: 390px) { html { font-size: 100% } }
+@media (max-width: 359px) { html { font-size: 87.5% } }
+@media (min-width: 700px) { :root { --col: 640px } html { font-size: 106.25% } .tabbar button { font-size: .7rem } }
 @media (orientation: landscape) and (max-height: 500px) { .top { padding-top: calc(6px + env(safe-area-inset-top, 0px)) } .top h1 { font-size: 1.4rem } }
 </style>
 </head>
@@ -376,11 +386,11 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
   <main class="view" id="view"></main>
   <nav class="tabbar" id="tabbar" aria-label="Schede"></nav>
 </div>
-<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true">
-  <div class="bar2"><button class="iconbtn" id="shCancel">Annulla</button><span class="t" id="shTitle"></span><button class="iconbtn save" id="shSave">Salva</button></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="bar2"><button class="iconbtn" id="shCancel">Annulla</button><span class="t" id="shTitle" tabindex="-1"></span><button class="iconbtn save" id="shSave">Salva</button></div>
   <div class="view" id="shBody"></div>
 </div>
-<div class="lock" id="lock" hidden>
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="Sblocco di Quote Abbonamenti">
   <div class="tiles" id="lockTiles" aria-hidden="true"></div>
   <div class="body">
     <div class="ai-wrap"><span class="ring"></span><div class="ai" id="lockIcon"></div></div>
@@ -408,7 +418,17 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
    sblocco con impronta/PIN, apertura di WhatsApp/SMS, salvataggio e apertura dei file.
    Nel browser (per le prove) usa localStorage e le funzioni del browser.
    ========================================================================== */
-const A = window.Android || null;
+/* Ponte Android: ogni metodo è avvolto in try/catch (safeCall), così un'eccezione Java non rompe mai render() né le altre funzioni; se lancia restituisce undefined. */
+function safeBridge(raw) {
+  if (!raw) return null;
+  const out = {};
+  for (const k of ["loadData", "saveData", "scheduleAll", "takePending", "setPrivacy", "setBars", "isNightMode", "openUrl", "copy", "saveFile", "openFile", "notificationsAllowed", "requestNotifications", "hasLock", "authenticate", "vibrate"]) {
+    let has = false; try { has = typeof raw[k] === "function" || (raw[k] !== undefined && raw[k] !== null); } catch (e) {}
+    if (has) out[k] = k === "saveData" ? function () { return raw[k].apply(raw, arguments); } /* save() deve sapere se è fallito */ : function () { try { return raw[k].apply(raw, arguments); } catch (e) { return undefined; } };
+  }
+  return out;
+}
+const A = safeBridge(window.Android || null);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const STANDALONE = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 // iPhone dalla Home: l'altezza della pagina esclude la barra di stato e lascia una fascia nera in fondo.
@@ -429,6 +449,13 @@ window.addEventListener("orientationchange", () => setTimeout(fitScreen, 300));
 // ---------- utilità ----------
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+/** Elemento toccabile (riga, ecc.) usabile anche da tastiera e lettore di schermo: ruolo, tabindex, Invio e Spazio; label = nome per il lettore (se diverso dal testo). */
+function tappable(e, fn, label, role = "button") {
+  e.classList.add("tap"); e.setAttribute("role", role); e.tabIndex = 0; if (label) e.setAttribute("aria-label", label);
+  e.addEventListener("click", fn);
+  e.addEventListener("keydown", (ev) => { if (ev.target === e && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); fn(ev); } });
+  return e;
+}
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const chf = (n) => "CHF " + (Math.round(n * 100) / 100).toFixed(2);
 const two = (n) => String(n).padStart(2, "0");
@@ -452,7 +479,7 @@ const withYear = (d) => `${fmtShort(d)} ${d.getFullYear()}`;
 const personKey = (n) => n.trim().toLowerCase();
 const MAX_AMOUNT = 100000; // CHF per abbonamento: oltre è quasi di sicuro un errore di battitura
 const rawAmount = (s) => { // stesse regole dell'app iPhone: "1.234,50", "1'234.50", "CHF 5,75", "1.200" = 1200
-  let t = String(s).toLowerCase().replace(/[\s'\u2019]/g, "").replace(/^(chf|sfr|fr\.|fr|€|eur)/, "").replace(/(chf|sfr|fr\.|fr|€|eur)$/, "");
+  let t = String(s).toLowerCase().replace(/[\u0660-\u0669]/g, (c) => c.charCodeAt(0) - 0x660).replace(/\u066b/g, ",").replace(/\u066c/g, ".").replace(/[\s'\u2019]/g, "").replace(/^(chf|sfr|fr\.|fr|€|eur)/, "").replace(/(chf|sfr|fr\.|fr|€|eur)$/, "");
   if (!t || !/^[\d.,]+$/.test(t)) return 0;
   const dot = t.lastIndexOf("."), com = t.lastIndexOf(",");
   if (dot >= 0 && com >= 0) { const dec = dot > com ? "." : ","; t = t.split(dec === "." ? "," : ".").join("").replace(dec, "."); }
@@ -648,7 +675,7 @@ const THEMES = {
   stelle: { name: "Stelle", light: ["#FFD36E", "#070B1F"], dark: ["#FFD36E", "#070B1F"], forceDark: true, cell: "#121833", deco: "stelle", onAccent: "#1A1405",
     decobg: ["radial-gradient(120% 70% at 70% 0%, #1B2559 0%, #0B1233 45%, #050816 100%)", "radial-gradient(120% 70% at 70% 0%, #1B2559 0%, #0B1233 45%, #050816 100%)"],
     lockbg: "radial-gradient(120% 70% at 70% 0%, #2A3A80 0%, #0B1233 50%, #03050F 100%)" },
-  aurora: { name: "Aurora", light: ["#5BE7AE", "#050B12"], dark: ["#5BE7AE", "#050B12"], forceDark: true, cell: "#0F1A22", deco: "aurora", onAccent: "#04140C",
+  aurora: { name: "Aurora", light: ["#5BE7AE", "#050B12"], dark: ["#5BE7AE", "#050B12"], forceDark: true, cell: "#0F1A22", deco: "aurora", onAccent: "#04140C", peak: ["#2F5386", "#255A66"], // peak: colori più chiari che le luci dello sfondo raggiungono dietro al testo
     decobg: ["linear-gradient(180deg, #071824 0%, #050B12 60%)", "linear-gradient(180deg, #071824 0%, #050B12 60%)"],
     lockbg: "linear-gradient(160deg, #0F6B5A 0%, #1B3D86 45%, #3B1D5E 75%, #05080F 100%)" },
   autunno: { name: "Autunno", light: ["#B8501A", "#F8EEE3"], dark: ["#F09A5A", "#160E08"], deco: "autunno", decobg: ["linear-gradient(180deg, #F6E1C9 0%, #F8EEE3 60%)", "linear-gradient(180deg, #24150B 0%, #160E08 70%)"] },
@@ -662,6 +689,16 @@ function mix(a, b, p) {
   return "#" + A1.map((v, i) => Math.round(v * p + B1[i] * (1 - p)).toString(16).padStart(2, "0")).join("");
 }
 const lum = (c) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/* Contrasto WCAG: luminanza relativa e rapporto tra due colori #rrggbb. */
+const relLum = (c) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** Testo (bianco o quasi nero) da mettere sopra un colore: sceglie quello con più contrasto, quindi funziona con qualsiasi colore a scelta. */
+const onColor = (bg) => (contrast("#FFFFFF", bg) >= contrast("#0B0B0B", bg) ? "#FFFFFF" : "#0B0B0B");
+/** Sposta il colore c verso `to` (nero o bianco) finché il contrasto con ogni sfondo è almeno `target`. bgs: elenco o funzione del colore provato. */
+function fitContrast(c, to, bgs, target = 4.6) {
+  for (let p = 0; p <= 1.0001; p += 0.04) { const k = mix(to, c, p), list = typeof bgs === "function" ? bgs(k) : bgs; if (list.every((b) => contrast(k, b) >= target)) return k; }
+  return to;
+}
 function themeColors(dark) {
   const st = S.settings, t = THEMES[st.theme] || THEMES.predefinito;
   if (t.light) { const [accent, bg] = dark ? t.dark : t.light; return { accent, bg, cell: dark ? (t.cell || "#1C1C1E") : "#FFFFFF", t }; }
@@ -677,14 +714,24 @@ function applyTheme() {
   const sysDark = A && A.isNightMode ? A.isNightMode() : mq.matches;
   const dark = t0.forceDark || st.mode === "scuro" || (st.mode === "sistema" && sysDark);
   const { accent, bg, cell, t } = themeColors(dark);
-  const v = { "--bg": bg, "--cell": cell, "--accent": accent, "--accent-soft": mix(accent, cell, .2),
-    "--on-accent": t.onAccent || (lum(accent) > .55 ? "#0B0B0B" : "#FFFFFF"), "--fg": dark ? "#F2F2F7" : "#14201E", "--sep": dark ? mix(cell, "#FFFFFF", .8) : "#DCDFE0",
-    "--ink2": dark ? "#8D8D93" : "#636F6C", "--late": dark ? "#FF6961" : "#D7372F", "--ok": dark ? "#5FD38D" : "#1F9D5C",
-    "--warn": dark ? "#F0A35A" : "#B4540A", "--switch-off": dark ? "#39393D" : "#E3E3E8", "--banner": dark ? "rgb(44 44 46 / .96)" : "rgb(245 245 247 / .96)" };
+  // colori dei testi: partono dai soliti e si spostano (verso nero o bianco) solo quanto serve per arrivare a 4,5:1 su tutti gli sfondi dove compaiono
+  const soft = mix(accent, cell, .2), to = dark ? "#FFFFFF" : "#000000";
+  const decoCols = (t.decobg && t.decobg[dark ? 1 : 0].match(/#[0-9a-f]{6}/gi)) || [];
+  const surf = [bg, cell, ...decoCols, ...(t.peak || [])], tint = (k) => mix(k, cell, .15); // tint: sfondo dei badge
+  const ink2 = fitContrast(dark ? "#8D8D93" : "#636F6C", to, [...surf, soft]);
+  const accentInk = fitContrast(accent, to, [...surf, soft]);
+  const late = fitContrast(dark ? "#FF6961" : "#D7372F", to, (k) => [...surf, tint(k)]);
+  const ok = fitContrast(dark ? "#5FD38D" : "#1F9D5C", to, (k) => [...surf, tint(k)]);
+  const warn = fitContrast(dark ? "#F0A35A" : "#B4540A", to, (k) => [...surf, tint(k)]);
+  const v = { "--bg": bg, "--cell": cell, "--accent": accent, "--accent-ink": accentInk, "--accent-soft": soft,
+    "--on-accent": t.onAccent || onColor(accent), "--on-ok": onColor(ok), "--fg": dark ? "#F2F2F7" : "#14201E", "--sep": dark ? mix(cell, "#FFFFFF", .8) : "#DCDFE0",
+    "--ink2": ink2, "--late": late, "--ok": ok,
+    "--warn": warn, "--switch-off": dark ? "#39393D" : "#E3E3E8", "--banner": dark ? "rgb(44 44 46 / .96)" : "rgb(245 245 247 / .96)" };
   const root = document.documentElement;
   for (const k in v) root.style.setProperty(k, v[k]);
-  if (t.lockbg) root.style.setProperty("--lockbg", t.lockbg); else root.style.removeProperty("--lockbg");
-  root.style.setProperty("--lockbtn", lum(accent) > .55 ? mix(accent, "#000000", .42) : accent);
+  if (t.lockbg) root.style.setProperty("--lockbg", t.lockbg);
+  else { const top = fitContrast(accent, "#000000", ["#FFFFFF"], 5); root.style.setProperty("--lockbg", `linear-gradient(180deg, ${top} 0%, ${mix(top, "#000000", .62)} 58%, #070b0a 100%)`); } // il testo bianco della schermata d'entrata resta leggibile con qualsiasi colore
+  root.style.setProperty("--lockbtn", fitContrast(accent, "#000000", ["#FFFFFF"], 4.6));
   if (t.decobg) root.style.setProperty("--decobg", t.decobg[dark ? 1 : 0]); else root.style.removeProperty("--decobg");
   root.style.colorScheme = dark ? "dark" : "light";
   root.classList.toggle("has-deco", !!t.deco);
@@ -729,7 +776,7 @@ function buildDeco(kind, dark, accent) {
   } else if (kind === "aurora") {
     h += `<span class="glow" style="left:-20%;top:-10%;width:90%;height:38%;background:#2FE0A0;animation-duration:11s"></span>`;
     h += `<span class="glow" style="right:-25%;top:4%;width:85%;height:34%;background:#3A6DF0;animation-duration:14s;animation-delay:-4s"></span>`;
-    h += `<span class="glow" style="left:10%;top:18%;width:70%;height:26%;background:#A64DF0;opacity:.35;animation-duration:17s;animation-delay:-8s"></span>`;
+    h += `<span class="glow" style="left:10%;top:18%;width:70%;height:26%;background:#A64DF0;opacity:.2;animation-duration:17s;animation-delay:-8s"></span>`;
     for (let i = 0; i < 24; i++) { const s = 1 + r() * 1.6; h += `<span class="star" style="left:${(r() * 100).toFixed(1)}%;top:${(30 + r() * 70).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;animation-duration:${(2 + r() * 4).toFixed(1)}s;animation-delay:${(-r() * 5).toFixed(1)}s"></span>`; }
   } else if (kind === "mare") {
     const c1 = dark ? "rgb(79 195 224 / .16)" : "rgb(14 124 158 / .13)", c2 = dark ? "rgb(79 195 224 / .26)" : "rgb(14 124 158 / .22)";
@@ -815,15 +862,24 @@ function sanitize(o) {
   if (st.hideNotif !== undefined && typeof st.hideNotif !== "boolean") delete st.hideNotif;
   return o;
 }
+/** Oggetti annidati oltre `max` livelli (scansione senza ricorsione): un backup così farebbe esplodere String()/JSON.stringify. */
+function tooDeep(root, max = 40) {
+  const st = [[root, 0]];
+  while (st.length) { const [o, d] = st.pop(); if (o && typeof o === "object") { if (d > max) return true; for (const k in o) st.push([o[k], d + 1]); } }
+  return false;
+}
 function dropBadKeys(j) { for (const o of [j, j.settings]) if (o && typeof o === "object") for (const k of BAD_KEYS) if (hasOwn(o, k)) delete o[k]; }
+let lastRaw = null, startupNotice = "";
 let S = load();
 function load() {
   let raw = null;
   try { raw = A && A.loadData ? A.loadData() : localStorage.getItem(KEY); } catch (e) {}
   if (!raw) { try { raw = localStorage.getItem(KEY); } catch (e) {} }
-  try { const j = JSON.parse(raw); if (j && j.v === 1) { dropBadKeys(j); const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings); sanitize(o);
+  try { const j = JSON.parse(raw); if (j && j.v === 1 && !tooDeep(j)) { dropBadKeys(j); const o = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings) }); migrateTheme(o.settings); sanitize(o);
     if (!j.settings || j.settings.tutorialSeen === undefined) o.settings.tutorialSeen = o.subs.length > 0; // chi usa già l'app non lo rivede
-    return o; } } catch (e) {}
+    lastRaw = raw; return o; } } catch (e) {}
+  // dati illeggibili o di una versione futura: prima di poterli sovrascrivere se ne tiene una copia (qa.data.v1.bak)
+  if (raw) { try { localStorage.setItem(KEY + ".bak", raw); startupNotice = "I dati salvati non erano leggibili: ne ho tenuto una copia (qa.data.v1.bak). Se serve, chiedi aiuto prima di salvare altro."; } catch (e) { startupNotice = "I dati salvati non erano leggibili e non sono riuscito a tenerne una copia."; } }
   { const o = DEFAULT(); migrateTheme(o.settings); return o; }
 }
 let saveTimer = null;
@@ -832,7 +888,7 @@ function save() {
   const json = JSON.stringify(S);
   let viaBridge = false, viaLocal = true;
   try { if (A && A.saveData) { A.saveData(json); viaBridge = true; } } catch (e) {}
-  try { localStorage.setItem(KEY, json); } catch (e) { viaLocal = false; }
+  try { localStorage.setItem(KEY, json); lastRaw = json; } catch (e) { viaLocal = false; }
   const ok = viaBridge || viaLocal;
   showSaveWarning(!ok);
   try { if (A && A.setPrivacy) A.setPrivacy(lockActive()); } catch (e) {}
@@ -849,7 +905,20 @@ function showSaveWarning(on) {
   const b = el("button", null, "Esporta backup"); b.addEventListener("click", () => exportBackup()); w.append(b);
   w.hidden = false;
 }
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2400); }
+function toast(msg, ms = 2400) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms); }
+/* Due schede aperte: se un'altra scheda salva, questa rilegge i dati invece di sovrascriverli con i suoi (vecchi). */
+function syncFromStorage() {
+  if (A) return;
+  let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return; }
+  if (!raw || raw === lastRaw) return;
+  const mine = S; let fresh; try { fresh = JSON.parse(raw); } catch (e) { return; }
+  if (!fresh || fresh.v !== 1 || tooDeep(fresh)) return;
+  S = load(); // load() aggiorna lastRaw
+  settledSnap.key = "";
+  if (!$("sheet").hidden) { closeSheet(); toast("I dati sono stati cambiati in un'altra scheda: riapri la modifica", 4000); } else { render(); toast("Dati aggiornati da un'altra scheda"); }
+  void mine;
+}
+window.addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) syncFromStorage(); });
 
 // ---------- abbonamenti: prezzi, periodicità, rate ----------
 const PER = { 1: "al mese", 3: "al trimestre", 6: "al semestre", 12: "all'anno" };
@@ -858,7 +927,20 @@ const COST = { 1: "Costo mensile", 3: "Costo trimestrale", 6: "Costo semestrale"
 function termsOf(sub, c) {
   return { total: c.total, members: c.members, cycle: c.cycle || sub.cycle || 1, renewal: c.renewal || sub.renewal || 1, split: c.split !== undefined ? c.split : sub.split };
 }
+/* Memoria per un solo disegno (render, buildSchedule): con 200 abbonamenti, 50 persone e 5 anni gli stessi calcoli si ripetevano migliaia di volte.
+   Vale solo dentro memoScope: fuori non c'è nessuna copia, quindi non si leggono mai dati vecchi (i dati non cambiano durante un disegno). */
+let memo = null;
+function memoScope(fn) {
+  if (memo) return fn();
+  memo = { terms: new WeakMap(), seqSet: new WeakMap(), bel: new WeakMap(), due: new WeakMap(), people: new Map() };
+  try { return fn(); } finally { memo = null; }
+}
+const memoGet = (store, obj, key, make) => { let m = store.get(obj); if (!m) store.set(obj, (m = new Map())); if (m.has(key)) return m.get(key); const v = make(); m.set(key, v); return v; };
 function terms(sub, key) {
+  if (memo) return memoGet(memo.terms, sub, key, () => termsRaw(sub, key));
+  return termsRaw(sub, key);
+}
+function termsRaw(sub, key) {
   const h = (sub.history || []).slice().sort((a, b) => (a.from < b.from ? -1 : 1));
   if (!h.length) return termsOf(sub, sub);
   const c = h.slice().reverse().find((x) => x.from <= key) || h[0];
@@ -871,7 +953,11 @@ const isRenewal = (sub, m1) => (sub.cycle || 1) === 1 || cyclePos(sub, m1) === 0
 function dueShare(sub, share, m1) { // sub: anche solo le condizioni del mese (terms)
   const c = sub.cycle || 1;
   if (c === 1) return share;
-  if (sub.split === "rate") { const rate = rappen(share / c); return cyclePos(sub, m1) === c - 1 ? round2(share - rate * (c - 1)) : rate; }
+  if (sub.split === "rate") {
+    let rate = rappen(share / c), last = round2(share - rate * (c - 1));
+    if (last < 0) { rate = Math.floor(share / c * 100 + 1e-9) / 100; last = Math.max(0, round2(share - rate * (c - 1))); } // stessa regola dell'app iPhone: l'ultima rata non è mai negativa (1.00 in 12 = 11 x 0.08 + 0.12)
+    return cyclePos(sub, m1) === c - 1 ? last : rate;
+  }
   return cyclePos(sub, m1) === 0 ? share : 0;
 }
 const monthly = (sub, v) => v / (sub.cycle || 1);
@@ -916,6 +1002,9 @@ function sequence(r, until) {
 /** Avviso che appartiene al mese (anche se il fine settimana lo sposta nel mese dopo). */
 function belonging(r, y, m) {
   if (r.rep === "una") return r.onceY === y && r.onceM === m ? occurrence(r, y, m) : null;
+  if (memo) return memoGet(memo.bel, r, y * 16 + m, () => { // una sola sequenza per promemoria, poi basta cercare il giorno (stesso risultato della sequenza troncata al mese)
+    const d = occurrence(r, y, m); let set = memo.seqSet.get(r); if (!set) memo.seqSet.set(r, (set = new Set(sequence(r).map((x) => +x))));
+    return set.has(+d) ? d : null; });
   const d = occurrence(r, y, m);
   return sequence(r, new Date(y, m + 1, 1)).some((x) => +x === +d) ? d : null;
 }
@@ -945,11 +1034,17 @@ const dayText = (r) => r.day === 0 ? "L'ultimo giorno del mese" : r.day > 28 ? `
 const whenText = (r) => r.rep === "una" ? `Una volta: ${withYear(occurrence(r, r.onceY, r.onceM))} alle ${two(r.h)}:${two(r.m)}` : `${dayText(r)} alle ${two(r.h)}:${two(r.m)}`;
 
 // ---------- chi deve pagare ----------
-function dueDate(sub, y, m) {
+function dueDate(sub, y, m) { return memo ? memoGet(memo.due, sub, y * 16 + m, () => dueDateRaw(sub, y, m)) : dueDateRaw(sub, y, m); }
+function dueDateRaw(sub, y, m) {
   const ds = S.reminders.filter((r) => r.on && (r.all || r.subs.includes(sub.id))).map((r) => belonging(r, y, m)).filter(Boolean);
   return ds.length ? new Date(Math.min(...ds)) : new Date(y, m, 1, 9);
 }
 function peopleFor(y, m) {
+  if (!memo) return peopleForRaw(y, m);
+  const k = y * 16 + m; let c = memo.people.get(k); if (!c) memo.people.set(k, (c = peopleForRaw(y, m)));
+  return c.slice(); // copia dell'elenco: chi lo riceve può aggiungere persone senza toccare la memoria
+}
+function peopleForRaw(y, m) {
   const key = mkey(y, m), map = new Map(), n = now();
   for (const s of S.subs) {
     if (subStart(s) > new Date(y, m + 1, 0)) continue; // abbonamento aggiunto dopo
@@ -984,8 +1079,9 @@ function setPaid(y, m, sub, pk, amount, on) {
 function intlDigits(phone) {
   const t = String(phone).trim().replace(/\(0\)/g, ""), d = t.replace(/\D/g, "");
   const r = t.startsWith("+") ? d : d.startsWith("00") ? d.slice(2) : d.startsWith("0") ? "41" + d.slice(1) : d.length >= 11 ? d : "";
-  return r.length >= 8 ? r : "";
+  return r.length >= 8 && r.length <= 15 ? r : ""; // E.164: al massimo 15 cifre (di più = due numeri nello stesso campo)
 }
+const phoneOk = (v) => v.replace(/\D/g, "").length <= 15;
 // quote non pagate dei mesi prima di (y, m), per persona (al massimo 5 anni indietro)
 function arrearsBefore(y, m) {
   const out = new Map();
@@ -1066,7 +1162,8 @@ function notifActions(subs, y, m, hide = false) {
 }
 /** "Nascondi importi nelle notifiche": se non scelto, è attivo quando c'è un blocco (codice o impronta). */
 const hideNotif = () => (typeof S.settings.hideNotif === "boolean" ? S.settings.hideNotif : lockActive());
-function buildSchedule() {
+const buildSchedule = () => memoScope(buildScheduleRaw);
+function buildScheduleRaw() {
   const list = [], n = now(), fu = S.settings.fu || 0, hide = hideNotif();
   // promemoria
   for (const r of S.reminders.filter((x) => x.on)) {
@@ -1158,7 +1255,7 @@ function topBtn(text, onClick, big, label) { const b = el("button", "iconbtn" + 
 function render() {
   applyTheme(); renderTabbar();
   const v = $("view"); v.textContent = "";
-  ({ mese: renderMonth, abbonamenti: renderSubs, statistiche: renderStats, promemoria: renderReminders, impostazioni: renderSettings })[tab](v);
+  memoScope(() => ({ mese: renderMonth, abbonamenti: renderSubs, statistiche: renderStats, promemoria: renderReminders, impostazioni: renderSettings })[tab](v));
 }
 function homeHint(v) {
   if (A || STANDALONE || !IS_IOS || S.settings.hideHomeHint) return;
@@ -1180,14 +1277,16 @@ const expandedPaid = new Set(); // persone "In pari" aperte (solo in memoria)
 let settledSnap = { key: "", set: new Set() };
 const fmtDM = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 function savePhone(pk, val, fromMonth) {
-  const vv = val.trim(); if (vv) S.contacts[pk] = vv; else delete S.contacts[pk];
+  const vv = val.trim();
+  if (!phoneOk(vv)) { toast("Numero non valido: scrivi un solo numero"); render(); return; }
+  if (vv) S.contacts[pk] = vv; else delete S.contacts[pk];
   save(); render(); if (vv) toast(fromMonth ? "Numero salvato · lo cambi in Impostazioni" : "Numero salvato");
 }
 /** Riga di un abbonamento da pagare (o pagato) nel mese. hdr = { late, due }: lo stato già scritto nell'intestazione. */
 function monthItemRow(p, it, y, m, hdr) {
   const row = el("div", "row");
   const ck = el("button", "ck" + (it.paid ? " on" : ""), it.paid ? "✓" : "");
-  ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", !!it.paid); ck.setAttribute("aria-label", `${it.sub.name} pagato`);
+  ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", !!it.paid); ck.setAttribute("aria-label", `${p.name}: ${it.sub.name} pagato`);
   if (it.paid) ck.title = `Pagato il ${fmtShort(new Date(it.paid.on))}`;
   ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(y, m, it.sub, p.key, it.share, !it.paid)); if (ok && A && A.vibrate) A.vibrate(); render(); });
   const gr = el("div", "grow");
@@ -1274,7 +1373,7 @@ function renderMonth(v) {
       for (const it of open ? past : []) {
         const row = el("div", "row indent");
         const ck = el("button", "ck", "");
-        ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", `${it.sub.name} di ${MONTHS[it.m]} pagato`);
+        ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", `${p.name}: ${it.sub.name} di ${MONTHS[it.m]} pagato`);
         ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(it.y, it.m, it.sub, p.key, it.share, true)); if (ok && A && A.vibrate) A.vibrate(); render(); if (ok) toast(`${p.name}: ${it.sub.name} di ${MONTHS[it.m]} pagato`); });
         const gr = el("div", "grow");
         gr.append(el("div", null, `${it.sub.name} · ${MONTHS[it.m]}${it.y !== y ? " " + it.y : ""}`));
@@ -1287,13 +1386,13 @@ function renderMonth(v) {
     if (owed.length || past.length) {
       const text = messageFor(p, owed, y, m, past), phone = S.contacts[p.key] || "";
       const acts = el("div", "acts");
-      const wa = el("button", "act", "WhatsApp"); wa.addEventListener("click", () => openUrl(`https://wa.me/${intlDigits(phone)}?text=${encodeURIComponent(text)}`));
-      const sms = el("button", "act", "SMS"); sms.addEventListener("click", () => openUrl(`sms:${intlDigits(phone) ? "+" + intlDigits(phone) : ""}${IS_IOS ? "&" : "?"}body=${encodeURIComponent(text)}`));
-      const cp = el("button", "act", "Copia"); cp.addEventListener("click", () => copyText(text));
+      const wa = el("button", "act", "WhatsApp"); wa.setAttribute("aria-label", `WhatsApp a ${p.name}`); wa.addEventListener("click", () => openUrl(`https://wa.me/${intlDigits(phone)}?text=${encodeURIComponent(text)}`));
+      const sms = el("button", "act", "SMS"); sms.setAttribute("aria-label", `SMS a ${p.name}`); sms.addEventListener("click", () => openUrl(`sms:${intlDigits(phone) ? "+" + intlDigits(phone) : ""}${IS_IOS ? "&" : "?"}body=${encodeURIComponent(text)}`));
+      const cp = el("button", "act", "Copia"); cp.setAttribute("aria-label", `Copia il messaggio per ${p.name}`); cp.addEventListener("click", () => copyText(text));
       acts.append(wa, sms, cp); g.append(acts);
-      const allRow = el("div", "row tap"); allRow.append(el("span", "grow link", "Segna tutto pagato"));
+      const allRow = el("div", "row"); allRow.append(el("span", "grow link", "Segna tutto pagato"));
       if (past.length) allRow.firstChild.textContent = `Segna tutto pagato · ${chf(owedSum)}`;
-      allRow.addEventListener("click", () => { const ok = payAndSave(() => { owed.forEach((i) => setPaid(y, m, i.sub, p.key, i.share, true)); past.forEach((i) => setPaid(i.y, i.m, i.sub, p.key, i.share, true)); }); render(); if (ok) toast(`${p.name} ha pagato tutto`); });
+      tappable(allRow, () => { const ok = payAndSave(() => { owed.forEach((i) => setPaid(y, m, i.sub, p.key, i.share, true)); past.forEach((i) => setPaid(i.y, i.m, i.sub, p.key, i.share, true)); }); render(); if (ok) toast(`${p.name} ha pagato tutto`); }, `${allRow.firstChild.textContent} per ${p.name}`);
       g.append(allRow);
       if (!S.contacts[p.key]) {
         const pr = el("div", "row");
@@ -1328,7 +1427,7 @@ function renderSubs(v) {
   const g = el("div", "group"); let tot = 0, mine = 0; const k = keyOf(now());
   for (const s of [...S.subs].sort((a, b) => a.name.localeCompare(b.name))) {
     const t = terms(s, k), my = myShareOf(t); tot += monthly(t, t.total); mine += monthly(t, my);
-    const row = el("div", "row tap"); const tl = el("span"); tl.innerHTML = tile(s.cat);
+    const row = el("div", "row"); const tl = el("span"); tl.innerHTML = tile(s.cat);
     const gr = el("div", "grow");
     // al massimo 2 righe: titolo (con l'eventuale prova gratuita) e una riga secondaria
     const ttl = el("div", "ttl"); ttl.append(el("span", null, s.name));
@@ -1339,20 +1438,54 @@ function renderSubs(v) {
     gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? `rinnovo ${fmtDM(c)} · ${who}` : `${who} · rinnovo ${fmtDM(c)}`) : (t.members.length ? `tua ${chf(my)} · ${who}` : `${who} · tua ${chf(my)}`)));
     const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if (t.cycle > 1) right.append(el("span", "per", PER[t.cycle]));
     row.append(tl.firstChild, gr, right);
-    row.addEventListener("click", () => editSub(s));
+    tappable(row, () => editSub(s));
     g.append(row);
   }
   v.append(g, el("div", "secfoot", `La tua parte ≈ ${chf(mine)} al mese`));
 }
 
 // ---------- foglio a schermo intero ----------
-let sheetSave = null;
+let sheetSave = null, sheetOpener = null;
+/* Finestre (foglio, tutorial, blocco): il focus entra, resta dentro (le schede dietro sono inert), Esc chiude e alla chiusura il focus torna dove era. */
+const labelOf = (e) => (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 60);
+const appControls = () => [...document.querySelectorAll('#app button, #app [role="button"], #app [role="checkbox"], #app input, #app select, #app [tabindex="0"]')];
+/** Ricorda quale controllo della pagina ha il focus (la pagina si ridisegna alla chiusura: si ritrova per nome). */
+function rememberOpener() {
+  const a = document.activeElement; if (!a || a === document.body || !$("app").contains(a)) return null;
+  const same = appControls().filter((e) => e.tagName === a.tagName && labelOf(e) === labelOf(a));
+  return { tag: a.tagName, lab: labelOf(a), n: Math.max(0, same.indexOf(a)) };
+}
+function restoreFocus(o) {
+  let t = null;
+  if (o) { const same = appControls().filter((e) => e.tagName === o.tag && labelOf(e) === o.lab); t = same[Math.min(o.n, same.length - 1)] || null; }
+  try { if (!t) { t = $("view"); t.tabIndex = -1; t.addEventListener("blur", () => t.removeAttribute("tabindex"), { once: true }); } t.focus({ preventScroll: true }); } catch (e) {}
+}
+const focusables = (root) => [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((e) => !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
+let lockInert = false;
+/** Dietro a una finestra aperta (blocco, tutorial, foglio) tutto il resto non si raggiunge né con Tab né col lettore di schermo. */
+function updateInert() {
+  const sheetOn = !$("sheet").hidden, tutOn = !$("tut").hidden;
+  for (const [id, on] of [["app", lockInert || sheetOn || tutOn], ["sheet", lockInert || tutOn], ["tut", lockInert]]) { const e = $(id); e.inert = on; if (on) e.setAttribute("aria-hidden", "true"); else e.removeAttribute("aria-hidden"); }
+}
+document.addEventListener("keydown", (e) => {
+  const dlg = !$("lock").hidden ? $("lock") : !$("tut").hidden ? $("tut") : !$("sheet").hidden ? $("sheet") : null;
+  if (!dlg || e.defaultPrevented) return;
+  if (e.key === "Escape") { if (dlg === $("tut") && tutClose) { e.preventDefault(); tutClose(); } else if (dlg === $("sheet")) { e.preventDefault(); $("shCancel").click(); } return; }
+  if (e.key !== "Tab") return;
+  const f = focusables(dlg); if (!f.length) { e.preventDefault(); return; }
+  const first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if (!dlg.contains(a)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+});
 function openSheet(title, build, onSave, saveLabel = "Salva") {
+  if ($("sheet").hidden) sheetOpener = rememberOpener();
   $("shTitle").textContent = title; $("shSave").textContent = saveLabel; $("shSave").hidden = false;
   const body = $("shBody"); body.textContent = ""; body.scrollTop = 0;
-  sheetSave = onSave; build(body); $("sheet").hidden = false;
+  sheetSave = onSave; build(body); $("sheet").hidden = false; updateInert();
+  try { $("shTitle").focus({ preventScroll: true }); } catch (e) {} // il focus entra nel foglio: il lettore di schermo legge il titolo
 }
-function closeSheet() { $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; render(); }
+function closeSheet() { const o = sheetOpener; sheetOpener = null; $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; updateInert(); render(); if (lockInert) return; restoreFocus(o); }
 $("shCancel").addEventListener("click", closeSheet);
 $("shSave").addEventListener("click", () => { if (sheetSave && sheetSave() !== false) closeSheet(); });
 const setSaveEnabled = (ok) => { $("shSave").disabled = !ok; };
@@ -1419,7 +1552,7 @@ function editSub(sub) {
         body.append(el("div", "sechead", "Rinnovo"));
         const g = el("div", "group");
         const r = el("div", "row"); r.append(el("span", "grow", "Mese del rinnovo"));
-        const sel = el("select", "in"); MONTHS.forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
+        const sel = el("select", "in"); sel.setAttribute("aria-label", "Mese del rinnovo"); MONTHS.forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
         sel.addEventListener("change", () => { d.renewal = +sel.value; draw(); }); r.append(sel); g.append(r);
         const r4 = el("div", "row"); const s2 = el("div", "seg");
         for (const [val, lab] of [["rate", "Una rata al mese"], ["unica", "Tutto al rinnovo"]]) { const b = el("button", d.split === val ? "sel" : null, lab); b.addEventListener("click", () => { d.split = val; draw(); }); s2.append(b); }
@@ -1446,9 +1579,9 @@ function editSub(sub) {
         const x = el("button", "iconbtn", "✕"); x.setAttribute("aria-label", "Rimuovi persona"); x.addEventListener("click", () => { d.members.splice(i, 1); draw(); });
         r.append(n1, s1, x); gm.append(r);
       });
-      const add = el("div", "row tap"); add.append(el("span", "grow link", "+ Aggiungi persona")); add.addEventListener("click", () => { d.members.push({ name: "", share: 0 }); draw(); }); gm.append(add);
-      const eq = el("div", "row tap"); eq.append(el("span", "grow link", "Dividi in parti uguali (te incluso)"));
-      eq.addEventListener("click", () => { const named = d.members.filter((x) => x.name.trim()); if (!d.total || !named.length) { toast("Inserisci prima il costo e almeno un nome"); return; } const each = rappen(d.total / (named.length + 1)); named.forEach((x) => (x.share = each)); draw(); });
+      const add = el("div", "row"); add.append(el("span", "grow link", "+ Aggiungi persona")); tappable(add, () => { d.members.push({ name: "", share: 0 }); draw(); }); gm.append(add);
+      const eq = el("div", "row"); eq.append(el("span", "grow link", "Dividi in parti uguali (te incluso)"));
+      tappable(eq, () => { const named = d.members.filter((x) => x.name.trim()); if (!d.total || !named.length) { toast("Inserisci prima il costo e almeno un nome"); return; } const each = rappen(d.total / (named.length + 1)); named.forEach((x) => (x.share = each)); draw(); });
       gm.append(eq); body.append(gm);
       const mineEl = el("div", "secfoot"); mineEl.id = "mineNote"; body.append(mineEl);
       // da quando vale il cambio
@@ -1497,7 +1630,7 @@ function editSub(sub) {
       }
       if (!d.trialEnd) {
         const rn = el("div", "row"); rn.append(el("span", "grow", "Preavviso di disdetta"));
-        const sn = el("select", "in"); [[0, "Nessuno"], [7, "7 giorni"], [14, "14 giorni"], [30, "1 mese"], [60, "2 mesi"], [90, "3 mesi"]].forEach(([vv, lab]) => sn.append(new Option(lab, vv))); sn.value = d.notice || 0;
+        const sn = el("select", "in"); sn.setAttribute("aria-label", "Preavviso di disdetta"); [[0, "Nessuno"], [7, "7 giorni"], [14, "14 giorni"], [30, "1 mese"], [60, "2 mesi"], [90, "3 mesi"]].forEach(([vv, lab]) => sn.append(new Option(lab, vv))); sn.value = d.notice || 0;
         sn.addEventListener("change", () => { d.notice = +sn.value; draw(); }); rn.append(sn); gr.append(rn);
       }
       body.append(gr);
@@ -1507,26 +1640,26 @@ function editSub(sub) {
       body.append(el("div", "secfoot", summary));
       if (!isNew) {
         const gd = el("div", "group"); gd.style.marginTop = "18px";
-        const rdl = el("div", "row tap"); const lbl = el("span", "grow danger", delConfirm ? "Tocca di nuovo per eliminare" : "Elimina abbonamento");
-        rdl.append(lbl); rdl.addEventListener("click", () => {
-          if (!delConfirm) { delConfirm = true; lbl.textContent = "Tocca di nuovo per eliminare"; return; }
+        const rdl = el("div", "row"); const lbl = el("span", "grow danger", delConfirm ? "Tocca di nuovo per eliminare" : "Elimina abbonamento");
+        rdl.append(lbl); tappable(rdl, () => {
+          if (!delConfirm) { delConfirm = true; lbl.textContent = "Tocca di nuovo per eliminare"; rdl.setAttribute("aria-label", "Tocca di nuovo per eliminare " + d.name); return; }
           S.subs = S.subs.filter((x) => x.id !== sub.id);
           for (const mk in S.payments) for (const pk in S.payments[mk]) if (pk.startsWith(sub.id + "|")) delete S.payments[mk][pk];
           S.reminders = S.reminders.filter((r) => { const had = r.subs.includes(sub.id); r.subs = r.subs.filter((x) => x !== sub.id); return r.all || !had || r.subs.length > 0; }); // niente promemoria rimasti senza abbonamenti
           save(); closeSheet(); toast("Abbonamento eliminato");
-        });
+        }, "Elimina abbonamento " + d.name);
         gd.append(rdl); body.append(gd);
       }
       updateMine(); validate();
     };
     const updateMine = () => {
       const others = d.members.reduce((a, x) => a + (x.share || 0), 0), mine = d.total - others, dp = dup();
-      const n = $("mineNote"); if (n) { n.textContent = dp ? `${dp} compare due volte: usa nomi diversi.` : mine < -0.001 ? `Le quote superano il costo di ${chf(-mine)}.` : `La tua quota: ${chf(mine)} ${PER[d.cycle]}.`; n.style.color = dp || mine < -0.001 ? "var(--late)" : ""; }
+      const n = $("mineNote"); if (n) { n.textContent = dp ? `${dp} compare due volte: usa nomi diversi.` : mine < -0.001 ? `Le quote superano il costo di ${chf(-mine)}: correggile per poter salvare.` : `La tua quota: ${chf(mine)} ${PER[d.cycle]}.`; n.style.color = dp || mine < -0.001 ? "var(--late)" : ""; }
       const box = $("effBox"); if (!box) return; box.textContent = "";
       if (termsChanged()) {
         box.append(el("div", "sechead", "Da quando vale il cambio"));
         const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow", "Vale da"));
-        const sel = el("select", "in");
+        const sel = el("select", "in"); sel.setAttribute("aria-label", "Da quando vale il cambio");
         for (let o = -6; o <= 12; o++) { const dd = new Date(now().getFullYear(), now().getMonth() + o, 1); const op = new Option(o === 0 ? "Questo mese" : o === 1 ? "Il prossimo mese" : `${cap(MONTHS[dd.getMonth()])} ${dd.getFullYear()}`, o); if (o === eff) op.selected = true; sel.append(op); }
         sel.addEventListener("change", () => { eff = +sel.value; updateMine(); });
         r.append(sel); g.append(r); box.append(g);
@@ -1534,11 +1667,13 @@ function editSub(sub) {
         box.append(el("div", "secfoot", `Fino a ${MONTHS[(from.getMonth() + 11) % 12]} resta ${chf(before.total)}; da ${MONTHS[from.getMonth()]} ${from.getFullYear()} diventa ${chf(d.total)}. I pagamenti già segnati non cambiano.`));
       }
     };
-    const validate = () => setSaveEnabled(d.name.trim() && d.total > 0 && !dup());
+    const over = () => d.total - d.members.reduce((a, x) => a + (x.share || 0), 0) < -0.001; // quote oltre il costo: non si salva
+    const validate = () => setSaveEnabled(d.name.trim() && d.total > 0 && !dup() && !over());
     draw();
   }, () => {
     const members = cleanMembers();
     if (!d.name.trim() || !(d.total > 0) || dup()) return false;
+    if (d.total - cleanMembers().reduce((a, x) => a + x.share, 0) < -0.001) { toast("Le quote superano il costo: correggile prima di salvare"); return false; }
     const out = { ...d, name: d.name.trim(), total: round2(d.total), members, billingDay: billing() };
     const startAgo = Math.max(0, monthsAgo(startDate));
     if (isNew || startDate.getTime() !== origDate.getTime()) Object.assign(out, startFields(startDate));
@@ -1665,7 +1800,11 @@ function calendar(container, cv, opts) {
     const c = el(opts.onPick ? "button" : "span", "d", String(d)); const date = new Date(y, m, d), wd = date.getDay();
     if (wd === 0 || wd === 6) c.classList.add("we"); if (sameDay(date, now())) c.classList.add("today");
     const mk = opts.mark(d, n); mk.forEach((x) => c.classList.add(x));
-    if (opts.onPick) { c.setAttribute("aria-label", `${d} ${MONTHS[m]}`); c.addEventListener("click", () => opts.onPick(d)); }
+    // lo stato di un giorno si dice anche a parole (non solo con il colore o il bordo)
+    const STATE = { on: opts.onPick ? "scelto" : "promemoria in arrivo", paused: "promemoria in pausa", past: "promemoria già passato", fires: "qui arriva l'avviso", dot: "c'è un altro promemoria", today: "oggi" };
+    const say = [...mk, ...(c.classList.contains("today") ? ["today"] : [])].map((x) => STATE[x]).filter(Boolean).join(", ");
+    if (opts.onPick) { c.setAttribute("aria-label", `${d} ${MONTHS[m]}${say ? ", " + say : ""}`); c.setAttribute("aria-pressed", mk.includes("on")); c.addEventListener("click", () => opts.onPick(d)); }
+    else if (say) { c.setAttribute("role", "img"); c.setAttribute("aria-label", `${d} ${MONTHS[m]}, ${say}`); }
     days.append(c);
   }
   if (opts.ghostTo && opts.ghostTo > n) for (let d = n + 1; d <= opts.ghostTo; d++) days.append(el("span", "d ghost", String(d)));
@@ -1683,8 +1822,8 @@ function renderReminders(v) {
     h.append(x); v.append(h);
   }
   if (A && A.notificationsAllowed && !A.notificationsAllowed()) {
-    const g = el("div", "group"), r = el("div", "row tap"); r.append(el("span", "grow link", "Attiva le notifiche"));
-    r.addEventListener("click", () => { A.requestNotifications(); }); g.append(r);
+    const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow link", "Attiva le notifiche"));
+    tappable(r, () => { A.requestNotifications(); }); g.append(r);
     v.append(g, el("div", "secfoot", "Serve il tuo permesso perché l'app possa avvisarti nei giorni scelti."));
   }
   if (!S.reminders.length) {
@@ -1712,7 +1851,7 @@ function renderReminders(v) {
   const list = el("div", "group");
   const rank = (r) => isEnded(r) ? 2 : r.on ? 0 : 1;
   [...S.reminders].sort((a, b) => rank(a) - rank(b) || ((nextOcc(a, 1)[0] || 0) - (nextOcc(b, 1)[0] || 0))).forEach((r) => {
-    const ended = isEnded(r), row = el("div", "row tap" + (r.on && !ended ? "" : " off")), gg = el("div", "grow");
+    const ended = isEnded(r), row = el("div", "row" + (r.on && !ended ? "" : " off")), gg = el("div", "grow");
     gg.append(el("div", null, r.label || whenText(r))); gg.firstChild.style.fontWeight = "600";
     if (r.label) gg.append(el("div", "sub", whenText(r)));
     const parts = [], last = lastOcc(r), nx = nextOcc(r, 1)[0];
@@ -1720,10 +1859,10 @@ function renderReminders(v) {
     else { if (nx && r.rep === "mese") parts.push(`Prossimo: ${fmtShort(nx)}`); if (last && r.rep === "mese") parts.push(`fino a ${withYear(last)}`); }
     if (!r.all) parts.push(subsOf(r).map((s) => s.name).join(", ") || "Nessun abbonamento");
     if (parts.length) gg.append(el("div", "sub", parts.join(" · ")));
-    gg.addEventListener("click", () => editReminder(r));
+    tappable(gg, () => editReminder(r));
     row.append(gg);
     if (ended) row.append(el("span", "badge mid", "Terminato"));
-    else { const sw = el("input", "switch"); sw.type = "checkbox"; sw.checked = r.on; sw.setAttribute("aria-label", "Attivo"); sw.addEventListener("change", () => { r.on = sw.checked; save(); render(); }); row.append(sw); }
+    else { const sw = el("input", "switch"); sw.type = "checkbox"; sw.checked = r.on; sw.setAttribute("aria-label", `Attivo: ${r.label || whenText(r)}${r.all ? "" : " (" + subsLabel(r) + ")"}`); sw.addEventListener("change", () => { r.on = sw.checked; save(); render(); }); row.append(sw); }
     list.append(row);
   });
   v.append(list);
@@ -1816,17 +1955,18 @@ function editReminder(rem) {
       body.append(gn);
       // titolo
       body.append(el("div", "sechead", "Titolo della notifica"));
-      const gt = el("div", "group"), rt = el("div", "row"), lt = el("input", "in left"); lt.placeholder = "Facoltativo: se vuoto mostra il totale"; lt.value = d.label; lt.setAttribute("aria-label", "Titolo");
-      lt.addEventListener("input", () => { d.label = lt.value; }); rt.append(lt); gt.append(rt); body.append(gt);
+      const gt = el("div", "group"), rt = el("div", "row"), lt = el("input", "in left");
+      const autoTitle = () => { const chosen = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id)), nx = nextWithMonth(spec(), 1)[0], t = chosen.length ? (nx ? notificationText(chosen, nx.y, nx.m) : notificationText(chosen, now().getFullYear(), now().getMonth())) : null; return t ? t.title : "Nessuna quota"; }; lt.placeholder = "Facoltativo: se vuoto mostra il totale"; lt.value = d.label; lt.setAttribute("aria-label", "Titolo");
+      lt.addEventListener("input", () => { d.label = lt.value; const nt = body.querySelector(".notif .nbTitle"); if (nt) nt.textContent = d.label || autoTitle(); }); /* l'anteprima segue mentre scrivi */ rt.append(lt); gt.append(rt); body.append(gt);
       // abbonamenti
       body.append(el("div", "sechead", "Per quali abbonamenti"));
       const gs = el("div", "group"), ra = el("div", "row"), la = el("label", "grow", "Tutti gli abbonamenti"); la.htmlFor = "allSw";
       const sa = el("input", "switch"); sa.type = "checkbox"; sa.id = "allSw"; sa.checked = d.all; sa.addEventListener("change", () => { d.all = sa.checked; draw(); });
       ra.append(la, sa); gs.append(ra);
       if (!d.all) for (const sb of S.subs) {
-        const on = d.subs.includes(sb.id), r = el("div", "row tap");
+        const on = d.subs.includes(sb.id), r = el("div", "row");
         r.innerHTML = `<span class="ck${on ? " on" : ""}">${on ? "✓" : ""}</span>` + tile(sb.cat) + `<span class="grow">${esc(sb.name)}</span>`;
-        r.addEventListener("click", () => { d.subs = on ? d.subs.filter((x) => x !== sb.id) : [...d.subs, sb.id]; draw(); }); gs.append(r);
+        tappable(r, () => { d.subs = on ? d.subs.filter((x) => x !== sb.id) : [...d.subs, sb.id]; draw(); }, sb.name, "checkbox"); r.setAttribute("aria-checked", on); gs.append(r);
       }
       body.append(gs);
       // anteprima
@@ -1834,12 +1974,12 @@ function editReminder(rem) {
       body.append(el("div", "sechead", "Come arriverà la notifica"));
       if (chosenSubs.length) {
         const nx = nextWithMonth(spec(), 1)[0], t = nx ? notificationText(chosenSubs, nx.y, nx.m) : notificationText(chosenSubs, now().getFullYear(), now().getMonth());
-        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Quote Abbonamenti</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b>${esc(d.label || (t ? t.title : "Nessuna quota"))}</b><p>${esc(t ? t.body : "In questo mese non c'è niente da chiedere.")}</p></div>`;
+        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Quote Abbonamenti</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b class="nbTitle">${esc(d.label || (t ? t.title : "Nessuna quota"))}</b><p>${esc(t ? t.body : "In questo mese non c'è niente da chiedere.")}</p></div>`;
         body.append(nb, el("div", "secfoot", A ? "Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”." : "Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche."));
       } else body.append(el("div", "secfoot", "Scegli almeno un abbonamento per vedere la notifica."));
       if (!isNew) {
-        const gd = el("div", "group"); gd.style.marginTop = "18px"; const rd = el("div", "row tap"), lb = el("span", "grow danger", "Elimina promemoria");
-        rd.append(lb); rd.addEventListener("click", () => { if (!delConfirm) { delConfirm = true; lb.textContent = "Tocca di nuovo per eliminare"; return; } S.reminders = S.reminders.filter((x) => x.id !== d.id); save(); closeSheet(); toast("Promemoria eliminato"); });
+        const gd = el("div", "group"); gd.style.marginTop = "18px"; const rd = el("div", "row"), lb = el("span", "grow danger", "Elimina promemoria");
+        rd.append(lb); tappable(rd, () => { if (!delConfirm) { delConfirm = true; lb.textContent = "Tocca di nuovo per eliminare"; return; } S.reminders = S.reminders.filter((x) => x.id !== d.id); save(); closeSheet(); toast("Promemoria eliminato"); });
         gd.append(rd); body.append(gd);
       }
       setSaveEnabled(d.all || d.subs.length > 0);
@@ -1870,7 +2010,7 @@ function renderSettings(v) {
     b.innerHTML = `${sw}<span>${t.name}</span>`;
     b.addEventListener("click", () => { st.theme = id; save(); applyTheme(); render(); }); th.append(b);
   }
-  const prev = el("div", "iconprev"); prev.setAttribute("aria-label", "Icone degli abbonamenti con questo tema");
+  const prev = el("div", "iconprev"); prev.setAttribute("role", "img"); prev.setAttribute("aria-label", "Icone degli abbonamenti con questo tema");
   for (const c of Object.keys(CATS)) { const w = el("span"); w.innerHTML = tile(c); prev.append(w.firstChild); }
   g1.append(th, prev); v.append(g1);
   if (st.theme === "predefinito") {
@@ -1880,12 +2020,12 @@ function renderSettings(v) {
     const sws = el("div", "swatches");
     const curA = (st.accent || ACCENTS[0][0]).toUpperCase();
     for (const [hex, nm] of ACCENTS) {
-      const b = el("button", hex.toUpperCase() === curA ? "sel" : null, hex.toUpperCase() === curA ? "✓" : ""); b.style.background = hex; b.setAttribute("aria-label", nm); b.title = nm;
+      const b = el("button", hex.toUpperCase() === curA ? "sel" : null, hex.toUpperCase() === curA ? "✓" : ""); b.style.background = hex; b.style.color = onColor(hex); b.setAttribute("aria-label", nm); b.setAttribute("aria-pressed", hex.toUpperCase() === curA); b.title = nm;
       b.addEventListener("click", () => { st.accent = hex; save(); applyTheme(); render(); }); sws.append(b);
     }
     const custom = !ACCENTS.some((a) => a[0].toUpperCase() === curA);
     const lb = el("label", custom ? "sel" : null); lb.title = "Scegli un colore"; lb.setAttribute("aria-label", "Scegli un colore");
-    if (custom) { lb.style.background = curA; lb.textContent = "✓"; }
+    if (custom) { lb.style.background = curA; lb.style.color = onColor(curA); lb.textContent = "✓"; }
     const ci = el("input"); ci.type = "color"; ci.value = curA.toLowerCase(); ci.addEventListener("change", () => { st.accent = ci.value.toUpperCase(); save(); applyTheme(); render(); });
     lb.append(ci); sws.append(lb); gc.append(sws);
     const rb = el("div", "row"); rb.append(el("span", "grow", "Sfondo"));
@@ -1914,8 +2054,8 @@ function renderSettings(v) {
     for (const [val, lab] of [[0, "Subito"], [60, "1 min"], [300, "5 min"]]) { const b = el("button", st.lockDelay === val ? "sel" : null, lab); b.addEventListener("click", () => { st.lockDelay = val; save(); render(); }); s4.append(b); }
     r4.append(s4); g3.append(r4);
     if (st.pinHash && (mode === "pin" || !A)) {
-      const r5 = el("div", "row tap"); r5.append(el("span", "grow link", "Cambia codice"));
-      r5.addEventListener("click", () => verifyLock(() => setPinFlow(() => toast("Codice cambiato")))); g3.append(r5);
+      const r5 = el("div", "row"); r5.append(el("span", "grow link", "Cambia codice"));
+      tappable(r5, () => verifyLock(() => setPinFlow(() => toast("Codice cambiato")))); g3.append(r5);
     }
   }
   const bioFoot = A ? "l'impronta, il volto o il PIN del telefono" : `${BIO_NAME} (se non va, il codice di riserva)`;
@@ -1928,7 +2068,7 @@ function renderSettings(v) {
   for (const [k, lab, ph, type] of [["twint", "Numero TWINT", "079 123 45 67", "tel"], ["sign", "Firma", "Il tuo nome", "text"]]) {
     const r = el("div", "row"), l = el("label", null, lab); l.htmlFor = "set-" + k;
     const i = el("input", "in link"); i.id = "set-" + k; i.type = type; i.placeholder = ph; i.value = st[k];
-    i.addEventListener("change", () => { st[k] = i.value.trim(); save(); }); r.append(l, i); g5.append(r);
+    i.addEventListener("change", () => { if (k === "twint" && !phoneOk(i.value)) { toast("Numero non valido: scrivi un solo numero"); i.value = st[k]; return; } st[k] = i.value.trim(); save(); }); r.append(l, i); g5.append(r);
   }
   // un numero per ogni persona nota (contatti salvati e persone degli abbonamenti)
   const known = new Map();
@@ -1956,23 +2096,23 @@ function renderSettings(v) {
   v.append(el("div", "sechead", "Backup"));
   const g7 = el("div", "group");
   const day = `${keyOf(now())}-${two(now().getDate())}`;
-  const addRow = (text, fn) => { const r = el("div", "row tap"); r.append(el("span", "grow link", text)); r.addEventListener("click", fn); g7.append(r); };
+  const addRow = (text, fn) => { const r = el("div", "row"); r.append(el("span", "grow link", text)); tappable(r, fn); g7.append(r); };
   addRow("Esporta backup", () => exportBackup());
   addRow("Importa backup", () => openBackup());
   addRow("Esporta pagamenti per Excel (CSV)", () => saveFile(`QuoteAbbonamenti-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
   v.append(g7, el("div", "secfoot", (A ? "I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono." : "I dati restano solo su questo dispositivo, dentro l'app: esporta ogni tanto un backup (per esempio su iCloud Drive con “Salva su File”) per non perderli se cambi telefono.") + (st.lastBackup ? ` Ultimo backup: ${fmtDate(new Date(st.lastBackup))}.` : "")));
   // dati
   v.append(el("div", "sechead", "Aiuto"));
-  const gh = el("div", "group"), rh = el("div", "row tap"); rh.append(el("span", "grow link", "Guarda il video tutorial")); rh.addEventListener("click", () => showTutorial(true)); gh.append(rh);
+  const gh = el("div", "group"), rh = el("div", "row"); rh.append(el("span", "grow link", "Guarda il video tutorial")); tappable(rh, () => showTutorial(true)); gh.append(rh);
   v.append(gh, el("div", "secfoot", "Un mini video di 30 secondi su come usare l'app."));
   v.append(el("div", "sechead", "Dati"));
   const g8 = el("div", "group");
-  const r8 = el("div", "row tap"), l8 = el("span", "grow link", "Carica dati di esempio"); let smp = false; r8.append(l8);
-  r8.addEventListener("click", () => { if (S.subs.length && !smp) { smp = true; l8.textContent = "Sostituisce i tuoi dati: tocca di nuovo"; return; } loadSample(); }); g8.append(r8);
-  let wipe = false; const r9 = el("div", "row tap"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
-  r9.addEventListener("click", () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
+  const r8 = el("div", "row"), l8 = el("span", "grow link", "Carica dati di esempio"); let smp = false; r8.append(l8);
+  tappable(r8, () => { if (S.subs.length && !smp) { smp = true; l8.textContent = "Sostituisce i tuoi dati: tocca di nuovo"; return; } loadSample(); }); g8.append(r8);
+  let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
+  tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.7" : "Quote Abbonamenti · versione web 3.7 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.8" : "Quote Abbonamenti · versione web 3.8 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
@@ -1997,12 +2137,14 @@ function openBackup() {
   const handle = (text) => {
     let j; try { j = JSON.parse(text); } catch (e) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
     if (!j || j.v !== 1 || !Array.isArray(j.subs)) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
+    if (tooDeep(j)) { toast("Questo file non è un backup di Quote Abbonamenti (troppo annidato)"); return; }
     dropBadKeys(j);
     const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : "data sconosciuta";
     openSheet("Importa backup", (body) => {
       body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
         el("div", "secfoot", "Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."));
-    }, () => { const keep = lockOnly(S.settings); const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt; migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? "Backup importato" : "Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"); }, "Sostituisci");
+    }, () => { const keep = lockOnly(S.settings), seen = S.settings.tutorialSeen; const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt;
+      if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? "Backup importato" : "Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"); }, "Sostituisci");
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";
@@ -2206,7 +2348,10 @@ function showLock() {
   $("lockPin").hidden = mode !== "pin";
   if (mode === "pin") showPinOnLock();
   else if (A) setTimeout(tryUnlock, 900); // sul web Face ID parte solo toccando il pulsante
+  focusLock();
 }
+/** Il focus entra nella schermata di blocco (pulsante o tastierino). */
+function focusLock() { const L = $("lock"), t = !$("unlockBtn").hidden ? $("unlockBtn") : L.querySelector(".pad button:not([style*=hidden])"); try { if (t) t.focus({ preventScroll: true }); } catch (e) {} }
 function showPinOnLock() {
   const L = $("lock"); L.classList.add("pinmode"); $("lockPin").hidden = false; $("unlockBtn").hidden = true; $("usePinBtn").hidden = true;
   pinPad($("lockPin"), async (pin) => {
@@ -2221,13 +2366,13 @@ let introTimer = null;
 function showIntro() {
   const L = $("lock"); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
   $("lockPin").hidden = true; $("usePinBtn").hidden = true; $("unlockBtn").hidden = false; $("unlockBtn").textContent = "Entra";
-  L.classList.remove("opening", "success", "pinmode"); L.hidden = false; void L.offsetWidth; L.classList.add("intro");
+  L.classList.remove("opening", "success", "pinmode"); L.hidden = false; void L.offsetWidth; L.classList.add("intro"); focusLock();
   const go = () => { clearTimeout(introTimer); L.removeEventListener("click", go); if (!L.hidden && !L.classList.contains("success")) openLock(); };
   L.addEventListener("click", go);
   introTimer = setTimeout(go, 2600);
 }
 /** Con il blocco visibile, quello che c'è sotto non si raggiunge né con Tab né col lettore dello schermo. */
-function setInert(on) { for (const id of ["app", "sheet", "tut"]) { const e = $(id); e.inert = on; if (on) e.setAttribute("aria-hidden", "true"); else e.removeAttribute("aria-hidden"); } }
+function setInert(on) { lockInert = on; updateInert(); }
 let lockTimers = [];
 /** Il blocco si apre con un'animazione di ~1 s: se nel frattempo viene rimesso (showLock) i timer si annullano. */
 const lockIsClosed = () => !$("lock").hidden && !$("lock").classList.contains("success") && !$("lock").classList.contains("opening");
@@ -2249,7 +2394,8 @@ let tutClose = null;
 /** Mini video tutorial (30 secondi) con i pulsanti per continuare. */
 function showTutorial(again) {
   const T = $("tut"), first = !again && !S.subs.length;
-  const close = () => { S.settings.tutorialSeen = true; save(); const v = T.querySelector("video"); if (v) v.pause(); T.hidden = true; T.textContent = ""; tutClose = null; };
+  const opener = rememberOpener();
+  const close = () => { S.settings.tutorialSeen = true; save(); const v = T.querySelector("video"); if (v) v.pause(); T.hidden = true; T.textContent = ""; tutClose = null; updateInert(); if (!lockInert) restoreFocus(opener); };
   tutClose = close;
   T.textContent = "";
   const bar = el("div", "tbar"); bar.append(el("span", null, "Come funziona · 30 secondi"));
@@ -2266,7 +2412,7 @@ function showTutorial(again) {
   if (first) { const ex = el("button", "alt", "Prova con dati di esempio"); ex.addEventListener("click", () => { close(); loadSample(); }); foot.append(ex); }
   else { const rp = el("button", "alt", "Guarda di nuovo"); rp.addEventListener("click", () => { v.currentTime = 0; v.play(); }); foot.append(rp); }
   T.append(bar, body, foot);
-  T.hidden = false;
+  T.hidden = false; updateInert(); try { skip.focus({ preventScroll: true }); } catch (e) {}
   const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
 }
 function tryUnlock() {
@@ -2325,6 +2471,8 @@ if (!A) {
 }
 render();
 if (lockActive()) showLock(); else showIntro();
+if (!A) document.addEventListener("visibilitychange", () => { if (!document.hidden) syncFromStorage(); });
+if (startupNotice) toast(startupNotice, 7000);
 applyPending();
 scheduleNotifications();
 </script>

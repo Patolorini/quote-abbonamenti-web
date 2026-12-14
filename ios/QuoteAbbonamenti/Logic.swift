@@ -31,9 +31,24 @@ func isRenewal(_ sub: Sub, _ m1: Int) -> Bool { sub.cycle <= 1 || cyclePos(sub, 
 func dueShare(_ sub: Sub, _ share: Double, _ m1: Int) -> Double {
     let c = max(1, sub.cycle)
     if c == 1 { return share }
-    if sub.split == "rate" { let rate = rappen(share / Double(c)); return cyclePos(sub, m1) == c - 1 ? round2(share - rate * Double(c - 1)) : rate }
+    if sub.split == "rate" { let r = instalments(share, c); return cyclePos(sub, m1) == c - 1 ? r.last : r.rate }
     return cyclePos(sub, m1) == 0 ? share : 0
 }
+/// Rata e ultima rata di una quota divisa in `c` rate. La rata è arrotondata ai 5 centesimi e l'ultima corregge la differenza.
+/// Con quote piccole (1.00 in 12 rate: 11 × 0.10 = 1.10) l'ultima verrebbe negativa: allora la rata scende al centesimo
+/// sotto (0.08) e l'ultima è positiva (0.12). La somma delle rate dà sempre la quota.
+func instalments(_ share: Double, _ c: Int) -> (rate: Double, last: Double) {
+    guard c > 1 else { return (share, share) }
+    var rate = rappen(share / Double(c))
+    var last = round2(share - rate * Double(c - 1))
+    if last < 0 {
+        rate = max(0, (share / Double(c) * 100 + 1e-9).rounded(.down) / 100)
+        last = max(0, round2(share - rate * Double(c - 1)))
+    }
+    return (rate, last)
+}
+/// Le quote delle altre persone superano il costo (come "Le quote superano il costo" del web): il Salva resta spento.
+func sharesExceedTotal(total: Double, shares: [Double]) -> Bool { total - shares.reduce(0, +) < -0.001 }
 func monthly(_ sub: Sub, _ v: Double) -> Double { v / Double(max(1, sub.cycle)) }
 func nextCharge(_ sub: Sub, from: Date = now()) -> Date? {
     if sub.cycle <= 1 && sub.billingDay == 0 { return nil }
@@ -149,15 +164,16 @@ extension AppData {
         let key = mkey(y, m), n = now()
         var map: [String: Person] = [:], order: [String] = []
         for s in subs {
-            if startOfDay(dateOf(s.createdAt)) > D(y, m + 1, 0) { continue } // abbonamento aggiunto dopo
+            if s.startDate > D(y, m + 1, 0) { continue } // abbonamento aggiunto dopo
             let es = effSub(s, key)
-            for mem in terms(s, key).members {
+            // stessa persona due volte nello stesso abbonamento (nome scritto in due modi): una riga sola, quote sommate
+            for mem in mergedMembers(terms(s, key).members) {
                 let share = dueShare(es, mem.share, m + 1), pk = personKey(mem.name)
                 if share == 0 || pk.isEmpty { continue }
-                if map[pk] == nil { map[pk] = Person(key: pk, name: mem.name.trimmingCharacters(in: .whitespaces)); order.append(pk) }
+                if map[pk] == nil { map[pk] = Person(key: pk, name: mem.name.jsTrimmed); order.append(pk) }
                 let paid = payments[key]?["\(s.id)|\(pk)"]
                 var due = dueDate(s, y, m)
-                let created = dateOf(s.createdAt)
+                let created = s.startDate
                 if created > due { due = D(created.y, created.mo, created.d, 9) }
                 map[pk]!.items.append(Item(sub: es, share: paid?.amount ?? share, paid: paid, due: due, late: paid != nil ? 0 : max(0, daysBetween(due, n)), y: y, m: m))
             }
@@ -172,13 +188,15 @@ extension AppData {
     }
 
     /// Quote non pagate dei mesi prima di (y, m), per persona (al massimo 5 anni indietro).
-    func arrearsBefore(_ y: Int, _ m: Int) -> [String: (name: String, items: [Item])] {
+    /// `people` permette di riusare i calcoli già fatti (cache dello store); di solito è `peopleFor`.
+    func arrearsBefore(_ y: Int, _ m: Int, people: ((Int, Int) -> [Person])? = nil) -> [String: (name: String, items: [Item])] {
         var out: [String: (name: String, items: [Item])] = [:]
-        guard let first = subs.map({ startOfDay(dateOf($0.createdAt)) }).min() else { return out }
+        let peopleOf: (Int, Int) -> [Person] = people ?? { self.peopleFor($0, $1) }
+        guard let first = subs.map({ $0.startDate }).min() else { return out }
         var d = D(max(first.y, y - 5), first.y < y - 5 ? 0 : first.mo, 1)
         let stop = D(y, m, 1)
         while d < stop {
-            for p in peopleFor(d.y, d.mo) { for it in p.items where it.paid == nil {
+            for p in peopleOf(d.y, d.mo) { for it in p.items where it.paid == nil {
                 out[p.key, default: (p.name, [])].items.append(it)
             } }
             d = D(d.y, d.mo + 1, 1)
@@ -195,9 +213,9 @@ extension AppData {
         }
         lines.append("Totale: \(chf((owed + past).reduce(0) { $0 + $1.share })).")
         if owed.contains(where: { $0.late > 0 }), let first = owed.map(\.due).min() { lines.append("Era da pagare entro \(fmtShort(first)).") }
-        let t = settings.twint.trimmingCharacters(in: .whitespaces)
+        let t = settings.twint.jsTrimmed
         lines.append(t.isEmpty ? "Puoi mandarmeli con TWINT? Grazie!" : "Puoi mandarmeli con TWINT al \(t)? Grazie!")
-        let sg = settings.sign.trimmingCharacters(in: .whitespaces)
+        let sg = settings.sign.jsTrimmed
         if !sg.isEmpty { lines.append(sg) }
         return lines.joined(separator: "\n")
     }
@@ -233,6 +251,40 @@ extension AppData {
             lines.append([cell(mk), cell(cap(parts.count > 1 ? parts[1] : "")), cell(names[parts.first ?? ""] ?? "(eliminato)"), String(format: "%.2f", p.amount), "\(two(d.d)).\(two(d.mo + 1)).\(d.y)"].joined(separator: ";"))
         } }
         return "\u{FEFF}" + lines.joined(separator: "\r\n")
+    }
+}
+
+/// Cache dei calcoli del calendario: `peopleFor` e `arrearsBefore` (che chiama `peopleFor` fino a 60 volte) non si rifanno
+/// a ogni disegno di una vista. Vale per una "versione" dei dati (`revision`, che l'app aumenta a ogni modifica) e per un giorno
+/// (i ritardi cambiano a mezzanotte). Non è osservata: usarla mentre si disegna non provoca altri disegni.
+final class ScheduleCache {
+    private var revision = -1
+    private var day: TimeInterval = 0
+    private var peopleCache: [Int: [Person]] = [:]
+    private var arrearsCache: [Int: [String: (name: String, items: [Item])]] = [:]
+    /// Quante volte si è dovuto calcolare davvero `peopleFor` (per i test).
+    private(set) var misses = 0
+
+    private func validate(_ rev: Int, _ today: Date) {
+        let d = startOfDay(today).timeIntervalSince1970
+        if rev != revision || d != day { peopleCache = [:]; arrearsCache = [:]; revision = rev; day = d }
+    }
+    func people(_ data: AppData, revision rev: Int, _ y: Int, _ m: Int, today: Date = now()) -> [Person] {
+        validate(rev, today)
+        let k = y * 12 + m
+        if let c = peopleCache[k] { return c }
+        misses += 1
+        let v = data.peopleFor(y, m)
+        peopleCache[k] = v
+        return v
+    }
+    func arrears(_ data: AppData, revision rev: Int, _ y: Int, _ m: Int, today: Date = now()) -> [String: (name: String, items: [Item])] {
+        validate(rev, today)
+        let k = y * 12 + m
+        if let c = arrearsCache[k] { return c }
+        let v = data.arrearsBefore(y, m, people: { [unowned self] yy, mm in self.people(data, revision: rev, yy, mm, today: today) })
+        arrearsCache[k] = v
+        return v
     }
 }
 

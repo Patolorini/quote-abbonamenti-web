@@ -258,6 +258,7 @@ public final class Notifier {
             SharedPreferences p = prefs(c);
             JSONArray pending = new JSONArray(p.getString("pending", "[]"));
             JSONArray items = new JSONArray(itemsJson);
+            if (pending.length() + items.length() > 500) return;
             long now = System.currentTimeMillis();
             for (int i = 0; i < items.length(); i++) {
                 JSONObject it = items.getJSONObject(i);
@@ -268,10 +269,35 @@ public final class Notifier {
         } catch (Exception ignored) { }
     }
 
+    /** Pagamenti consegnati al JS ma non ancora confermati dal salvataggio dei dati (vedi takePending/consumeAwaitingAck). */
+    static final String PREF_PENDING_TAKEN = "pending_taken";
+    private static volatile boolean awaitingAck = false;
+
+    /**
+     * Consegna i pagamenti in attesa. Non li cancella: li sposta in "pending_taken", che resta finché Bridge.saveData
+     * non salva i dati (consumeAwaitingAck). Se l'app viene chiusa tra la consegna e il salvataggio, alla prossima
+     * apertura vengono riconsegnati (il JS ignora quelli già segnati, quindi nessun doppione).
+     */
     static synchronized String takePending(Context c) {
         SharedPreferences p = prefs(c);
-        String s = p.getString("pending", "[]");
-        p.edit().remove("pending").apply();
-        return s;
+        JSONArray all = new JSONArray();
+        try {
+            JSONArray taken = new JSONArray(p.getString(PREF_PENDING_TAKEN, "[]"));
+            JSONArray fresh = new JSONArray(p.getString("pending", "[]"));
+            for (int i = 0; i < taken.length(); i++) all.put(taken.get(i));
+            for (int i = 0; i < fresh.length(); i++) all.put(fresh.get(i));
+        } catch (Exception ignored) { }
+        if (all.length() == 0) return "[]";
+        // commit(): scrittura subito su disco, prima di restituire l'elenco.
+        p.edit().putString(PREF_PENDING_TAKEN, all.toString()).remove("pending").commit();
+        awaitingAck = true;
+        return all.toString();
+    }
+
+    /** Vero (una sola volta) se dopo l'ultimo takePending i dati non sono ancora stati salvati: il chiamante cancella pending_taken. */
+    static synchronized boolean consumeAwaitingAck() {
+        boolean r = awaitingAck;
+        awaitingAck = false;
+        return r;
     }
 }

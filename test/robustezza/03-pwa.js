@@ -115,7 +115,7 @@ const S = require('./server');
     const ev = await changed;
     let k1 = []; for (let i = 0; i < 20; i++) { await p2.waitForTimeout(250); k1 = await p2.evaluate(() => caches.keys()); if (!k1.includes('quote-v31')) break; }
     L.check('aggiornamento: il nuovo service worker prende il controllo da solo', ev === 'controllerchange', ev);
-    L.check('aggiornamento: le cache "quote-*" vecchie vengono cancellate, resta solo la nuova', k1.filter((k) => k.startsWith('quote-')).join() === 'quote-v34', k1.join(','));
+    L.check('aggiornamento: le cache "quote-*" vecchie vengono cancellate, resta solo la nuova', k1.filter((k) => k.startsWith('quote-')).join() === 'quote-v35', k1.join(','));
     L.check('aggiornamento: non tocca le cache di altre app', k1.includes('altra-app'), k1.join(','));
     await c2.setOffline(true);
     await p2.reload().catch(() => {}); await L.waitReady(p2).catch(() => {});
@@ -137,7 +137,7 @@ const S = require('./server');
     await warm.goto(U + '/index.html', { waitUntil: 'commit' });
     await warm.waitForFunction(() => document.getElementById('lock') && !!document.body, null, { timeout: 20000 }).catch(() => {});
     const dt = Date.now() - t0;
-    L.check('rete lentissima (server risponde dopo 7 s): l\'app parte subito dalla copia salvata (<2 s)', dt < 2000, `parte dopo ${dt} ms: il service worker aspetta la rete prima di usare la cache (nessun timeout)`);
+    L.check('rete lentissima (server risponde dopo 7 s): l\'app parte dalla copia salvata dopo il timeout di rete di 3 s (<4 s; il timeout scelto e 3 s, non 2)', dt < 4000, `parte dopo ${dt} ms: il service worker aspetta la rete prima di usare la cache (nessun timeout)`);
     await warm.close(); sv.knobs.delayIndex = 0;
     const w2 = await ctx.newPage(); sv.knobs.indexStatus = 503;
     await w2.goto(U + '/index.html').catch(() => {});

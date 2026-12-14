@@ -16,14 +16,14 @@ struct CalendarGrid: View {
             HStack {
                 Button { step(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Mese precedente")
                 Spacer()
-                Text(verbatim: "\(cap(MONTHS[m])) \(y)").font(.system(size: 16, weight: .bold)).foregroundStyle(pal.fg)
+                Text(verbatim: "\(cap(MONTHS[m])) \(y)").fs(16, .bold).foregroundStyle(pal.fg)
                 Spacer()
                 Button { step(1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Mese successivo")
-            }.foregroundStyle(pal.accent).font(.system(size: 17, weight: .semibold))
+            }.foregroundStyle(pal.accentText).fs(17, .semibold)
             // griglia a settimane: ogni casella ha un identificativo unico (con LazyVGrid i giorni si confondevano)
             HStack(spacing: 2) {
                 ForEach(0..<7, id: \.self) { i in
-                    Text(String(Array("LMMGVSD")[i])).font(.system(size: 11, weight: .semibold)).foregroundStyle(pal.ink2).frame(maxWidth: .infinity)
+                    Text(String(Array("LMMGVSD")[i])).fs(11, .semibold).foregroundStyle(pal.ink2).frame(maxWidth: .infinity)
                 }
             }
             let cells: [Int] = Array(repeating: 0, count: offset) + Array(1...n) + (ghostTo > n ? Array((n + 1)...ghostTo).map { -$0 } : [])
@@ -35,7 +35,7 @@ struct CalendarGrid: View {
                             let v = k < weeks[w].count ? weeks[w][k] : 0
                             Group {
                                 if v > 0 { dayCell(v, n) }
-                                else if v < 0 { Text("\(-v)").font(.system(size: 15)).foregroundStyle(pal.ink2.opacity(0.4)).strikethrough() }
+                                else if v < 0 { Text("\(-v)").fs(15).foregroundStyle(pal.ink2.opacity(0.4)).strikethrough() }
                                 else { Color.clear }
                             }
                             .frame(maxWidth: .infinity).frame(height: 36)
@@ -49,8 +49,8 @@ struct CalendarGrid: View {
 
     @ViewBuilder private func dayCell(_ d: Int, _ n: Int) -> some View {
         let mk = mark(d, n), date = D(y, m, d), we = date.wd == 0 || date.wd == 6, today = sameDay(date, now())
-        let label = Text("\(d)").font(.system(size: 15, weight: mk.contains("on") || today ? .bold : .regular))
-            .foregroundStyle(mk.contains("past") ? pal.accent : mk.contains("on") ? pal.onAccent : mk.contains("paused") || mk.contains("fires") ? pal.accent : we ? pal.ink2 : pal.fg)
+        let label = Text("\(d)").fs(15, mk.contains("on") || today ? .bold : .regular).lineLimit(1).minimumScaleFactor(0.5)
+            .foregroundStyle(mk.contains("past") ? pal.accentText : mk.contains("on") ? pal.onAccent : mk.contains("paused") || mk.contains("fires") ? pal.accentText : we ? pal.ink2 : pal.fg)
             .frame(width: 34, height: 34)
             .background {
                 if mk.contains("past") { Circle().strokeBorder(pal.accent.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])) }
@@ -78,7 +78,7 @@ struct RemindersView: View {
         @Bindable var st = store
         VStack(spacing: 0) {
             TopBar("Promemoria") {
-                Button { newOne = true } label: { Image(systemName: "plus").font(.system(size: 24, weight: .medium)) }.accessibilityLabel("Nuovo promemoria")
+                Button { newOne = true } label: { Image(systemName: "plus").fs(24, .medium) }.accessibilityLabel("Nuovo promemoria")
             }
             ScrollView {
                 VStack(spacing: 6) {
@@ -103,8 +103,8 @@ struct RemindersView: View {
                             let pastList: [String] = pastReminders(store.remY, store.remM)
                             if !pastList.isEmpty {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Già passati a \(MONTHS[store.remM])").font(.system(size: FS.sub, weight: .semibold)).foregroundStyle(pal.fg)
-                                    ForEach(pastList.indices, id: \.self) { i in Text(pastList[i]).font(.system(size: FS.sub)).foregroundStyle(pal.fg) }
+                                    Text("Già passati a \(MONTHS[store.remM])").fs(FS.sub, .semibold).foregroundStyle(pal.fg)
+                                    ForEach(pastList.indices, id: \.self) { i in Text(pastList[i]).fs(FS.sub).foregroundStyle(pal.fg) }
                                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 12)
                             }
                         }
@@ -149,9 +149,9 @@ struct RemindersView: View {
                     Button { editing = r } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.label.isEmpty ? whenText(r) : r.label).fontWeight(.semibold).foregroundStyle(pal.fg)
-                            if !r.label.isEmpty { Text(whenText(r)).font(.system(size: FS.sub)).foregroundStyle(pal.ink2) }
+                            if !r.label.isEmpty { Text(whenText(r)).fs(FS.sub).foregroundStyle(pal.ink2) }
                             let det = details(r, ended)
-                            if !det.isEmpty { Text(det).font(.system(size: FS.sub)).foregroundStyle(pal.ink2) }
+                            if !det.isEmpty { Text(det).fs(FS.sub).foregroundStyle(pal.ink2) }
                         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }.buttonStyle(.plain).opacity(r.on && !ended ? 1 : 0.55)
                     if ended { Badge(text: "Terminato", kind: "mid") }
@@ -191,7 +191,7 @@ struct CalendarLegend: View {
             item("passato") { Circle().strokeBorder(pal.accent, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])) }
             Spacer(minLength: 0)
         }
-        .font(.system(size: FS.min)).foregroundStyle(pal.ink2)
+        .fs(FS.min).foregroundStyle(pal.ink2)
         .padding(.horizontal, 16).padding(.bottom, 8)
         .accessibilityElement(children: .combine)
     }

@@ -30,9 +30,9 @@ struct MonthView: View {
         VStack(spacing: 0) {
             TopBar("\(cap(MONTHS[m])) \(y)") {
                 HStack(spacing: 14) {
-                    Button { move(-1) } label: { Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)) }.accessibilityLabel("Mese precedente")
+                    Button { move(-1) } label: { Image(systemName: "chevron.left").fs(20, .semibold) }.accessibilityLabel("Mese precedente")
                     if !isCur { Button("Oggi") { store.viewY = now().y; store.viewM = now().mo } }
-                    Button { move(1) } label: { Image(systemName: "chevron.right").font(.system(size: 20, weight: .semibold)) }.accessibilityLabel("Mese successivo")
+                    Button { move(1) } label: { Image(systemName: "chevron.right").fs(20, .semibold) }.accessibilityLabel("Mese successivo")
                 }
             }
             ScrollView {
@@ -54,10 +54,9 @@ struct MonthView: View {
     private func move(_ k: Int) { let d = D(store.viewY, store.viewM + k, 1); store.viewY = d.y; store.viewM = d.mo }
 
     @ViewBuilder private func content(_ y: Int, _ m: Int) -> some View {
-        let data = store.data
-        let arr = data.arrearsBefore(y, m)
+        let arr = store.arrears(y, m)
         let people: [Person] = {
-            var ps = data.peopleFor(y, m)
+            var ps = store.people(y, m)
             for (pk, a) in arr where !ps.contains(where: { $0.key == pk }) { ps.append(Person(key: pk, name: a.name)) }
             return ps.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
         }()
@@ -100,13 +99,13 @@ struct MonthView: View {
         Card {
             VStack(alignment: .leading, spacing: 0) {
                 if due < 0.005 && pastTotal < 0.005 {
-                    Text(cap(MONTHS[m])).font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
-                    Text("✓ Tutti in pari").font(.system(size: 18, weight: .semibold)).foregroundStyle(pal.ok)
+                    Text(cap(MONTHS[m])).fs(FS.sub).foregroundStyle(pal.ink2)
+                    Text("✓ Tutti in pari").fs(18, .semibold).foregroundStyle(pal.ok)
                         .padding(.top, 2).padding(.bottom, 8)
-                    Text("Incassati \(chf(paid))").font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
+                    Text("Incassati \(chf(paid))").fs(FS.sub).foregroundStyle(pal.ink2)
                 } else {
-                    Text("Da incassare a \(MONTHS[m])").font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
-                    Text(chf(due)).font(.system(size: FS.hero, weight: .heavy)).monospacedDigit().foregroundStyle(pal.fg)
+                    Text("Da incassare a \(MONTHS[m])").fs(FS.sub).foregroundStyle(pal.ink2)
+                    Text(chf(due)).fs(FS.hero, .heavy).monospacedDigit().foregroundStyle(pal.fg)
                         .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 2)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
@@ -115,10 +114,10 @@ struct MonthView: View {
                         }
                     }
                     .frame(height: 4).padding(.top, 10).padding(.bottom, 8)
-                    Text("Incassati \(chf(paid)) su \(chf(total))").font(.system(size: FS.sub)).foregroundStyle(pal.ink2)
+                    Text("Incassati \(chf(paid)) su \(chf(total))").fs(FS.sub).foregroundStyle(pal.ink2)
                     let r2 = lateLine(lateCount: lateCount, pastTotal: pastTotal, isFuture: isFuture)
                     if !r2.isEmpty {
-                        Text(r2).font(.system(size: FS.sub)).foregroundStyle(pal.late).padding(.top, 2)
+                        Text(r2).fs(FS.sub).foregroundStyle(pal.late).padding(.top, 2)
                     }
                 }
             }
@@ -193,12 +192,19 @@ struct MonthView: View {
         }
     }
 
+    /// Frase letta da VoiceOver per una quota: nome, importo, stato e (se da pagare) la scadenza o il cambio di prezzo.
+    private func itemSpoken(_ it: Item, extra: String?) -> String {
+        var t = "\(it.sub.name), \(chf(it.share)), "
+        if let p = it.paid { t += "pagato il \(fmtShort(dateOf(p.on)))" } else { t += "da pagare" + (extra.map { ", " + $0 } ?? "") }
+        return t
+    }
+
     private func itemRow(_ it: Item, pk: String, y: Int, m: Int, hdr: PersonHeader, last: Bool) -> some View {
         let isPaid = it.paid != nil
-        let hint: String = it.paid.map { "Pagato il \(fmtShort(dateOf($0.on)))" } ?? ""
+        let extra: String? = isPaid ? nil : (changeText(it, pk: pk, y: y, m: m) ?? dueText(it, hdr: hdr) ?? (it.sub.cycle > 1 ? rateText(it, pk: pk, y: y, m: m) : nil))
         return Row(last: last) {
             Button { store.togglePaid(it, pk); UIImpactFeedbackGenerator(style: .light).impactOccurred() } label: { CheckCircle(on: isPaid) }
-                .buttonStyle(.plain).accessibilityLabel("\(it.sub.name) pagato").accessibilityHint(hint)
+                .buttonStyle(.plain)
             Tile(cat: it.sub.cat)
             VStack(alignment: .leading, spacing: 2) {
                 Text(it.sub.name).foregroundStyle(isPaid ? pal.ink2 : pal.fg)
@@ -206,6 +212,12 @@ struct MonthView: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
             Text(chf(it.share)).monospacedDigit().foregroundStyle(isPaid ? pal.ink2 : pal.fg)
         }
+        // per VoiceOver la riga è un solo elemento: "Spotify, CHF 5.75, da pagare", e si tocca due volte per segnare
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(itemSpoken(it, extra: extra))
+        .accessibilityHint(isPaid ? "Tocca due volte per segnare come non pagato" : "Tocca due volte per segnare come pagato")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { store.togglePaid(it, pk) }
     }
 
     /// Al massimo una riga sotto il nome: nuovo prezzo > scadenza diversa > rata.
@@ -213,11 +225,11 @@ struct MonthView: View {
         let change: String? = changeText(it, pk: pk, y: y, m: m)
         let due: String? = dueText(it, hdr: hdr)
         if let change {
-            Text(change).font(.system(size: FS.sub, weight: .semibold)).foregroundStyle(pal.warn).fixedSize(horizontal: false, vertical: true)
+            Text(change).fs(FS.sub, .semibold).foregroundStyle(pal.warn).fixedSize(horizontal: false, vertical: true)
         } else if let due {
-            Text(due).font(.system(size: FS.sub)).foregroundStyle(pal.ink2).lineLimit(1).truncationMode(.tail)
+            Text(due).fs(FS.sub).foregroundStyle(pal.ink2).fixedSize(horizontal: false, vertical: true)
         } else if it.sub.cycle > 1 {
-            Text(rateText(it, pk: pk, y: y, m: m)).font(.system(size: FS.sub)).foregroundStyle(pal.ink2).fixedSize(horizontal: false, vertical: true)
+            Text(rateText(it, pk: pk, y: y, m: m)).fs(FS.sub).foregroundStyle(pal.ink2).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -248,14 +260,14 @@ struct MonthView: View {
         let open = expanded.contains(p.key)
         let sum: Double = past.reduce(0) { $0 + $1.share }
         Button {
-            withAnimation(.easeOut(duration: 0.2)) { if open { expanded.remove(p.key) } else { expanded.insert(p.key) } }
+            withMotion(.easeOut(duration: 0.2)) { if open { expanded.remove(p.key) } else { expanded.insert(p.key) } }
         } label: {
             HStack(spacing: 10) {
                 Text(past.count == 1 ? "1 mese passato non pagato" : "\(past.count) mesi passati non pagati")
                     .foregroundStyle(pal.fg).frame(maxWidth: .infinity, alignment: .leading)
                 Text(chf(sum)).fontWeight(.semibold).monospacedDigit().foregroundStyle(pal.late)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
-                    .rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(pal.ink2)
+                Image(systemName: "chevron.right").fs(14, .semibold)
+                    .rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(pal.ink2).accessibilityHidden(true)
             }
             .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48).contentShape(Rectangle())
         }.buttonStyle(.plain)
@@ -267,15 +279,23 @@ struct MonthView: View {
                         var d = store.data; d.setPaid(it.y, it.m, it.sub.id, p.key, it.share, true); store.data = d
                         store.show("\(p.name): \(it.sub.name) di \(MONTHS[it.m]) pagato")
                     } label: { CheckCircle(on: false) }
-                        .buttonStyle(.plain).accessibilityLabel("\(it.sub.name) di \(MONTHS[it.m]) pagato")
+                        .buttonStyle(.plain)
                     Tile(cat: it.sub.cat)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(it.sub.name) · \(MONTHS[it.m])\(it.y != y ? " \(it.y)" : "")").foregroundStyle(pal.fg)
-                        Text("\(it.late) g di ritardo").font(.system(size: FS.sub)).foregroundStyle(pal.late).lineLimit(1)
+                        Text("\(it.late) g di ritardo").fs(FS.sub).foregroundStyle(pal.late).lineLimit(1)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Text(chf(it.share)).monospacedDigit().foregroundStyle(pal.fg)
                 }
                 .padding(.leading, 28)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(it.sub.name) di \(MONTHS[it.m])\(it.y != y ? " \(it.y)" : ""), \(chf(it.share)), da pagare, \(it.late) giorni di ritardo")
+                .accessibilityHint("Tocca due volte per segnare come pagato")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    var d = store.data; d.setPaid(it.y, it.m, it.sub.id, p.key, it.share, true); store.data = d
+                    store.show("\(p.name): \(it.sub.name) di \(MONTHS[it.m]) pagato")
+                }
             }
         }
     }
@@ -290,7 +310,7 @@ struct MonthView: View {
                 let paidSum: Double = p.items.filter { $0.paid != nil }.reduce(0) { $0 + $1.share }
                 let lastPerson = i == settled.count - 1
                 Button {
-                    withAnimation(.easeOut(duration: 0.2)) {
+                    withMotion(.easeOut(duration: 0.2)) {
                         if isOpen { expandedPaid.remove(p.key) } else { expandedPaid.insert(p.key) }
                     }
                 } label: {
@@ -298,8 +318,8 @@ struct MonthView: View {
                         Text(p.name).foregroundStyle(pal.ink2).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         Text("✓").fontWeight(.semibold).foregroundStyle(pal.ok)
                         Text(chf(paidSum)).monospacedDigit().foregroundStyle(pal.ink2)
-                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
-                            .rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(pal.ink2)
+                        Image(systemName: "chevron.right").fs(14, .semibold)
+                            .rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(pal.ink2).accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48).contentShape(Rectangle())
                 }
@@ -347,7 +367,7 @@ struct PhoneField: View {
         HStack(spacing: 8) {
             TextField("Aggiungi numero", text: $text)
                 .keyboardType(.phonePad).textContentType(.telephoneNumber)
-                .multilineTextAlignment(.trailing).foregroundStyle(pal.accent)
+                .multilineTextAlignment(.trailing).foregroundStyle(phoneIsValid(text) ? pal.accentText : pal.late)
                 .focused($focused)
                 .accessibilityLabel("Numero di \(name)")
                 .onAppear { text = store.data.contacts[pk] ?? "" }
@@ -356,14 +376,19 @@ struct PhoneField: View {
                 .onDisappear { saveNumber() }
             if focused {
                 Button("Salva") { focused = false }
-                    .font(.system(size: FS.sub, weight: .semibold)).foregroundStyle(pal.accent).buttonStyle(.plain)
+                    .fs(FS.sub, .semibold).foregroundStyle(pal.accentText).buttonStyle(.plain)
             }
         }
     }
 
     private func saveNumber() {
-        let v = text.trimmingCharacters(in: .whitespaces)
+        let v = text.jsTrimmed
         if (store.data.contacts[pk] ?? "") == v { return }
+        if !phoneIsValid(v) { // più di 15 cifre non è un numero: non si salva, si torna a quello di prima
+            store.show("Numero troppo lungo: al massimo \(MAX_PHONE_DIGITS) cifre")
+            text = store.data.contacts[pk] ?? ""
+            return
+        }
         if v.isEmpty { store.data.contacts.removeValue(forKey: pk) } else { store.data.contacts[pk] = v }
         if !v.isEmpty { store.show(fromMonth ? "Numero salvato · lo cambi in Impostazioni" : "Numero salvato") }
     }

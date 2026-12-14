@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 // Date sul calendario gregoriano, mesi da 0 a 11 come nella versione web.
 
@@ -50,7 +51,26 @@ func daysBetween(_ a: Date, _ b: Date) -> Int { cal.dateComponents([.day], from:
 func round2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
 func rappen(_ x: Double) -> Double { (x * 20).rounded() / 20 }
 func chf(_ n: Double) -> String { "CHF " + String(format: "%.2f", round2(n)) }
-func personKey(_ n: String) -> String { n.trimmingCharacters(in: .whitespaces).lowercased() }
+/// Spazi che `String.prototype.trim()` di JavaScript toglie: spazio, tab, a capo, NBSP, BOM e gli spazi Unicode (WhiteSpace + LineTerminator).
+func isJSSpace(_ u: Unicode.Scalar) -> Bool {
+    switch u.value {
+    case 0x09...0x0D, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF: return true
+    default: return false
+    }
+}
+extension String {
+    /// Come `trim()` del web (a capo, BOM e NBSP compresi), così la stessa persona ha la stessa chiave su tutte le piattaforme.
+    var jsTrimmed: String {
+        let v = Array(self.unicodeScalars)
+        var a = 0, b = v.count
+        while a < b && isJSSpace(v[a]) { a += 1 }
+        while b > a && isJSSpace(v[b - 1]) { b -= 1 }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: v[a..<b])
+        return String(out)
+    }
+}
+func personKey(_ n: String) -> String { n.jsTrimmed.lowercased() }
 /// Importo massimo accettato (CHF) in campi e backup: oltre, le statistiche e le somme perdono senso.
 let MAX_AMOUNT = 100_000.0
 /// Importo valido: finito, non negativo, al massimo MAX_AMOUNT (altrimenti 0 o il massimo).
@@ -84,12 +104,52 @@ func parseAmount(_ s: String) -> Double {
 func amountText(_ v: Double) -> String { v > 0 ? String(format: "%.2f", v) : "" }
 
 private let isoFrac: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f }()
-private let isoPlain: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f }()
-private let isoDay: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withFullDate]; f.timeZone = TimeZone.current; return f }()
+private let utcCal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(secondsFromGMT: 0)!; return c }()
+private let isoRegex = try! NSRegularExpression(pattern: #"^(\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?\s*(Z|z|[+-]\d{2}(?::?\d{2})?)?$"#)
 func isoString(_ d: Date) -> String { isoFrac.string(from: d) }
+/// Giorno AAAA-MM-GG (calendario gregoriano, senza fuso orario).
+func isoDayParts(_ s: String?) -> (y: Int, m: Int, d: Int)? {
+    guard let s, s.utf8.count == 10, let m = isoRegex.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)), m.range(at: 4).location == NSNotFound else { return nil }
+    let ns = s as NSString
+    guard let y = Int(ns.substring(with: m.range(at: 1))), let mo = Int(ns.substring(with: m.range(at: 2))), let d = Int(ns.substring(with: m.range(at: 3))) else { return nil }
+    guard (1...12).contains(mo), d >= 1, d <= daysInMonth(y, mo) else { return nil }
+    return (y, mo, d)
+}
+private func daysInMonth(_ y: Int, _ m: Int) -> Int {
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+    return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+}
+/// "AAAA-MM-GG" del giorno locale di `d`.
+func dayOnly(_ d: Date) -> String { String(format: "%04d-%02d-%02d", d.y, d.mo + 1, d.d) }
+/// Legge le date che arrivano da web, Android e altre app: con o senza decimali di secondo (anche microsecondi),
+/// con `Z` o scarto d'ora (+02:00, +0200, +02), senza fuso (ora locale, come `new Date("2026-06-01T09:30")` del web)
+/// e il solo giorno AAAA-MM-GG (mezzanotte locale). Date impossibili (30 febbraio, ora 25) danno nil.
 func parseISO(_ s: String?) -> Date? {
-    guard let s, !s.isEmpty else { return nil }
-    return isoFrac.date(from: s) ?? isoPlain.date(from: s) ?? isoDay.date(from: s)
+    guard let s else { return nil }
+    let t = s.jsTrimmed
+    guard !t.isEmpty, let m = isoRegex.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) else { return nil }
+    let ns = t as NSString
+    func g(_ i: Int) -> String? { m.range(at: i).location == NSNotFound ? nil : ns.substring(with: m.range(at: i)) }
+    guard let y = g(1).flatMap({ Int($0) }), let mo = g(2).flatMap({ Int($0) }), let d = g(3).flatMap({ Int($0) }) else { return nil }
+    guard (1...12).contains(mo), d >= 1, d <= daysInMonth(y, mo) else { return nil }
+    let hh = g(4).flatMap { Int($0) } ?? 0, mi = g(5).flatMap { Int($0) } ?? 0, ss = g(6).flatMap { Int($0) } ?? 0
+    guard hh <= 23, mi <= 59, ss <= 59 else { return nil }
+    let frac: Double = g(7).flatMap { Double("0." + $0) } ?? 0
+    var c = DateComponents(); c.year = y; c.month = mo; c.day = d; c.hour = hh; c.minute = mi; c.second = ss
+    var base: Date?
+    if let z = g(8) {
+        var off = 0
+        if z.uppercased() != "Z" {
+            let digits = z.dropFirst().filter { $0 != ":" }
+            let oh = Int(digits.prefix(2)) ?? 0, om = digits.count > 2 ? (Int(digits.dropFirst(2)) ?? 0) : 0
+            guard oh <= 23, om <= 59 else { return nil }
+            off = (oh * 3600 + om * 60) * (z.hasPrefix("-") ? -1 : 1)
+        }
+        base = utcCal.date(from: c).map { $0.addingTimeInterval(-Double(off)) }
+    } else {
+        base = cal.date(from: c)
+    }
+    return base.map { $0.addingTimeInterval(frac) }
 }
 /// Data letta dal testo; se manca o non è valida vale "adesso" (mai il 1970).
 func dateOf(_ s: String?) -> Date { parseISO(s) ?? Date() }
@@ -98,16 +158,32 @@ func dayISO(_ d: Date) -> String { isoString(D(d.y, d.mo, d.d, 12)) }
 /// Il testo se è una data leggibile, altrimenti `fallback`.
 func validISO(_ s: String?, _ fallback: String) -> String { (s != nil && parseISO(s) != nil) ? s! : fallback }
 
-/// Numero in formato internazionale per WhatsApp/SMS (svizzero se inizia con 0). Stessa regola della versione web.
+/// Animazione che rispetta "Riduci movimento": con l'opzione attiva il cambio è immediato.
+func withMotion<R>(_ animation: Animation? = .default, _ body: () throws -> R) rethrows -> R {
+    try withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : animation, body)
+}
+
+/// Cifre di un numero di telefono (senza il "(0)" facoltativo dei numeri svizzeri).
+func phoneDigits(_ phone: String) -> String {
+    let t = phone.jsTrimmed.replacingOccurrences(of: "(0)", with: "")
+    return String(String.UnicodeScalarView(t.unicodeScalars.filter { (u: Unicode.Scalar) -> Bool in u.value >= 48 && u.value <= 57 }))
+}
+/// Massimo di cifre di un numero (E.164): oltre non è un numero telefonico.
+let MAX_PHONE_DIGITS = 15
+/// Vuoto o con al massimo 15 cifre (come la versione web).
+func phoneIsValid(_ phone: String) -> Bool { phoneDigits(phone).count <= MAX_PHONE_DIGITS }
+
+/// Numero in formato internazionale per WhatsApp/SMS (svizzero se inizia con 0). Stessa regola della versione web;
+/// più di 15 cifre non è un numero valido (risposta vuota).
 func intlDigits(_ phone: String) -> String {
-    let t = phone.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "(0)", with: "")
-    let d = String(String.UnicodeScalarView(t.unicodeScalars.filter { (u: Unicode.Scalar) -> Bool in u.value >= 48 && u.value <= 57 }))
+    let t = phone.jsTrimmed.replacingOccurrences(of: "(0)", with: "")
+    let d = phoneDigits(phone)
     let r: String
     if t.hasPrefix("+") { r = d }
     else if d.hasPrefix("00") { r = String(d.dropFirst(2)) }
     else if d.hasPrefix("0") { r = "41" + String(d.dropFirst()) }
     else { r = d.count >= 11 ? d : "" }
-    return r.count >= 8 ? r : ""
+    return r.count >= 8 && r.count <= MAX_PHONE_DIGITS ? r : ""
 }
 /// "3 gen": giorno e mese abbreviato, senza giorno della settimana.
 func fmtDM(_ d: Date) -> String { "\(d.d) \(MONTHS[d.mo].prefix(3))" }

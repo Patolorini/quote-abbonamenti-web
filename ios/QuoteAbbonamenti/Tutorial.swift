@@ -13,10 +13,10 @@ struct TutorialView: View {
         let first = !again && store.data.subs.isEmpty
         VStack(spacing: 0) {
             HStack {
-                Text("Come funziona · 30 secondi").font(.system(size: 14)).foregroundStyle(pal.ink2)
+                Text("Come funziona · 30 secondi").fs(14).foregroundStyle(pal.ink2)
                 Spacer()
-                Button(first ? "Salta" : "Chiudi") { close() }.foregroundStyle(pal.accent)
-            }.padding(.horizontal, 20).frame(height: 44)
+                Button(first ? "Salta" : "Chiudi") { close() }.foregroundStyle(pal.accentText)
+            }.padding(.horizontal, 20).frame(minHeight: 44)
             Group {
                 if let player {
                     VideoPlayer(player: player)
@@ -33,7 +33,7 @@ struct TutorialView: View {
                     close()
                     if first { store.tab = "abbonamenti"; store.openNewSub = true }
                 } label: {
-                    Text(first ? "Aggiungi il primo abbonamento" : "Fatto").font(.system(size: 17, weight: .heavy))
+                    Text(first ? "Aggiungi il primo abbonamento" : "Fatto").fs(17, .heavy)
                         .frame(maxWidth: .infinity).padding(.vertical, 15)
                         .background(pal.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).foregroundStyle(pal.onAccent)
                         .scaleEffect(ended ? 1.03 : 1)
@@ -41,9 +41,9 @@ struct TutorialView: View {
                 Button {
                     if first { close(); store.loadSample() } else { player?.seek(to: .zero); player?.play(); ended = false }
                 } label: {
-                    Text(first ? "Prova con dati di esempio" : "Guarda di nuovo").font(.system(size: 16, weight: .bold))
+                    Text(first ? "Prova con dati di esempio" : "Guarda di nuovo").fs(16, .bold)
                         .frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(pal.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).foregroundStyle(pal.accent)
+                        .background(pal.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).foregroundStyle(pal.accentText)
                 }.buttonStyle(.plain)
             }.padding(.horizontal, 20).padding(.bottom, 12)
         }
@@ -51,17 +51,17 @@ struct TutorialView: View {
         .background(pal.bg.ignoresSafeArea())
         .onAppear {
             player?.isMuted = true
-            player?.play()
+            if !UIAccessibility.isReduceMotionEnabled { player?.play() } // con "Riduci movimento" il video parte solo se lo si avvia
         }
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { _ in
-            withAnimation(.easeInOut(duration: 0.4).repeatCount(3, autoreverses: true)) { ended = true }
+            withMotion(.easeInOut(duration: 0.4).repeatCount(3, autoreverses: true)) { ended = true }
         }
         .onDisappear { player?.pause() }
     }
 
     private func close() {
         player?.pause()
-        withAnimation(.easeOut(duration: 0.3)) {
+        withMotion(.easeOut(duration: 0.3)) {
             store.data.settings.tutorialSeen = true
             store.tutorialAgain = false
         }

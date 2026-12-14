@@ -45,7 +45,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   L.check("Spotify (Giulia) scade ven 19 giu; Netflix (Marco) in ritardo dal 1", /entro 19 giu/.test(mt) && /in ritardo di 14 giorni/.test(mt), mt);
   // --- pausa
   await L.tab(p, "Promemoria");
-  const sw = p.locator(".row.tap:has-text('Chiedi i soldi') input.switch"); await sw.uncheck();
+  const sw = p.locator(".row:has(.tap):has-text('Chiedi i soldi') input.switch"); await sw.uncheck();
   st = await L.S(p); L.eq("pausa: on=false", st.reminders[1].on, false);
   L.check("lista: 'In pausa'", /In pausa/.test(await L.txt(p)));
   await L.tab(p, "Questo mese");
@@ -60,7 +60,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   L.eq("una volta: rep=una, mese/anno validi", [o.rep, o.onceY >= 2026, o.onceM >= 0 && o.onceM <= 11], ["una", true, true]);
   L.check("lista: 'Una volta:'", /Una volta:/.test(await L.txt(p)), await L.txt(p));
   // --- modifica + elimina con conferma
-  await p.click(".row.tap:has-text('Una volta:')"); L.eq("modifica: titolo", await p.innerText("#shTitle"), "Modifica promemoria");
+  await p.click(".row:has(.tap):has-text('Una volta:')"); L.eq("modifica: titolo", await p.innerText("#shTitle"), "Modifica promemoria");
   await p.click("text=Elimina promemoria"); L.eq("prima conferma: ancora presente", (await L.S(p)).reminders.length, 3);
   await p.click("text=Tocca di nuovo per eliminare"); L.eq("eliminato dopo la seconda pressione", (await L.S(p)).reminders.length, 2);
   // --- data di fine passata
@@ -69,7 +69,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   L.check("data di fine passata: avviso 'nessun avviso'", /nessun avviso|Nessun avviso/.test(await p.innerText("#shBody")), (await p.innerText("#shBody")).slice(0, 800));
   await p.click("#shCancel");
   // --- giorno 31 testo
-  await p.click(".row.tap:has-text('Chiedi i soldi')");
+  await p.click(".row:has(.tap):has-text('Chiedi i soldi')");
   await p.click('#shBody button:text-is("Ultimo giorno del mese")');
   L.check("ultimo giorno: nota con 30 giugno", /ultimo giorno è il <?b?>?\s*30/.test(await p.innerHTML("#shBody .calnote")) || /30/.test(await p.innerText("#shBody .calnote")), await p.innerText("#shBody .calnote"));
   await p.click("#shSave"); st = await L.S(p); L.eq("giorno 0 salvato", st.reminders[1].day, 0);

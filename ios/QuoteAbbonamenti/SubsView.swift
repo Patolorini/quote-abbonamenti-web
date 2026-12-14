@@ -10,7 +10,7 @@ struct SubsView: View {
     var body: some View {
         VStack(spacing: 0) {
             TopBar("Abbonamenti") {
-                Button { newSub = true } label: { Image(systemName: "plus").font(.system(size: 24, weight: .medium)) }.accessibilityLabel("Nuovo abbonamento")
+                Button { newSub = true } label: { Image(systemName: "plus").fs(24, .medium) }.accessibilityLabel("Nuovo abbonamento")
             }
             ScrollView {
                 VStack(spacing: 6) {
@@ -41,11 +41,11 @@ struct SubsView: View {
                             Text(s.name).fontWeight(.semibold).foregroundStyle(pal.fg).lineLimit(1)
                             if inTrial(s), let e = parseISO(s.trialEnd) { Badge(text: "prova fino \(fmtDM(e))", kind: "mid") }
                         }
-                        Text(subLine(s, t)).font(.system(size: FS.sub)).foregroundStyle(pal.ink2).lineLimit(1).truncationMode(.tail)
+                        Text(subLine(s, t)).fs(FS.sub).foregroundStyle(pal.ink2).lineLimit(1).truncationMode(.tail)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(chf(t.total)).monospacedDigit().foregroundStyle(pal.fg)
-                        if effSub(s, k).cycle > 1 { Text(PER[effSub(s, k).cycle] ?? "").font(.system(size: FS.min)).foregroundStyle(pal.ink2) }
+                        if effSub(s, k).cycle > 1 { Text(PER[effSub(s, k).cycle] ?? "").fs(FS.min).foregroundStyle(pal.ink2) }
                     }
                 }
             }

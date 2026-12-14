@@ -16,6 +16,18 @@ extension Member {
     }
 }
 
+/// Persone con la stessa chiave (stesso nome a meno di maiuscole e spazi) diventano una sola, con le quote sommate:
+/// nell'ordine della prima comparsa, così il risultato è sempre lo stesso. Chi ha il nome vuoto resta com'è.
+func mergedMembers(_ list: [Member]) -> [Member] {
+    var out: [Member] = [], at: [String: Int] = [:]
+    for m in list {
+        let k = personKey(m.name)
+        if k.isEmpty { out.append(m); continue }
+        if let i = at[k] { out[i].share = sanitizeAmount(round2(out[i].share + m.share)) } else { at[k] = out.count; out.append(m) }
+    }
+    return out
+}
+
 struct PriceChange: Codable, Hashable {
     var from: String          // "AAAA-MM"; "0000-01" = dall'inizio
     var total: Double
@@ -34,7 +46,7 @@ extension PriceChange {
         let cy: Int? = (try? c.decodeIfPresent(Int.self, forKey: .cycle)) ?? nil
         let rn: Int? = (try? c.decodeIfPresent(Int.self, forKey: .renewal)) ?? nil
         let sp: String? = (try? c.decodeIfPresent(String.self, forKey: .split)) ?? nil
-        self.init(from: f, total: sanitizeAmount(c.num(.total)), members: c.list(.members, Member.self),
+        self.init(from: f, total: sanitizeAmount(c.num(.total)), members: mergedMembers(c.list(.members, Member.self)),
                   cycle: cy.flatMap { [1, 3, 6, 12].contains($0) ? $0 : nil },
                   renewal: rn.flatMap { (1...12).contains($0) ? $0 : nil },
                   split: sp.flatMap { $0 == "rate" || $0 == "unica" ? $0 : nil })
@@ -52,6 +64,8 @@ struct Sub: Codable, Identifiable, Hashable {
     var members: [Member] = []
     var history: [PriceChange] = []
     var createdAt: String = isoString(Date())
+    /// Giorno d'inizio "AAAA-MM-GG" (campo facoltativo scritto anche dal web dalla 3.7). Se c'è vale più di `createdAt`.
+    var startDay: String? = nil
     var billingDay: Int = 0
     var renewalAlert: Bool = false
     var alertDays: Int = 3
@@ -60,7 +74,13 @@ struct Sub: Codable, Identifiable, Hashable {
 
     init(id: String = uid(), name: String = "") { self.id = id; self.name = name }
 
-    enum CodingKeys: String, CodingKey { case id, name, cat, total, cycle, renewal, split, members, history, createdAt, billingDay, renewalAlert, alertDays, notice, trialEnd }
+    /// Primo giorno dell'abbonamento (mezzanotte locale): `startDay` se valido, altrimenti il giorno locale di `createdAt`.
+    var startDate: Date {
+        if let p = isoDayParts(startDay) { return D(p.y, p.m - 1, p.d) }
+        return startOfDay(dateOf(createdAt))
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, cat, total, cycle, renewal, split, members, history, createdAt, startDay, billingDay, renewalAlert, alertDays, notice, trialEnd }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         let i: String = c.v(.id, "")
@@ -73,10 +93,12 @@ struct Sub: Codable, Identifiable, Hashable {
         cycle = [1, 3, 6, 12].contains(cy) ? cy : 1
         renewal = c.vi(.renewal, 1, 1...12)
         split = c.v(.split, "rate")
-        members = c.list(.members, Member.self)           // un elemento rotto non cancella gli altri
+        members = mergedMembers(c.list(.members, Member.self)) // un elemento rotto non cancella gli altri; nomi doppi = una persona
         history = c.list(.history, PriceChange.self)
         let ca: String? = (try? c.decodeIfPresent(String.self, forKey: .createdAt)) ?? nil
         createdAt = validISO(ca, dayISO(Date()))          // mancante o non valida: oggi, mai il 1970
+        let sd: String? = (try? c.decodeIfPresent(String.self, forKey: .startDay)) ?? nil
+        startDay = isoDayParts(sd?.jsTrimmed) != nil ? sd?.jsTrimmed : nil // giorno non valido: si ignora e vale createdAt
         billingDay = c.vi(.billingDay, 0, 0...31)
         renewalAlert = c.v(.renewalAlert, false)
         alertDays = c.vi(.alertDays, 3, 0...365)
@@ -221,6 +243,9 @@ struct AppData: Codable {
         v = c.v(.v, 1)
         // `subs` deve esserci ed essere una lista; i singoli elementi rotti si scartano senza far fallire il resto
         subs = try c.decode([Lossy<Sub>].self, forKey: .subs).compactMap { $0.value }
+        // id doppi: il primo resta, i successivi diventano "id-2", "id-3"... (sempre uguale a ogni importazione)
+        var seenSub = Set<String>()
+        for i in subs.indices { subs[i].id = uniqueId(subs[i].id, &seenSub) }
         let rawPay: [String: Lossy<[String: Lossy<Payment>]>] = c.v(.payments, [:])
         var pay: [String: [String: Payment]] = [:]
         for (mk, month) in rawPay {
@@ -236,10 +261,29 @@ struct AppData: Codable {
         }
         payments = pay
         reminders = c.list(.reminders, Reminder.self)
+        var seenRem = Set<String>()
+        for i in reminders.indices { reminders[i].id = uniqueId(reminders[i].id, &seenRem) }
         let rawContacts: [String: Lossy<String>] = c.v(.contacts, [:])
         contacts = rawContacts.compactMapValues { $0.value }
         settings = c.v(.settings, Settings())
         exportedAt = try? c.decodeIfPresent(String.self, forKey: .exportedAt)
+    }
+}
+
+/// `id` se non è già in `seen`, altrimenti il primo "id-2", "id-3"... libero. Aggiunge il risultato a `seen`.
+func uniqueId(_ id: String, _ seen: inout Set<String>) -> String {
+    var out = id, n = 2
+    while seen.contains(out) { out = "\(id)-\(n)"; n += 1 }
+    seen.insert(out)
+    return out
+}
+
+extension AppData {
+    /// Copia per il backup: ogni abbonamento ha `startDay` (oltre a `createdAt`), come scrive il web.
+    func withStartDays() -> AppData {
+        var d = self
+        for i in d.subs.indices where isoDayParts(d.subs[i].startDay) == nil { d.subs[i].startDay = dayOnly(d.subs[i].startDate) }
+        return d
     }
 }
 
@@ -253,7 +297,7 @@ extension KeyedDecodingContainer {
     /// Numero scritto come numero o come testo ("5.75"); altrimenti 0. Come `+x || 0` del web.
     func num(_ key: Key, _ def: Double = 0) -> Double {
         if let x = (try? decodeIfPresent(Double.self, forKey: key)) ?? nil { return x }
-        if let t = (try? decodeIfPresent(String.self, forKey: key)) ?? nil, let x = Double(t.trimmingCharacters(in: .whitespaces)) { return x }
+        if let t = (try? decodeIfPresent(String.self, forKey: key)) ?? nil, let x = Double(t.jsTrimmed) { return x }
         return def
     }
     /// Lista in cui gli elementi non leggibili vengono scartati uno per uno.

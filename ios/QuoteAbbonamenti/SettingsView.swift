@@ -86,15 +86,15 @@ struct SettingsView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(THEME_ORDER, id: \.self) { id in
                     let on = store.data.settings.theme == id
-                    Button { withAnimation(.easeOut(duration: 0.25)) { store.data.settings.theme = id } } label: {
+                    Button { withMotion(.easeOut(duration: 0.25)) { store.data.settings.theme = id } } label: {
                         VStack(spacing: 7) {
                             ThemeIcon(id: id, accent: store.data.settings.accent).frame(width: 44, height: 44)
-                            Text(THEMES[id]!.name).font(.system(size: 13, weight: on ? .bold : .regular)).foregroundStyle(pal.fg)
+                            Text(THEMES[id]!.name).fs(13, on ? .bold : .regular).foregroundStyle(pal.fg)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(pal.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? pal.accent : .clear, lineWidth: 2))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).accessibilityLabel("Tema \(THEMES[id]!.name)").accessibilityAddTraits(on ? .isSelected : [])
                 }
             }.padding(12)
             HStack {
@@ -114,13 +114,13 @@ struct SettingsView: View {
         Card {
             Row {
                 Text("Colore principale").frame(maxWidth: .infinity, alignment: .leading)
-                Text(ACCENTS.first { $0.0.uppercased() == cur }?.1 ?? "Su misura").font(.system(size: 14)).foregroundStyle(pal.ink2)
+                Text(ACCENTS.first { $0.0.uppercased() == cur }?.1 ?? "Su misura").fs(14).foregroundStyle(pal.ink2)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                 ForEach(ACCENTS, id: \.0) { a in
-                    Button { store.data.settings.accent = a.0 } label: { swatch(Color(hex: a.0), sel: a.0.uppercased() == cur) }.buttonStyle(.plain).accessibilityLabel(a.1)
+                    Button { store.data.settings.accent = a.0 } label: { swatch(Color(hex: a.0), sel: a.0.uppercased() == cur) }.buttonStyle(.plain).accessibilityLabel(a.1).accessibilityAddTraits(a.0.uppercased() == cur ? .isSelected : [])
                 }
-                ColorPicker("", selection: Binding(get: { Color(hex: store.data.settings.accent) }, set: { c in store.data.settings.accent = c.hexString }), supportsOpacity: false)
+                ColorPicker("Colore su misura", selection: Binding(get: { Color(hex: store.data.settings.accent) }, set: { c in store.data.settings.accent = c.hexString }), supportsOpacity: false)
                     .labelsHidden().overlay { if custom { Circle().strokeBorder(pal.fg, lineWidth: 2).frame(width: 40, height: 40).allowsHitTesting(false) } }
             }.padding(.horizontal, 16).padding(.vertical, 12)
             Rectangle().fill(pal.sep).frame(height: 0.5).padding(.leading, 16)
@@ -135,7 +135,7 @@ struct SettingsView: View {
     private func swatch(_ c: Color, sel: Bool) -> some View {
         ZStack {
             Circle().fill(c).frame(width: 36, height: 36)
-            if sel { Circle().strokeBorder(pal.fg, lineWidth: 2).frame(width: 44, height: 44); Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.white) }
+            if sel { Circle().strokeBorder(pal.fg, lineWidth: 2).frame(width: 44, height: 44); Image(systemName: "checkmark").fs(14, .heavy).foregroundStyle(.white) }
         }.frame(width: 44, height: 44)
     }
 
@@ -210,12 +210,12 @@ struct SettingsView: View {
         Card {
             Row {
                 Text("Numero TWINT")
-                TextField("079 123 45 67", text: $st.data.settings.twint).keyboardType(.phonePad).multilineTextAlignment(.trailing).foregroundStyle(pal.accent)
+                TextField("079 123 45 67", text: $st.data.settings.twint).keyboardType(.phonePad).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
             }
             let people = knownPeople()
             Row(last: people.isEmpty) {
                 Text("Firma")
-                TextField("Il tuo nome", text: $st.data.settings.sign).multilineTextAlignment(.trailing).foregroundStyle(pal.accent)
+                TextField("Il tuo nome", text: $st.data.settings.sign).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
             }
             ForEach(Array(people.enumerated()), id: \.element.id) { i, person in
                 Row(last: i == people.count - 1) {
@@ -235,7 +235,7 @@ struct SettingsView: View {
             for list in lists {
                 for mm in list {
                     let pk = personKey(mm.name)
-                    if !pk.isEmpty && names[pk] == nil { names[pk] = mm.name.trimmingCharacters(in: .whitespaces) }
+                    if !pk.isEmpty && names[pk] == nil { names[pk] = mm.name.jsTrimmed }
                 }
             }
         }
@@ -268,7 +268,7 @@ struct SettingsView: View {
         SecHead(text: "Backup")
         Card {
             Row(action: {
-                var d = store.data; d.exportedAt = isoString(Date()); d.settings = d.settings.withoutLock()
+                var d = store.data.withStartDays(); d.exportedAt = isoString(Date()); d.settings = d.settings.withoutLock() // startDay + createdAt, come il web
                 let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
                 exportDoc = TextFile(text: String(decoding: (try? enc.encode(d)) ?? Data(), as: UTF8.self))
                 exportName = "QuoteAbbonamenti-backup-\(day).json"; exportType = .json; exporting = true
@@ -293,7 +293,7 @@ struct SettingsView: View {
                 LinkText(wipeConfirm ? "Tocca di nuovo per cancellare tutto" : "Cancella tutti i dati", danger: true)
             }
         }
-        SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.7")")
+        SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.8")")
     }
 }
 

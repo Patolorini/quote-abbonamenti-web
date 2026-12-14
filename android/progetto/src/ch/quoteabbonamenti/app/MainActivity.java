@@ -8,7 +8,14 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -17,6 +24,7 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.util.regex.Pattern;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -31,13 +39,41 @@ public class MainActivity extends Activity {
 
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
 
+    /** Le uniche pagine di cui ci fidiamo: l'interfaccia incorporata nell'app. */
+    static final String APP_PREFIX = "file:///android_asset/www/";
+    /** Limite dei file di backup letti (caratteri). Un backup vero pesa pochi KB. */
+    static final int MAX_IMPORT = 10_000_000;
+
     WebView web;
+    private FrameLayout root;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Object backCallback;
+    /**
+     * Vero se la pagina corrente della WebView è l'interfaccia locale. Si scrive solo sul thread dell'interfaccia
+     * (onPageStarted/shouldOverrideUrlLoading); lo leggono i metodi del Bridge, che girano su un altro thread.
+     */
+    private volatile boolean pageTrusted = false;
     private long pausedAt = 0;
     private boolean firstResume = true;
     /** Vero quando siamo usciti per una schermata nostra (sblocco, file, permesso, WhatsApp). */
     private boolean internalLeave = false;
     private String pendingSaveContent;
     private static long lastRenderGone = -100_000;
+
+    /**
+     * Segna che usciamo per una schermata nostra (sblocco, file, permesso, WhatsApp). Se entro 3 secondi l'activity non
+     * è andata in pausa (es. il sistema non ha mostrato il permesso) il segno viene tolto: così non salta il blocco dell'app.
+     */
+    private void markInternalLeave() {
+        internalLeave = true;
+        final long t = SystemClock.elapsedRealtime();
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (internalLeave && pausedAt < t) internalLeave = false;
+            }
+        }, 3000);
+    }
 
     static MainActivity current() { return current.get(); }
 
@@ -60,9 +96,15 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (url.startsWith("file:///android_asset/")) return false;
+                if (url.startsWith("file:///android_asset/www/")) { pageTrusted = true; return false; }
                 if (isAllowedExternal(url)) openExternal(url);
-                return true;
+                return true; // la pagina resta quella di prima: pageTrusted non cambia
+            }
+
+            /** Una nuova pagina sta per essere caricata: il Bridge risponde solo se è l'interfaccia locale. */
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                pageTrusted = url != null && url.startsWith(APP_PREFIX);
             }
 
             /** Il processo della WebView è morto (memoria o crash): senza questo l'app si chiuderebbe. Si ricrea la schermata. */
@@ -77,14 +119,66 @@ public class MainActivity extends Activity {
                     view.destroy();
                 } catch (Exception ignored) { }
                 web = null;
+                pageTrusted = false;
                 // L'interfaccia riparte dallo sblocco: i dati sono salvati nelle preferenze, non nella WebView.
                 if (loop) finish(); else recreate();
                 return true;
             }
         });
         web.addJavascriptInterface(new Bridge(this), "Android");
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        setupEdgeToEdge();
+        registerBackCallback();
         web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    boolean isPageTrusted() { return pageTrusted; }
+
+    // ---------------------------------------------------------------- bordo a bordo e tasto Indietro
+
+    /**
+     * Android 15 (targetSdk 35) disegna l'app sotto le barre di sistema e sotto la tastiera: lasciamo uno spazio
+     * pari agli insets, così l'interfaccia non finisce coperta. Prima di Android 15 se ne occupa già il sistema.
+     */
+    private void setupEdgeToEdge() {
+        if (Build.VERSION.SDK_INT < 35) return;
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
+                android.graphics.Insets b = in.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return WindowInsets.CONSUMED;
+            }
+        });
+        root.requestApplyInsets();
+    }
+
+    /** Sfondo dietro le barre di sistema (Android 15+: le barre sono trasparenti); lo chiama Bridge.setBars. */
+    void setEdgeColor(int color) {
+        if (root != null) root.setBackgroundColor(color);
+    }
+
+    /** Android 13+: gesto Indietro tramite OnBackInvokedCallback (obbligatorio da targetSdk 36); prima onBackPressed. */
+    private void registerBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        OnBackInvokedCallback cb = new OnBackInvokedCallback() {
+            @Override
+            public void onBackInvoked() { handleBack(); }
+        };
+        backCallback = cb;
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+    }
+
+    private void unregisterBackCallback() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            try { getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback); }
+            catch (Exception ignored) { }
+            backCallback = null;
+        }
     }
 
     // ---------------------------------------------------------------- ciclo di vita
@@ -114,6 +208,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        unregisterBackCallback();
+        ui.removeCallbacksAndMessages(null);
         if (current.get() == this) current = new WeakReference<>(null);
         super.onDestroy();
     }
@@ -121,11 +217,18 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // Dichiarate nel manifest (configChanges): l'activity non si ricrea e l'interfaccia non ripassa dal blocco.
         js("window.onNightModeChanged && window.onNightModeChanged()");
     }
 
+    /** Android 12 e precedenti (e targetSdk < 36 senza callback). */
     @Override
     public void onBackPressed() {
+        handleBack();
+    }
+
+    /** Il JS decide in modo asincrono se chiudere un foglio o tornare a "Questo mese"; altrimenti si esce. */
+    private void handleBack() {
         if (web == null) { finish(); return; }
         web.evaluateJavascript("window.onBack ? window.onBack() : false", new ValueCallback<String>() {
             @Override
@@ -168,16 +271,18 @@ public class MainActivity extends Activity {
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /** Solo i link che l'app costruisce da sé: WhatsApp (https://wa.me/...) e SMS. */
+    /** Forma esatta dei link che costruisce index.html: https://wa.me/<cifre>?text=<testo codificato> e sms:<numero>?body=<testo codificato>. */
+    private static final Pattern WA_URL = Pattern.compile("^https://wa\\.me/[0-9]{0,20}(\\?text=[A-Za-z0-9%._~!*'()-]*)?$");
+    private static final Pattern SMS_URL = Pattern.compile("^sms:\\+?[0-9]{0,20}([?&]body=[A-Za-z0-9%._~!*'()-]*)?$");
+
+    /**
+     * Solo i link che l'app costruisce da sé: WhatsApp e SMS. Il controllo è sul testo intero (non sull'host letto da
+     * android.net.Uri, che con backslash o user@host può differire dal browser): ogni carattere fuori dalla forma attesa
+     * (\\, @, spazi, controlli, schemi misti) respinge il link.
+     */
     static boolean isAllowedExternal(String url) {
-        if (url == null) return false;
-        Uri u = Uri.parse(url);
-        String sc = u.getScheme();
-        if (sc == null) return false;
-        sc = sc.toLowerCase(java.util.Locale.ROOT);
-        if (sc.equals("sms")) return true;
-        if (sc.equals("https")) return "wa.me".equals(u.getHost());
-        return false;
+        if (url == null || url.length() > 8192) return false;
+        return WA_URL.matcher(url).matches() || SMS_URL.matcher(url).matches();
     }
 
     void openExternal(final String url) {
@@ -186,7 +291,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 try {
-                    internalLeave = true;
+                    markInternalLeave();
                     Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                     i.addCategory(Intent.CATEGORY_BROWSABLE);
                     startActivity(i);
@@ -207,7 +312,7 @@ public class MainActivity extends Activity {
                 Intent i = km.createConfirmDeviceCredentialIntent("Quote Abbonamenti",
                         "Sblocca per vedere i tuoi abbonamenti e i pagamenti");
                 if (i == null) { authResult(true); return; }
-                internalLeave = true;
+                markInternalLeave();
                 startActivityForResult(i, REQ_AUTH);
             }
         });
@@ -226,7 +331,7 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType(mime);
                 i.putExtra(Intent.EXTRA_TITLE, name);
-                internalLeave = true;
+                markInternalLeave();
                 try { startActivityForResult(i, REQ_SAVE); }
                 catch (Exception e) { internalLeave = false; js("window.onFileSaved && window.onFileSaved(false)"); }
             }
@@ -240,7 +345,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                internalLeave = true;
+                markInternalLeave();
                 try { startActivityForResult(i, REQ_OPEN); }
                 catch (Exception e) { internalLeave = false; }
             }
@@ -252,14 +357,14 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Notifier.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                    internalLeave = true;
+                    markInternalLeave();
                     requestPermissions(new String[]{Notifier.POST_NOTIFICATIONS}, REQ_PERM);
                 } else {
                     // Notifiche spente a mano: apriamo le impostazioni dell'app.
                     try {
                         Intent i = new Intent("android.settings.APP_NOTIFICATION_SETTINGS");
                         i.putExtra("android.provider.extra.APP_PACKAGE", getPackageName());
-                        internalLeave = true;
+                        markInternalLeave();
                         startActivity(i);
                     } catch (Exception e) {
                         internalLeave = false;
@@ -295,21 +400,40 @@ public class MainActivity extends Activity {
             pendingSaveContent = null;
             js("window.onFileSaved && window.onFileSaved(" + ok + ")");
         } else if (requestCode == REQ_OPEN) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                try {
-                    InputStream in = getContentResolver().openInputStream(data.getData());
-                    if (in == null) return;
-                    BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-                    StringBuilder sb = new StringBuilder();
-                    char[] buf = new char[8192];
-                    int n;
-                    while ((n = r.read(buf)) > 0 && sb.length() < 20_000_000) sb.append(buf, 0, n);
-                    r.close();
-                    js("window.onFileOpened && window.onFileOpened(" + JSONObject.quote(sb.toString()) + ")");
-                } catch (Exception e) {
-                    js("window.onFileOpened && window.onFileOpened('')");
-                }
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+                // Scelta annullata: l'interfaccia non riceve altro, quindi diamo noi il feedback.
+                js("window.toast && window.toast('Importazione annullata')");
+                return;
             }
+            final Uri uri = data.getData();
+            // Lettura fuori dal thread dell'interfaccia: un file lento (Drive) o grosso non blocca la schermata.
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        InputStream in = getContentResolver().openInputStream(uri);
+                        if (in == null) { importFailed("Impossibile leggere il file"); return; }
+                        BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+                        StringBuilder sb = new StringBuilder();
+                        char[] buf = new char[8192];
+                        int n;
+                        boolean tooBig = false;
+                        while ((n = r.read(buf)) > 0) {
+                            if (sb.length() + n > MAX_IMPORT) { tooBig = true; break; }
+                            sb.append(buf, 0, n);
+                        }
+                        r.close();
+                        if (tooBig) { importFailed("File troppo grande (massimo 10 MB): non è un backup di Quote Abbonamenti"); return; }
+                        js("window.onFileOpened && window.onFileOpened(" + JSONObject.quote(sb.toString()) + ")");
+                    } catch (Exception e) {
+                        importFailed("Impossibile leggere il file");
+                    }
+                }
+            }, "import-backup").start();
         }
+    }
+
+    private void importFailed(String message) {
+        js("window.toast && window.toast(" + JSONObject.quote(message) + ")");
     }
 }

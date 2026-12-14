@@ -94,6 +94,9 @@ const L = require("./lib.js"); const U = require("./ui.js");
   // rata annuale: tutte le rate e ultima corregge
   const rates = await p.evaluate(() => { const sb = S.subs[1]; const r = []; for (let k = 0; k < 12; k++) r.push(dueShare(sb, 16.5, ((sb.renewal - 1 + k) % 12) + 1)); return r; });
   L.eq("rate: 11 x 1.40 + ultima 1.10", [rates.slice(0, 11).every((x) => x === 1.4), rates[11]], [true, 1.1]);
+  // ultima rata mai negativa (stessa regola dell'app iPhone): 1.00 in 12 = 11 x 0.08 + 0.12
+  const neg = await p.evaluate(() => { const sb = { cycle: 12, renewal: 1, split: "rate" }; const r = []; for (let m1 = 1; m1 <= 12; m1++) r.push(dueShare(sb, 1, m1)); return r; });
+  L.eq("rate: 1.00 in 12 = 11 x 0.08 + 0.12 (ultima non negativa)", [neg.slice(0, 11).every((x) => x === 0.08), neg[11]], [true, 0.12]);
   // Statistiche: spesa mensile
   await L.tab(p, "Statistiche");
   const stat = await L.txt(p);

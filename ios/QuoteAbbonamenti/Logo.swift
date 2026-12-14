@@ -31,8 +31,8 @@ struct CoinLogo: View {
         .onAppear {
             guard animate else { handsIn = true; popped = true; return }
             handsIn = false; popped = false
-            withAnimation(.timingCurve(0.2, 0.7, 0.2, 1, duration: 1.1).delay(0.25)) { handsIn = true }
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(1.05)) { popped = true }
+            withMotion(.timingCurve(0.2, 0.7, 0.2, 1, duration: 1.1).delay(0.25)) { handsIn = true }
+            withMotion(.spring(response: 0.45, dampingFraction: 0.55).delay(1.05)) { popped = true }
         }
     }
 

@@ -66,12 +66,12 @@ struct ReminderEditor: View {
                 return c
             }, onPick: { day in d.day = day; if d.rep == "una" { d.onceY = cy; d.onceM = cm } }, ghostTo: active && d.day > daysIn(cy, cm) ? d.day : 0)
             Button { d.day = 0; if d.rep == "una" { d.onceY = cy; d.onceM = cm } } label: {
-                Text("Ultimo giorno del mese").font(.system(size: 14, weight: d.day == 0 ? .bold : .regular))
+                Text("Ultimo giorno del mese").fs(14, d.day == 0 ? .bold : .regular)
                     .padding(.horizontal, 14).padding(.vertical, 7)
                     .background(d.day == 0 ? pal.accent : pal.accentSoft, in: Capsule())
-                    .foregroundStyle(d.day == 0 ? pal.onAccent : pal.accent)
+                    .foregroundStyle(d.day == 0 ? pal.onAccent : pal.accentText)
             }.buttonStyle(.plain)
-            Text(dayNote(s, active: active, last: last)).font(.system(size: 13)).foregroundStyle(pal.ink2)
+            Text(dayNote(s, active: active, last: last)).fs(13).foregroundStyle(pal.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 12)
         }
         SecFoot("Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo.")
@@ -161,7 +161,7 @@ struct ReminderEditor: View {
                 Row(last: i == up.count - 1) {
                     Text("\(cap(withYear(x))) · \(two(x.hh)):\(two(x.mi))").frame(maxWidth: .infinity, alignment: .leading)
                     let dd = daysBetween(now(), x)
-                    Text(l3.map { sameDay(x, $0) } == true ? "ultimo" : dd == 0 ? "oggi" : dd == 1 ? "domani" : "tra \(dd) giorni").font(.system(size: 13)).foregroundStyle(pal.ink2)
+                    Text(l3.map { sameDay(x, $0) } == true ? "ultimo" : dd == 0 ? "oggi" : dd == 1 ? "domani" : "tra \(dd) giorni").fs(13).foregroundStyle(pal.ink2)
                 }
             }
         }
@@ -200,12 +200,12 @@ struct ReminderEditor: View {
                 CoinLogo(colors: pal.logo).frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
-                        Text("Quote Abbonamenti").font(.system(size: 12)).foregroundStyle(pal.ink2)
+                        Text("Quote Abbonamenti").fs(12).foregroundStyle(pal.ink2)
                         Spacer()
-                        if let nx { Text("\(fmtShort(nx.date)), \(two(time.hh)):\(two(time.mi))").font(.system(size: 12)).foregroundStyle(pal.ink2) }
+                        if let nx { Text("\(fmtShort(nx.date)), \(two(time.hh)):\(two(time.mi))").fs(12).foregroundStyle(pal.ink2) }
                     }
-                    Text(d.label.isEmpty ? (t?.title ?? "Nessuna quota") : d.label).font(.system(size: 15, weight: .bold)).foregroundStyle(pal.fg)
-                    Text(t?.body ?? "In questo mese non c'è niente da chiedere.").font(.system(size: 14)).foregroundStyle(pal.fg)
+                    Text(d.label.isEmpty ? (t?.title ?? "Nessuna quota") : d.label).fs(15, .bold).foregroundStyle(pal.fg)
+                    Text(t?.body ?? "In questo mese non c'è niente da chiedere.").fs(14).foregroundStyle(pal.fg)
                 }
             }
             .padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -225,10 +225,10 @@ struct ReminderEditor: View {
 
     private func chip(_ text: String, _ sel: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(text).font(.system(size: 13, weight: sel ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(text).fs(13, sel ? .bold : .regular).lineLimit(1).minimumScaleFactor(0.8)
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(sel ? pal.accent : pal.accentSoft, in: Capsule())
-                .foregroundStyle(sel ? pal.onAccent : pal.accent)
+                .foregroundStyle(sel ? pal.onAccent : pal.accentText)
         }.buttonStyle(.plain)
     }
 

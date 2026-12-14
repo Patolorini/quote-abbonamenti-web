@@ -6,7 +6,7 @@ import Observation
 final class AppStore {
     static let shared = AppStore()
 
-    var data: AppData { didSet { scheduleSave() } }
+    var data: AppData { didSet { revision &+= 1; scheduleSave() } }
     var toast: String? = nil
     var tab = "mese"
     var viewY = Date().y
@@ -23,6 +23,10 @@ final class AppStore {
     @ObservationIgnored private let db = Database()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
+    // Cache dei calcoli del calendario (chi deve pagare, arretrati): si svuota quando i dati cambiano (revision) o al cambio di giorno.
+    // Non è osservata: riempirla mentre si disegna una vista non provoca un nuovo disegno.
+    @ObservationIgnored private var revision = 0
+    @ObservationIgnored private let schedule = ScheduleCache()
 
     init() {
         var d = db.load()
@@ -32,6 +36,17 @@ final class AppStore {
     }
 
     var pal: Palette { Palette.make(data.settings) }
+
+    /// `data.peopleFor(y, m)` calcolato una volta per versione dei dati.
+    func people(_ y: Int, _ m: Int) -> [Person] {
+        _ = data // anche con la cache piena la vista si registra sui dati: se cambiano, si ridisegna
+        return schedule.people(data, revision: revision, y, m)
+    }
+    /// `data.arrearsBefore(y, m)` calcolato una volta per versione dei dati, riusando le persone già calcolate.
+    func arrears(_ y: Int, _ m: Int) -> [String: (name: String, items: [Item])] {
+        _ = data
+        return schedule.arrears(data, revision: revision, y, m)
+    }
 
     private func scheduleSave() {
         saveTask?.cancel()

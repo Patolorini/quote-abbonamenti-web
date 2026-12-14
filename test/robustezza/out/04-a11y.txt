@@ -1,228 +1,228 @@
-FAIL axe scheda mese [predefinito/chiaro] - color-contrast[serious]x8: .sechead:nth-child(2) > .st.late :: <span class="st late">14 mesi arretrati · CHF 56.65</span> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [predefinito/chiaro] - 9/95 testi sotto soglia: "14 mesi arretrati · CHF 56.65" span.st.late 3.91:1<4.5 (testo 215,55,47 su 225,237,236) | "Segna tutto pagato · CHF 56.65" span.grow.link 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "13 mesi arretrati · CHF 75.50" span.st.late 3.91:1<4.5 (testo 215,55,47 su 225,237,236) | "Segna tutto pagato · CHF 75.50" span.grow.link 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "17 mesi arretrati · CHF 94.25" span.st.late 3.91:1<4.5 (testo 215,55,47 su 225,237,236) | "Segna tutto pagato · CHF 94.25" span.grow.link 4.25:1<4.5 (testo 15,138,122 su 255,255,255)
-FAIL axe scheda abbonamenti [predefinito/chiaro] - color-contrast[serious]x2: .badge :: <span class="badge mid">prova fino 22 dic</span> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda abbonamenti [predefinito/chiaro] - 3/29 testi sotto soglia: "prova fino 22 dic" span.badge.mid 4.08:1<4.5 (testo 180,84,10 su 244,230,218) | "La tua parte ≈ CHF 82.40 al mese" div.secfoot 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Abbonamenti" span 4.25:1<4.5 (testo 15,138,122 su 255,255,255)
-FAIL axe scheda statistiche [predefinito/chiaro] - color-contrast[serious]x10: .sub:nth-child(3) > .save :: <span class="save">risparmi CHF 731.25</span> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda statistiche [predefinito/chiaro] - 11/53 testi sotto soglia: "risparmi CHF 731.25" span.save 3.48:1<4.5 (testo 31,157,92 su 255,255,255) | "La tua spesa per tipo" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Incassi degli ultimi 6 mesi (CHF" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Puntualità" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "in media 1 giorno dopo" span.badge.mid 4.08:1<4.5 (testo 180,84,10 su 244,230,218) | "in media 1 giorno dopo" span.badge.mid 4.08:1<4.5 (testo 180,84,10 su 244,230,218)
-FAIL axe scheda promemoria [predefinito/chiaro] - color-contrast[serious]x2: .today :: <span class="d we today past">13</span> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda promemoria [predefinito/chiaro] - 7/62 testi sotto soglia: "‹" button 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "›" button 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "3" span.d.past 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "8" span.d.past 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "13" span.d.we.today.past 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "I tuoi promemoria" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236)
-FAIL axe scheda impostazioni [predefinito/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || color-contrast[serious]x22: .sechead:nth-child(1) :: <div class="sechead">Tema</div> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda impostazioni [predefinito/chiaro] - 22/51 testi sotto soglia: "Tema" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Colori" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "✓" button.sel 4.25:1<4.5 (testo 255,255,255 su 15,138,122) | "L'ultimo cerchio colorato apre l" div.secfoot 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Aspetto" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Scegli tu se usare l'app chiara " div.secfoot 4.36:1<4.5 (testo 99,111,108 su 225,237,236)
-FAIL axe foglio nuovo abbonamento [predefinito/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
-FAIL contrasto reale foglio nuovo abbonamento [predefinito/chiaro] - 13/36 testi sotto soglia: "Annulla" button.iconbtn 3.55:1<4.5 (testo 15,138,122 su 225,237,236) | "Da quando lo dividete" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "L'addebito è il 13 di ogni mese." div.secfoot 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Tipo" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Con chi lo dividi" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "✕" button.iconbtn 4.25:1<4.5 (testo 15,138,122 su 255,255,255)
-FAIL axe foglio modifica abbonamento [predefinito/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
-FAIL contrasto reale foglio modifica abbonamento [predefinito/chiaro] - 16/40 testi sotto soglia: "Annulla" button.iconbtn 3.55:1<4.5 (testo 15,138,122 su 225,237,236) | "Salva" button.iconbtn.save 3.55:1<4.5 (testo 15,138,122 su 225,237,236) | "Da quando lo dividete" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "L'addebito è il 1 di ogni mese." div.secfoot 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Tipo" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Con chi lo dividi" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236)
-FAIL axe foglio nuovo promemoria [predefinito/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale foglio nuovo promemoria [predefinito/chiaro] - 18/83 testi sotto soglia: "Annulla" button.iconbtn 3.55:1<4.5 (testo 15,138,122 su 225,237,236) | "Salva" button.iconbtn.save 3.55:1<4.5 (testo 15,138,122 su 225,237,236) | "Giorno del mese" div.sechead 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "‹" button 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "›" button 4.25:1<4.5 (testo 15,138,122 su 255,255,255) | "13" button.d.we.today.on.dot 4.25:1<4.5 (testo 255,255,255 su 15,138,122)
-FAIL axe foglio codice (tastierino) [predefinito/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale foglio codice (tastierino) [predefinito/chiaro] - 3/15 testi sotto soglia: "Annulla" button.iconbtn 3.55:1<4.5 (testo 15,138,122 su 225,237,236) | "Lo chiederà l'app all'apertura." div.psub 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "⌫" button.ghost 3.55:1<4.5 (testo 15,138,122 su 225,237,236)
-FAIL axe tutorial [predefinito/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || color-contrast[serious]x4: .tbar > span :: <span>Come funziona · 30 secondi</span> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale tutorial [predefinito/chiaro] - 4/4 testi sotto soglia: "Come funziona · 30 secondi" span 4.36:1<4.5 (testo 99,111,108 su 225,237,236) | "Chiudi" button 3.55:1<4.5 (testo 15,138,122 su 225,237,236) | "Fatto" button.next 4.25:1<4.5 (testo 255,255,255 su 15,138,122) | "Guarda di nuovo" button.alt 3.31:1<4.5 (testo 15,138,122 su 207,232,228)
+PASS axe scheda mese [predefinito/chiaro]
+PASS contrasto reale scheda mese [predefinito/chiaro]
+PASS axe scheda abbonamenti [predefinito/chiaro]
+PASS contrasto reale scheda abbonamenti [predefinito/chiaro]
+PASS axe scheda statistiche [predefinito/chiaro]
+PASS contrasto reale scheda statistiche [predefinito/chiaro]
+PASS axe scheda promemoria [predefinito/chiaro]
+PASS contrasto reale scheda promemoria [predefinito/chiaro]
+PASS axe scheda impostazioni [predefinito/chiaro]
+PASS contrasto reale scheda impostazioni [predefinito/chiaro]
+PASS axe foglio nuovo abbonamento [predefinito/chiaro]
+PASS contrasto reale foglio nuovo abbonamento [predefinito/chiaro]
+PASS axe foglio modifica abbonamento [predefinito/chiaro]
+PASS contrasto reale foglio modifica abbonamento [predefinito/chiaro]
+PASS axe foglio nuovo promemoria [predefinito/chiaro]
+PASS contrasto reale foglio nuovo promemoria [predefinito/chiaro]
+PASS axe foglio codice (tastierino) [predefinito/chiaro]
+PASS contrasto reale foglio codice (tastierino) [predefinito/chiaro]
+PASS axe tutorial [predefinito/chiaro]
+PASS contrasto reale tutorial [predefinito/chiaro]
 PASS errori in console [predefinito/chiaro]
-FAIL axe scheda mese [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda mese [predefinito/scuro]
 PASS contrasto reale scheda mese [predefinito/scuro]
-FAIL axe scheda abbonamenti [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda abbonamenti [predefinito/scuro]
 PASS contrasto reale scheda abbonamenti [predefinito/scuro]
-FAIL axe scheda statistiche [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda statistiche [predefinito/scuro]
 PASS contrasto reale scheda statistiche [predefinito/scuro]
-FAIL axe scheda promemoria [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda promemoria [predefinito/scuro]
 PASS contrasto reale scheda promemoria [predefinito/scuro]
-FAIL axe scheda impostazioni [predefinito/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda impostazioni [predefinito/scuro] - 1/51 testi sotto soglia: "✓" button.sel 4.25:1<4.5 (testo 255,255,255 su 15,138,122)
-FAIL axe foglio nuovo abbonamento [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
+PASS axe scheda impostazioni [predefinito/scuro]
+PASS contrasto reale scheda impostazioni [predefinito/scuro]
+PASS axe foglio nuovo abbonamento [predefinito/scuro]
 PASS contrasto reale foglio nuovo abbonamento [predefinito/scuro]
-FAIL axe foglio modifica abbonamento [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
+PASS axe foglio modifica abbonamento [predefinito/scuro]
 PASS contrasto reale foglio modifica abbonamento [predefinito/scuro]
-FAIL axe foglio nuovo promemoria [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale foglio nuovo promemoria [predefinito/scuro] - 2/83 testi sotto soglia: "Quote Abbonamenti" span 4.34:1<4.5 (testo 141,141,147 su 42,42,44) | "mer 13 gen, 09:00" span 4.34:1<4.5 (testo 141,141,147 su 42,42,44)
-FAIL axe foglio codice (tastierino) [predefinito/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe foglio nuovo promemoria [predefinito/scuro]
+PASS contrasto reale foglio nuovo promemoria [predefinito/scuro]
+PASS axe foglio codice (tastierino) [predefinito/scuro]
 PASS contrasto reale foglio codice (tastierino) [predefinito/scuro]
-FAIL axe tutorial [predefinito/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || color-contrast[serious]x1: .alt :: <button class="alt">Guarda di nuovo</button> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale tutorial [predefinito/scuro] - 1/4 testi sotto soglia: "Guarda di nuovo" button.alt 4.18:1<4.5 (testo 82,171,159 su 38,62,61)
+PASS axe tutorial [predefinito/scuro]
+PASS contrasto reale tutorial [predefinito/scuro]
 PASS errori in console [predefinito/scuro]
-FAIL axe scheda mese [mare/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [mare/chiaro] - 4/95 testi sotto soglia: "14 mesi arretrati · CHF 56.65" span.st.late 3.89:1<4.5 (testo 215,55,47 su 209,239,248) | "13 mesi arretrati · CHF 75.50" span.st.late 4:1<4.5 (testo 215,55,47 su 218,241,248) | "17 mesi arretrati · CHF 94.25" span.st.late 4.09:1<4.5 (testo 215,55,47 su 227,242,248) | "11 mesi arretrati · CHF 62.50" span.st.late 3.96:1<4.5 (testo 215,55,47 su 220,239,246)
-FAIL axe scheda abbonamenti [mare/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda abbonamenti [mare/chiaro] - 2/29 testi sotto soglia: "prova fino 22 dic" span.badge.mid 4.03:1<4.5 (testo 180,84,10 su 241,229,218) | "La tua parte ≈ CHF 82.40 al mese" div.secfoot 4.39:1<4.5 (testo 99,111,108 su 213,240,248)
-FAIL axe scheda statistiche [mare/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda statistiche [mare/chiaro] - 8/53 testi sotto soglia: "risparmi CHF 731.25" span.save 3.43:1<4.5 (testo 31,157,92 su 251,254,255) | "La tua spesa per tipo" div.sechead 4.33:1<4.5 (testo 99,111,108 su 209,239,248) | "Incassi degli ultimi 6 mesi (CHF" div.sechead 4.39:1<4.5 (testo 99,111,108 su 213,240,248) | "Puntualità" div.sechead 4.46:1<4.5 (testo 99,111,108 su 218,241,248) | "in media 1 giorno dopo" span.badge.mid 4.03:1<4.5 (testo 180,84,10 su 242,229,218) | "in media 1 giorno dopo" span.badge.mid 4.03:1<4.5 (testo 180,84,10 su 242,229,218)
-FAIL axe scheda promemoria [mare/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda promemoria [mare/chiaro] - 1/62 testi sotto soglia: "I tuoi promemoria" div.sechead 4.4:1<4.5 (testo 99,111,108 su 214,240,248)
-FAIL axe scheda impostazioni [mare/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda impostazioni [mare/chiaro] - 12/43 testi sotto soglia: "Tema" div.sechead 4.31:1<4.5 (testo 99,111,108 su 206,239,248) | "Mare: colori, sfondo animato e i" div.secfoot 4.4:1<4.5 (testo 99,111,108 su 214,240,248) | "Aspetto" div.sechead 4.4:1<4.5 (testo 99,111,108 su 215,240,248) | "Scegli tu se usare l'app chiara " div.secfoot 4.45:1<4.5 (testo 99,111,108 su 217,241,248) | "Accesso" div.sechead 4.46:1<4.5 (testo 99,111,108 su 218,241,248) | "L'app si apre direttamente. Impr" div.secfoot 4.47:1<4.5 (testo 99,111,108 su 220,241,248)
+PASS axe scheda mese [mare/chiaro]
+PASS contrasto reale scheda mese [mare/chiaro]
+PASS axe scheda abbonamenti [mare/chiaro]
+PASS contrasto reale scheda abbonamenti [mare/chiaro]
+PASS axe scheda statistiche [mare/chiaro]
+PASS contrasto reale scheda statistiche [mare/chiaro]
+PASS axe scheda promemoria [mare/chiaro]
+PASS contrasto reale scheda promemoria [mare/chiaro]
+PASS axe scheda impostazioni [mare/chiaro]
+PASS contrasto reale scheda impostazioni [mare/chiaro]
 PASS errori in console [mare/chiaro]
-FAIL axe scheda mese [mare/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda mese [mare/scuro]
 PASS contrasto reale scheda mese [mare/scuro]
-FAIL axe scheda abbonamenti [mare/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda abbonamenti [mare/scuro]
 PASS contrasto reale scheda abbonamenti [mare/scuro]
-FAIL axe scheda statistiche [mare/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda statistiche [mare/scuro]
 PASS contrasto reale scheda statistiche [mare/scuro]
-FAIL axe scheda promemoria [mare/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda promemoria [mare/scuro]
 PASS contrasto reale scheda promemoria [mare/scuro]
-FAIL axe scheda impostazioni [mare/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda impostazioni [mare/scuro]
 PASS contrasto reale scheda impostazioni [mare/scuro]
 PASS errori in console [mare/scuro]
-FAIL axe scheda mese [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [sakura/chiaro] - 6/95 testi sotto soglia: "‹" button.iconbtn.big 1.9:1<3 (testo 201,61,115 su 191,155,155) | "›" button.iconbtn.big 2.66:1<3 (testo 201,61,115 su 226,182,193) | "14 mesi arretrati · CHF 56.65" span.st.late 3.86:1<4.5 (testo 215,55,47 su 251,227,235) | "13 mesi arretrati · CHF 75.50" span.st.late 4:1<4.5 (testo 215,55,47 su 251,232,239) | "17 mesi arretrati · CHF 94.25" span.st.late 4.13:1<4.5 (testo 215,55,47 su 251,237,242) | "11 mesi arretrati · CHF 62.50" span.st.late 3.33:1<4.5 (testo 215,55,47 su 249,206,223)
-FAIL axe scheda abbonamenti [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda abbonamenti [sakura/chiaro] - 3/29 testi sotto soglia: "+" button.iconbtn.big 2.98:1<3 (testo 201,61,115 su 239,192,208) | "prova fino 22 dic" span.badge.mid 3.85:1<4.5 (testo 180,84,10 su 240,223,211) | "La tua parte ≈ CHF 82.40 al mese" div.secfoot 4.36:1<4.5 (testo 99,111,108 su 251,229,237)
-FAIL axe scheda statistiche [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda statistiche [sakura/chiaro] - 8/53 testi sotto soglia: "risparmi CHF 731.25" span.save 3.41:1<4.5 (testo 31,157,92 su 255,252,253) | "La tua spesa per tipo" div.sechead 4.3:1<4.5 (testo 99,111,108 su 251,227,235) | "Incassi degli ultimi 6 mesi (CHF" div.sechead 4.36:1<4.5 (testo 99,111,108 su 251,229,237) | "Puntualità" div.sechead 4.45:1<4.5 (testo 99,111,108 su 251,232,239) | "in media 1 giorno dopo" span.badge.mid 4.05:1<4.5 (testo 180,84,10 su 244,229,217) | "in media 1 giorno dopo" span.badge.mid 4.05:1<4.5 (testo 180,84,10 su 244,229,217)
-FAIL axe scheda promemoria [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda promemoria [sakura/chiaro] - 3/62 testi sotto soglia: "+" button.iconbtn.big 2.71:1<3 (testo 201,61,115 su 225,186,184) | "›" button 4.49:1<4.5 (testo 201,61,115 su 254,246,249) | "I tuoi promemoria" div.sechead 4.39:1<4.5 (testo 99,111,108 su 251,230,237)
-FAIL axe scheda impostazioni [sakura/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda impostazioni [sakura/chiaro] - 7/43 testi sotto soglia: "Tema" div.sechead 4.24:1<4.5 (testo 99,111,108 su 251,225,234) | "Sakura: colori, sfondo animato e" div.secfoot 4.39:1<4.5 (testo 99,111,108 su 251,230,237) | "Aspetto" div.sechead 4.39:1<4.5 (testo 99,111,108 su 251,230,238) | "Scegli tu se usare l'app chiara " div.secfoot 4.45:1<4.5 (testo 99,111,108 su 251,232,239) | "Accesso" div.sechead 4.45:1<4.5 (testo 99,111,108 su 251,232,239) | "L'app si apre direttamente. Impr" div.secfoot 4.48:1<4.5 (testo 99,111,108 su 251,233,240)
-FAIL axe foglio nuovo abbonamento [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
-FAIL contrasto reale foglio nuovo abbonamento [sakura/chiaro] - 1/36 testi sotto soglia: "Annulla" button.iconbtn 4.27:1<4.5 (testo 201,61,115 su 252,239,244)
-FAIL axe foglio modifica abbonamento [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
-FAIL contrasto reale foglio modifica abbonamento [sakura/chiaro] - 2/40 testi sotto soglia: "Annulla" button.iconbtn 4.27:1<4.5 (testo 201,61,115 su 252,239,244) | "Salva" button.iconbtn.save 4.27:1<4.5 (testo 201,61,115 su 252,239,244)
-FAIL axe foglio nuovo promemoria [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale foglio nuovo promemoria [sakura/chiaro] - 2/83 testi sotto soglia: "Annulla" button.iconbtn 4.27:1<4.5 (testo 201,61,115 su 252,239,244) | "Salva" button.iconbtn.save 4.27:1<4.5 (testo 201,61,115 su 252,239,244)
-FAIL axe foglio codice (tastierino) [sakura/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale foglio codice (tastierino) [sakura/chiaro] - 2/15 testi sotto soglia: "Annulla" button.iconbtn 4.27:1<4.5 (testo 201,61,115 su 252,239,244) | "⌫" button.ghost 4.27:1<4.5 (testo 201,61,115 su 252,239,244)
-FAIL axe tutorial [sakura/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || color-contrast[serious]x2: .tbar > button :: <button>Chiudi</button> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale tutorial [sakura/chiaro] - 2/4 testi sotto soglia: "Chiudi" button 4.27:1<4.5 (testo 201,61,115 su 252,239,244) | "Guarda di nuovo" button.alt 3.59:1<4.5 (testo 201,61,115 su 244,216,227)
+PASS axe scheda mese [sakura/chiaro]
+PASS contrasto reale scheda mese [sakura/chiaro]
+PASS axe scheda abbonamenti [sakura/chiaro]
+PASS contrasto reale scheda abbonamenti [sakura/chiaro]
+PASS axe scheda statistiche [sakura/chiaro]
+PASS contrasto reale scheda statistiche [sakura/chiaro]
+PASS axe scheda promemoria [sakura/chiaro]
+PASS contrasto reale scheda promemoria [sakura/chiaro]
+PASS axe scheda impostazioni [sakura/chiaro]
+PASS contrasto reale scheda impostazioni [sakura/chiaro]
+PASS axe foglio nuovo abbonamento [sakura/chiaro]
+PASS contrasto reale foglio nuovo abbonamento [sakura/chiaro]
+PASS axe foglio modifica abbonamento [sakura/chiaro]
+PASS contrasto reale foglio modifica abbonamento [sakura/chiaro]
+PASS axe foglio nuovo promemoria [sakura/chiaro]
+PASS contrasto reale foglio nuovo promemoria [sakura/chiaro]
+PASS axe foglio codice (tastierino) [sakura/chiaro]
+PASS contrasto reale foglio codice (tastierino) [sakura/chiaro]
+PASS axe tutorial [sakura/chiaro]
+PASS contrasto reale tutorial [sakura/chiaro]
 PASS errori in console [sakura/chiaro]
-FAIL axe scheda mese [sakura/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [sakura/scuro] - 1/95 testi sotto soglia: "11 mesi arretrati · CHF 62.50" span.st.late 1.99:1<4.5 (testo 255,105,97 su 131,93,107)
-FAIL axe scheda abbonamenti [sakura/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda mese [sakura/scuro]
+PASS contrasto reale scheda mese [sakura/scuro]
+PASS axe scheda abbonamenti [sakura/scuro]
 PASS contrasto reale scheda abbonamenti [sakura/scuro]
-FAIL axe scheda statistiche [sakura/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda statistiche [sakura/scuro]
 PASS contrasto reale scheda statistiche [sakura/scuro]
-FAIL axe scheda promemoria [sakura/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda promemoria [sakura/scuro] - 1/62 testi sotto soglia: "+" button.iconbtn.big 2.82:1<3 (testo 255,143,184 su 131,89,79)
-FAIL axe scheda impostazioni [sakura/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda promemoria [sakura/scuro]
+PASS contrasto reale scheda promemoria [sakura/scuro]
+PASS axe scheda impostazioni [sakura/scuro]
 PASS contrasto reale scheda impostazioni [sakura/scuro]
-FAIL axe foglio nuovo abbonamento [sakura/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
+PASS axe foglio nuovo abbonamento [sakura/scuro]
 PASS contrasto reale foglio nuovo abbonamento [sakura/scuro]
-FAIL axe foglio modifica abbonamento [sakura/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
+PASS axe foglio modifica abbonamento [sakura/scuro]
 PASS contrasto reale foglio modifica abbonamento [sakura/scuro]
-FAIL axe foglio nuovo promemoria [sakura/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale foglio nuovo promemoria [sakura/scuro] - 2/83 testi sotto soglia: "Quote Abbonamenti" span 4.33:1<4.5 (testo 141,141,147 su 43,42,44) | "mer 13 gen, 09:00" span 4.33:1<4.5 (testo 141,141,147 su 43,42,44)
-FAIL axe foglio codice (tastierino) [sakura/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe foglio nuovo promemoria [sakura/scuro]
+PASS contrasto reale foglio nuovo promemoria [sakura/scuro]
+PASS axe foglio codice (tastierino) [sakura/scuro]
 PASS contrasto reale foglio codice (tastierino) [sakura/scuro]
-FAIL axe tutorial [sakura/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe tutorial [sakura/scuro]
 PASS contrasto reale tutorial [sakura/scuro]
 PASS errori in console [sakura/scuro]
-FAIL axe scheda mese [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda mese [stelle/scuro]
 PASS contrasto reale scheda mese [stelle/scuro]
-FAIL axe scheda abbonamenti [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda abbonamenti [stelle/scuro]
 PASS contrasto reale scheda abbonamenti [stelle/scuro]
-FAIL axe scheda statistiche [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda statistiche [stelle/scuro]
 PASS contrasto reale scheda statistiche [stelle/scuro]
-FAIL axe scheda promemoria [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda promemoria [stelle/scuro]
 PASS contrasto reale scheda promemoria [stelle/scuro]
-FAIL axe scheda impostazioni [stelle/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda impostazioni [stelle/scuro]
 PASS contrasto reale scheda impostazioni [stelle/scuro]
-FAIL axe foglio nuovo abbonamento [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
+PASS axe foglio nuovo abbonamento [stelle/scuro]
 PASS contrasto reale foglio nuovo abbonamento [stelle/scuro]
-FAIL axe foglio modifica abbonamento [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp || select-name[critical]x1: select :: <select class="in"><option value="0">Nessuno</option><option value="7">7 giorni</option><o
+PASS axe foglio modifica abbonamento [stelle/scuro]
 PASS contrasto reale foglio modifica abbonamento [stelle/scuro]
-FAIL axe foglio nuovo promemoria [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale foglio nuovo promemoria [stelle/scuro] - 2/83 testi sotto soglia: "Quote Abbonamenti" span 4.34:1<4.5 (testo 141,141,147 su 42,42,45) | "mer 13 gen, 09:00" span 4.34:1<4.5 (testo 141,141,147 su 42,42,45)
-FAIL axe foglio codice (tastierino) [stelle/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe foglio nuovo promemoria [stelle/scuro]
+PASS contrasto reale foglio nuovo promemoria [stelle/scuro]
+PASS axe foglio codice (tastierino) [stelle/scuro]
 PASS contrasto reale foglio codice (tastierino) [stelle/scuro]
-FAIL axe tutorial [stelle/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe tutorial [stelle/scuro]
 PASS contrasto reale tutorial [stelle/scuro]
 PASS errori in console [stelle/scuro]
-FAIL axe scheda mese [aurora/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [aurora/scuro] - 3/95 testi sotto soglia: "Giulia" span.nm 4.14:1<4.5 (testo 242,242,247 su 28,132,102) | "14 mesi arretrati · CHF 56.65" span.st.late 1.74:1<4.5 (testo 255,105,97 su 37,122,145) | "13 mesi arretrati · CHF 75.50" span.st.late 2.72:1<4.5 (testo 255,105,97 su 76,68,173)
-FAIL axe scheda abbonamenti [aurora/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda abbonamenti [aurora/scuro] - 1/29 testi sotto soglia: "La tua parte ≈ CHF 82.40 al mese" div.secfoot 1.49:1<4.5 (testo 141,141,147 su 36,126,110)
-FAIL axe scheda statistiche [aurora/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda statistiche [aurora/scuro] - 3/53 testi sotto soglia: "La tua spesa per tipo" div.sechead 1.4:1<4.5 (testo 141,141,147 su 28,132,102) | "Incassi degli ultimi 6 mesi (CHF" div.sechead 1.49:1<4.5 (testo 141,141,147 su 34,126,108) | "Puntualità" div.sechead 2.83:1<4.5 (testo 141,141,147 su 60,67,116)
-FAIL axe scheda promemoria [aurora/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda promemoria [aurora/scuro] - 1/62 testi sotto soglia: "I tuoi promemoria" div.sechead 1.55:1<4.5 (testo 141,141,147 su 52,119,129)
-FAIL axe scheda impostazioni [aurora/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda impostazioni [aurora/scuro] - 7/41 testi sotto soglia: "Tema" div.sechead 1.38:1<4.5 (testo 141,141,147 su 28,133,103) | "Aurora: colori, sfondo animato e" div.secfoot 1.54:1<4.5 (testo 141,141,147 su 42,122,118) | "Aspetto" div.sechead 1.58:1<4.5 (testo 141,141,147 su 58,116,133) | "Il tema Aurora è sempre scuro." div.secfoot 1.94:1<4.5 (testo 141,141,147 su 72,93,150) | "Accesso" div.sechead 2.88:1<4.5 (testo 141,141,147 su 57,67,111) | "L'app si apre direttamente. Impr" div.secfoot 2.41:1<4.5 (testo 141,141,147 su 73,67,167)
+PASS axe scheda mese [aurora/scuro]
+PASS contrasto reale scheda mese [aurora/scuro]
+PASS axe scheda abbonamenti [aurora/scuro]
+PASS contrasto reale scheda abbonamenti [aurora/scuro]
+PASS axe scheda statistiche [aurora/scuro]
+PASS contrasto reale scheda statistiche [aurora/scuro]
+PASS axe scheda promemoria [aurora/scuro]
+PASS contrasto reale scheda promemoria [aurora/scuro]
+PASS axe scheda impostazioni [aurora/scuro]
+PASS contrasto reale scheda impostazioni [aurora/scuro]
 PASS errori in console [aurora/scuro]
-FAIL axe scheda mese [autunno/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [autunno/chiaro] - 5/95 testi sotto soglia: "4 persone in ritardo · CHF 232.1" div.sub.late 4.31:1<4.5 (testo 215,55,47 su 250,244,243) | "14 mesi arretrati · CHF 56.65" span.st.late 3.75:1<4.5 (testo 215,55,47 su 246,227,205) | "13 mesi arretrati · CHF 75.50" span.st.late 3.9:1<4.5 (testo 215,55,47 su 247,232,215) | "17 mesi arretrati · CHF 94.25" span.st.late 4.03:1<4.5 (testo 215,55,47 su 247,236,224) | "11 mesi arretrati · CHF 62.50" span.st.late 4.09:1<4.5 (testo 215,55,47 su 248,238,227)
-FAIL axe scheda abbonamenti [autunno/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda abbonamenti [autunno/chiaro] - 2/29 testi sotto soglia: "prova fino 22 dic" span.badge.mid 4.02:1<4.5 (testo 180,84,10 su 244,228,215) | "La tua parte ≈ CHF 82.40 al mese" div.secfoot 4.24:1<4.5 (testo 99,111,108 su 246,229,209)
-FAIL axe scheda statistiche [autunno/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda statistiche [autunno/chiaro] - 10/53 testi sotto soglia: "risparmi CHF 731.25" span.save 3.43:1<4.5 (testo 31,157,92 su 255,253,251) | "La tua spesa per tipo" div.sechead 4.18:1<4.5 (testo 99,111,108 su 246,227,205) | "Incassi degli ultimi 6 mesi (CHF" div.sechead 4.24:1<4.5 (testo 99,111,108 su 246,229,209) | "Puntualità" div.sechead 4.32:1<4.5 (testo 99,111,108 su 247,231,214) | "in media 1 giorno dopo" span.badge.mid 4.05:1<4.5 (testo 180,84,10 su 244,229,216) | "in media 1 giorno dopo" span.badge.mid 4.05:1<4.5 (testo 180,84,10 su 244,229,216)
-FAIL axe scheda promemoria [autunno/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda promemoria [autunno/chiaro] - 1/62 testi sotto soglia: "I tuoi promemoria" div.sechead 4.27:1<4.5 (testo 99,111,108 su 246,230,211)
-FAIL axe scheda impostazioni [autunno/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda impostazioni [autunno/chiaro] - 8/43 testi sotto soglia: "Tema" div.sechead 4.11:1<4.5 (testo 99,111,108 su 246,225,202) | "Autunno: colori, sfondo animato " div.secfoot 4.24:1<4.5 (testo 99,111,108 su 246,229,210) | "Aspetto" div.sechead 4.27:1<4.5 (testo 99,111,108 su 246,230,212) | "Scegli tu se usare l'app chiara " div.secfoot 4.32:1<4.5 (testo 99,111,108 su 247,231,214) | "Accesso" div.sechead 4.35:1<4.5 (testo 99,111,108 su 247,232,215) | "L'app si apre direttamente. Impr" div.secfoot 4.38:1<4.5 (testo 99,111,108 su 247,233,216)
+PASS axe scheda mese [autunno/chiaro]
+PASS contrasto reale scheda mese [autunno/chiaro]
+PASS axe scheda abbonamenti [autunno/chiaro]
+PASS contrasto reale scheda abbonamenti [autunno/chiaro]
+PASS axe scheda statistiche [autunno/chiaro]
+PASS contrasto reale scheda statistiche [autunno/chiaro]
+PASS axe scheda promemoria [autunno/chiaro]
+PASS contrasto reale scheda promemoria [autunno/chiaro]
+PASS axe scheda impostazioni [autunno/chiaro]
+PASS contrasto reale scheda impostazioni [autunno/chiaro]
 PASS errori in console [autunno/chiaro]
-FAIL axe scheda mese [autunno/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda mese [autunno/scuro]
 PASS contrasto reale scheda mese [autunno/scuro]
-FAIL axe scheda abbonamenti [autunno/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda abbonamenti [autunno/scuro]
 PASS contrasto reale scheda abbonamenti [autunno/scuro]
-FAIL axe scheda statistiche [autunno/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda statistiche [autunno/scuro]
 PASS contrasto reale scheda statistiche [autunno/scuro]
-FAIL axe scheda promemoria [autunno/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda promemoria [autunno/scuro]
 PASS contrasto reale scheda promemoria [autunno/scuro]
-FAIL axe scheda impostazioni [autunno/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda impostazioni [autunno/scuro]
 PASS contrasto reale scheda impostazioni [autunno/scuro]
 PASS errori in console [autunno/scuro]
-FAIL axe scheda mese [neve/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [neve/chiaro] - 4/95 testi sotto soglia: "14 mesi arretrati · CHF 56.65" span.st.late 3.86:1<4.5 (testo 215,55,47 su 223,234,248) | "13 mesi arretrati · CHF 75.50" span.st.late 4.03:1<4.5 (testo 215,55,47 su 229,239,249) | "17 mesi arretrati · CHF 94.25" span.st.late 4.17:1<4.5 (testo 215,55,47 su 236,242,250) | "11 mesi arretrati · CHF 62.50" span.st.late 4.32:1<4.5 (testo 215,55,47 su 241,246,252)
-FAIL axe scheda abbonamenti [neve/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda abbonamenti [neve/chiaro] - 2/29 testi sotto soglia: "prova fino 22 dic" span.badge.mid 4.03:1<4.5 (testo 180,84,10 su 242,229,218) | "La tua parte ≈ CHF 82.40 al mese" div.secfoot 4.38:1<4.5 (testo 99,111,108 su 226,236,249)
-FAIL axe scheda statistiche [neve/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda statistiche [neve/chiaro] - 8/53 testi sotto soglia: "risparmi CHF 731.25" span.save 3.45:1<4.5 (testo 31,157,92 su 253,254,255) | "La tua spesa per tipo" div.sechead 4.29:1<4.5 (testo 99,111,108 su 222,234,248) | "Incassi degli ultimi 6 mesi (CHF" div.sechead 4.37:1<4.5 (testo 99,111,108 su 225,236,249) | "Puntualità" div.sechead 4.46:1<4.5 (testo 99,111,108 su 229,238,249) | "in media 1 giorno dopo" span.badge.mid 4.04:1<4.5 (testo 180,84,10 su 243,229,218) | "in media 1 giorno dopo" span.badge.mid 4.04:1<4.5 (testo 180,84,10 su 243,229,218)
-FAIL axe scheda promemoria [neve/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda promemoria [neve/chiaro] - 1/62 testi sotto soglia: "I tuoi promemoria" div.sechead 4.41:1<4.5 (testo 99,111,108 su 226,237,249)
-FAIL axe scheda impostazioni [neve/chiaro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda impostazioni [neve/chiaro] - 5/43 testi sotto soglia: "Tema" div.sechead 4.25:1<4.5 (testo 99,111,108 su 221,233,248) | "Neve: colori, sfondo animato e i" div.secfoot 4.41:1<4.5 (testo 99,111,108 su 226,237,249) | "Aspetto" div.sechead 4.41:1<4.5 (testo 99,111,108 su 227,237,249) | "Scegli tu se usare l'app chiara " div.secfoot 4.46:1<4.5 (testo 99,111,108 su 229,238,249) | "Accesso" div.sechead 4.46:1<4.5 (testo 99,111,108 su 229,238,249)
+PASS axe scheda mese [neve/chiaro]
+PASS contrasto reale scheda mese [neve/chiaro]
+PASS axe scheda abbonamenti [neve/chiaro]
+PASS contrasto reale scheda abbonamenti [neve/chiaro]
+PASS axe scheda statistiche [neve/chiaro]
+PASS contrasto reale scheda statistiche [neve/chiaro]
+PASS axe scheda promemoria [neve/chiaro]
+PASS contrasto reale scheda promemoria [neve/chiaro]
+PASS axe scheda impostazioni [neve/chiaro]
+PASS contrasto reale scheda impostazioni [neve/chiaro]
 PASS errori in console [neve/chiaro]
-FAIL axe scheda mese [neve/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale scheda mese [neve/scuro] - 1/95 testi sotto soglia: "Giulia" span.nm 2.42:1<4.5 (testo 242,242,247 su 153,158,164)
-FAIL axe scheda abbonamenti [neve/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda mese [neve/scuro]
+PASS contrasto reale scheda mese [neve/scuro]
+PASS axe scheda abbonamenti [neve/scuro]
 PASS contrasto reale scheda abbonamenti [neve/scuro]
-FAIL axe scheda statistiche [neve/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda statistiche [neve/scuro]
 PASS contrasto reale scheda statistiche [neve/scuro]
-FAIL axe scheda promemoria [neve/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda promemoria [neve/scuro]
 PASS contrasto reale scheda promemoria [neve/scuro]
-FAIL axe scheda impostazioni [neve/scuro] - aria-prohibited-attr[serious]x1: .iconprev :: <div class="iconprev" aria-label="Icone degli abbonamenti con questo tema"> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe scheda impostazioni [neve/scuro]
 PASS contrasto reale scheda impostazioni [neve/scuro]
 PASS errori in console [neve/scuro]
-INFO contrasto che axe non sa calcolare (sfondi con gradienti/immagini), controllato con i pixel - 4825 elementi
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): testo su pulsante pieno - 21 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 4.25:1; #007AFF Blu chiaro/tinta 4.02:1; #D6487E Rosa chiaro/tinta 4.13:1; #D2522A Tramonto chiaro/tinta 4.22:1; #0F8A7A Alpino chiaro/neutro 4.25:1
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): link su cella - 15 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 4.25:1; #007AFF Blu chiaro/tinta 4.02:1; #D6487E Rosa chiaro/tinta 4.13:1; #D2522A Tramonto chiaro/tinta 4.22:1; #C98A06 Oro chiaro/tinta 2.95:1
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): link su sfondo - 22 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 3.55:1; #007AFF Blu chiaro/tinta 3.35:1; #5E5CE6 Indaco chiaro/tinta 4.19:1; #8E5BD8 Viola chiaro/tinta 3.79:1; #D6487E Rosa chiaro/tinta 3.43:1
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): pulsante chiaro (accento su accento morbido) - 63 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 3.31:1; #007AFF Blu chiaro/tinta 3.08:1; #1D5FD1 Lago chiaro/tinta 4.33:1; #5E5CE6 Indaco chiaro/tinta 3.85:1; #8E5BD8 Viola chiaro/tinta 3.5:1
+INFO contrasto che axe non sa calcolare (sfondi con gradienti/immagini), controllato con i pixel - 3714 elementi
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): testo su pulsante pieno
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): link su cella
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): link su sfondo
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): pulsante chiaro (accento su accento morbido)
 PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): etichetta .act su accento morbido
 PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): testo secondario su cella
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): testo secondario su sfondo - 11 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 4.36:1; #007AFF Blu chiaro/tinta 4.36:1; #1D5FD1 Lago chiaro/tinta 4.28:1; #5E5CE6 Indaco chiaro/tinta 4.33:1; #8E5BD8 Viola chiaro/tinta 4.37:1
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): testo secondario su accento morbido - 66 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 4.06:1; #007AFF Blu chiaro/tinta 4.01:1; #1D5FD1 Lago chiaro/tinta 3.89:1; #5E5CE6 Indaco chiaro/tinta 3.97:1; #8E5BD8 Viola chiaro/tinta 4.03:1
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): testo secondario su sfondo
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): testo secondario su accento morbido
 PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): ritardo su cella
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): ok su cella - 33 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 3.48:1; #007AFF Blu chiaro/tinta 3.48:1; #1D5FD1 Lago chiaro/tinta 3.48:1; #5E5CE6 Indaco chiaro/tinta 3.48:1; #8E5BD8 Viola chiaro/tinta 3.48:1
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): ok su cella
 PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): avviso su cella
-FAIL colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): ritardo su sfondo - 33 combinazioni sotto 4.5:1, per esempio #0F8A7A Alpino chiaro/tinta 3.91:1; #007AFF Blu chiaro/tinta 3.91:1; #1D5FD1 Lago chiaro/tinta 3.84:1; #5E5CE6 Indaco chiaro/tinta 3.89:1; #8E5BD8 Viola chiaro/tinta 3.92:1
-FAIL axe schermata d'ingresso [predefinito/chiaro] - color-contrast[serious]x1: #unlockBtn :: <button class="unlock" id="unlockBtn">Entra</button> || meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata d'ingresso [predefinito/chiaro] - 1/4: "Entra" button.unlock 4.25:1<4.5 (testo 15,138,122 su 255,255,255)
-FAIL axe schermata blocco con codice [predefinito/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata blocco con codice [predefinito/chiaro] - 2/14: "Quote Abbonamenti" h2 2.58:1<3 (testo 255,255,255 su 106,173,164) | "Buon pomeriggio" div.gr 4.35:1<4.5 (testo 255,255,255 su 14,120,106, opacita 0.85)
-FAIL axe schermata d'ingresso [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata d'ingresso [predefinito/scuro] - 1/4: "Buon pomeriggio" div.gr 3.78:1<4.5 (testo 255,255,255 su 62,129,120, opacita 0.85)
-FAIL axe schermata blocco con codice [predefinito/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata blocco con codice [predefinito/scuro] - 2/14: "Quote Abbonamenti" h2 2.03:1<3 (testo 255,255,255 su 143,191,185) | "Buon pomeriggio" div.gr 3.04:1<4.5 (testo 255,255,255 su 71,148,138, opacita 0.85)
-FAIL axe schermata d'ingresso [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS colori del tema Predefinito (11 colori x 3 sfondi x chiaro/scuro): ritardo su sfondo
+PASS axe schermata d'ingresso [predefinito/chiaro]
+PASS contrasto reale schermata d'ingresso [predefinito/chiaro] - 0/4: 
+PASS axe schermata blocco con codice [predefinito/chiaro]
+PASS contrasto reale schermata blocco con codice [predefinito/chiaro] - 0/14: 
+PASS axe schermata d'ingresso [predefinito/scuro]
+PASS contrasto reale schermata d'ingresso [predefinito/scuro] - 0/4: 
+PASS axe schermata blocco con codice [predefinito/scuro]
+PASS contrasto reale schermata blocco con codice [predefinito/scuro] - 0/14: 
+PASS axe schermata d'ingresso [sakura/chiaro]
 PASS contrasto reale schermata d'ingresso [sakura/chiaro] - 0/4: 
-FAIL axe schermata blocco con codice [sakura/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata blocco con codice [sakura/chiaro] - 1/14: "Quote Abbonamenti" h2 2.82:1<3 (testo 255,255,255 su 208,131,160)
-FAIL axe schermata d'ingresso [mare/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata d'ingresso [mare/scuro] - 1/4: "Buon pomeriggio" div.gr 3.04:1<4.5 (testo 255,255,255 su 60,146,168, opacita 0.85)
-FAIL axe schermata blocco con codice [mare/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata blocco con codice [mare/scuro] - 2/14: "Quote Abbonamenti" h2 1.76:1<3 (testo 255,255,255 su 141,205,220) | "Buon pomeriggio" div.gr 2.38:1<4.5 (testo 255,255,255 su 69,169,194, opacita 0.85)
-FAIL axe schermata d'ingresso [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe schermata blocco con codice [sakura/chiaro]
+PASS contrasto reale schermata blocco con codice [sakura/chiaro] - 0/14: 
+PASS axe schermata d'ingresso [mare/scuro]
+PASS contrasto reale schermata d'ingresso [mare/scuro] - 0/4: 
+PASS axe schermata blocco con codice [mare/scuro]
+PASS contrasto reale schermata blocco con codice [mare/scuro] - 0/14: 
+PASS axe schermata d'ingresso [stelle/scuro]
 PASS contrasto reale schermata d'ingresso [stelle/scuro] - 0/4: 
-FAIL axe schermata blocco con codice [stelle/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe schermata blocco con codice [stelle/scuro]
 PASS contrasto reale schermata blocco con codice [stelle/scuro] - 0/14: 
-FAIL axe schermata d'ingresso [aurora/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe schermata d'ingresso [aurora/scuro]
 PASS contrasto reale schermata d'ingresso [aurora/scuro] - 0/4: 
-FAIL axe schermata blocco con codice [aurora/scuro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe schermata blocco con codice [aurora/scuro]
 PASS contrasto reale schermata blocco con codice [aurora/scuro] - 0/14: 
-FAIL axe schermata d'ingresso [autunno/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe schermata d'ingresso [autunno/chiaro]
 PASS contrasto reale schermata d'ingresso [autunno/chiaro] - 0/4: 
-FAIL axe schermata blocco con codice [autunno/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata blocco con codice [autunno/chiaro] - 1/14: "Quote Abbonamenti" h2 2.89:1<3 (testo 255,255,255 su 199,138,103)
-FAIL axe schermata d'ingresso [neve/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
+PASS axe schermata blocco con codice [autunno/chiaro]
+PASS contrasto reale schermata blocco con codice [autunno/chiaro] - 0/14: 
+PASS axe schermata d'ingresso [neve/chiaro]
 PASS contrasto reale schermata d'ingresso [neve/chiaro] - 0/4: 
-FAIL axe schermata blocco con codice [neve/chiaro] - meta-viewport[moderate]x1: meta[name="viewport"] :: <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewp
-FAIL contrasto reale schermata blocco con codice [neve/chiaro] - 1/14: "Quote Abbonamenti" h2 2.85:1<3 (testo 255,255,255 su 118,155,207)
-TOTALE 60 PASS, 166 FAIL
+PASS axe schermata blocco con codice [neve/chiaro]
+PASS contrasto reale schermata blocco con codice [neve/chiaro] - 0/14: 
+TOTALE 226 PASS, 0 FAIL

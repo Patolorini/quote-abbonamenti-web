@@ -12,15 +12,15 @@ PASS stato vuoto, scheda impostazioni: nessun NaN/undefined
 PASS stato vuoto, scheda impostazioni: niente scorrimento orizzontale - {"page":0,"views":["view:0"],"out":[],"clipped":[]}
 PASS stato vuoto: nessun errore
 PASS nomi estremi @390px, scheda mese: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
-FAIL nomi estremi @390px, scheda mese: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1335px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1992px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1992px) | DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1335px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (304px)
+PASS nomi estremi @390px, scheda mese: nessun testo tagliato senza "..."
 PASS nomi estremi @390px, scheda abbonamenti: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
 PASS nomi estremi @390px, scheda abbonamenti: nessun testo tagliato senza "..."
 PASS nomi estremi @390px, scheda statistiche: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
-FAIL nomi estremi @390px, scheda statistiche: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1255px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (2094px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (273px)
+PASS nomi estremi @390px, scheda statistiche: nessun testo tagliato senza "..."
 PASS nomi estremi @390px, scheda promemoria: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
 PASS nomi estremi @390px, scheda promemoria: nessun testo tagliato senza "..."
-FAIL nomi estremi @390px, scheda impostazioni: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":["LABEL. 1629","INPUT.in link 1645","LABEL. 2286","INPUT.in link 2302","LABEL. 598"]}
-FAIL nomi estremi @390px, scheda impostazioni: nessun testo tagliato senza "..." - LABEL: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1255px) | LABEL: AAAAAAAAAAAAAAAAAAAAAAAAA (1912px) | LABEL: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (224px)
+PASS nomi estremi @390px, scheda impostazioni: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+PASS nomi estremi @390px, scheda impostazioni: nessun testo tagliato senza "..."
 PASS foglio modifica lungo 200 senza spazi @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS foglio modifica lungo con spazi @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS foglio modifica emoji @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
@@ -29,15 +29,15 @@ PASS foglio modifica Zalgo @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:
 INFO lunghezza messaggio WhatsApp con nome da 200 caratteri - 681 caratteri (wa.me accetta ~2000 nella URL)
 PASS nomi estremi @390px: nessun errore in console
 PASS nomi estremi @320px, scheda mese: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
-FAIL nomi estremi @320px, scheda mese: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1205px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1781px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1781px) | DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1205px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (303px)
+PASS nomi estremi @320px, scheda mese: nessun testo tagliato senza "..."
 PASS nomi estremi @320px, scheda abbonamenti: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
 PASS nomi estremi @320px, scheda abbonamenti: nessun testo tagliato senza "..."
 PASS nomi estremi @320px, scheda statistiche: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
-FAIL nomi estremi @320px, scheda statistiche: nessun testo tagliato senza "..." - DIV: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1125px) | DIV: AAAAAAAAAAAAAAAAAAAAAAAAA (1859px) | DIV: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (266px)
+PASS nomi estremi @320px, scheda statistiche: nessun testo tagliato senza "..."
 PASS nomi estremi @320px, scheda promemoria: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
 PASS nomi estremi @320px, scheda promemoria: nessun testo tagliato senza "..."
-FAIL nomi estremi @320px, scheda impostazioni: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":["LABEL. 1429","INPUT.in link 1445","LABEL. 2005","INPUT.in link 2021","LABEL. 527"]}
-FAIL nomi estremi @320px, scheda impostazioni: nessun testo tagliato senza "..." - LABEL: 🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶🎵🎶� (1125px) | LABEL: AAAAAAAAAAAAAAAAAAAAAAAAA (1701px) | LABEL: Z̷̧̛͎a̸͙͌l̶̙̈g̵̱̎o̷̰̅Z̷̧̛ (223px)
+PASS nomi estremi @320px, scheda impostazioni: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
+PASS nomi estremi @320px, scheda impostazioni: nessun testo tagliato senza "..."
 PASS foglio modifica lungo 200 senza spazi @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS foglio modifica lungo con spazi @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS foglio modifica emoji @320px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
@@ -69,24 +69,24 @@ PASS parseAmount("5,") = 5 - risultato 5
 PASS parseAmount(",5") = 0.5 - risultato 0.5
 PASS parseAmount("99999,95") = 99999.95 - risultato 99999.95
 PASS parseAmount("5.75 CHF") = 5.75 - risultato 5.75
-FAIL parseAmount("CHF 5.75") = 5.75 - risultato 0
-FAIL parseAmount("CHF 5,75") = 5.75 - risultato 0
+PASS parseAmount("CHF 5.75") = 5.75 - risultato 5.75
+PASS parseAmount("CHF 5,75") = 5.75 - risultato 5.75
 PASS parseAmount("5,75 €") = 5.75 - risultato 5.75
-FAIL parseAmount("€ 5,75") = 5.75 - risultato 0
-FAIL parseAmount("1.000") = 1000 - risultato 1
-FAIL parseAmount("1,000") = 1000 - risultato 1
+PASS parseAmount("€ 5,75") = 5.75 - risultato 5.75
+PASS parseAmount("1.000") = 1000 - risultato 1000
+PASS parseAmount("1,000") = 1000 - risultato 1000
 PASS parseAmount("12,3456") = 12.3456 - risultato 12.3456
 PASS parseAmount("-5") = 0 - risultato 0
 PASS parseAmount("abc") = 0 - risultato 0
 PASS parseAmount("") = 0 - risultato 0
-FAIL parseAmount("1e3") = 0 - risultato 1000
-FAIL parseAmount("٥٫٧٥") = 5.75 - risultato 0
+PASS parseAmount("1e3") = 0 - risultato 0
+PASS parseAmount("٥٫٧٥") = 5.75 - risultato 5.75
 PASS foglio nuovo abbonamento: costo "11,50" e quota "5,75" danno "La tua quota: CHF 5.75" - La tua quota: CHF 5.75 al mese.
 PASS foglio nuovo abbonamento: "Salva" attivo con dati validi
 PASS costo non numerico: "Salva" disattivato
 INFO data di inizio 0001-01-01: ridisegno del foglio - 2 ms
 INFO data di inizio 0001-01-01: avviso - I 1511 mesi passati sono già stati pagati
-PASS abbonamento con inizio nell'anno 1 (o 1900): salvataggio sotto 3 s e dati contenuti - tempo 516 ms, {"subs":1,"pay":1511,"size":126019}
+PASS abbonamento con inizio nell'anno 1 (o 1900): salvataggio sotto 3 s e dati contenuti - tempo 518 ms, {"subs":1,"pay":1511,"size":126019}
 PASS prova virgola/date: nessun errore
 PASS Europe/Zurich de-CH passa all'ora legale: il titolo e il mese giusto - Marzo 2026 (atteso Marzo 2026)
 PASS Europe/Zurich passa all'ora legale: "oggi" nel calendario = giorno 29 - trovato 29
@@ -163,4 +163,4 @@ PASS Europe/Zurich orologio al limite del 2038: "oggi" nel calendario = giorno 1
 PASS Europe/Zurich orologio al limite del 2038: "Pagato il" mostra il giorno locale - Pagato il mar 19 gen (atteso ...mar 19)
 PASS Europe/Zurich orologio al limite del 2038: promemoria alle 02:30 ha una data valida - {"d":19,"h":2,"valid":true}
 PASS Europe/Zurich it-IT orologio al limite del 2038: nessun errore
-TOTALE 145 PASS, 15 FAIL
+TOTALE 160 PASS, 0 FAIL
