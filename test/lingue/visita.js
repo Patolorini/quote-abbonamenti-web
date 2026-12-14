@@ -4,7 +4,12 @@
 //
 // Uso: la pagina deve avere window.__chiavi = new Set() impostato PRIMA del caricamento (addInitScript) ed essere appena aperta:
 //   await page.addInitScript(() => { window.__chiavi = new Set(); }); await page.goto(url); await visita(page);
-// visita(page) non restituisce nulla. Un passo che non trova un elemento scrive un avviso su stderr e va avanti (mai un crash);
+// visita(page) non restituisce nulla; visita(page, { registra: true }) restituisce invece { "<passo> · <momento>": "<testo visibile>" }:
+// il testo visibile di ogni schermata/foglio/passo (document.body.innerText normalizzato + placeholder, aria-label, title, alt e valori dei
+// campi degli elementi visibili, in ordine di DOM) e, separati, i messaggi dei toast emessi in ogni passo ("<passo> · toast").
+// Serve a confrontare l'app con uno snapshot (test/lingue/snapshot-it.json) e a provare che in un'altra lingua (dizionario vuoto) il testo non cambi.
+// (Il tutto e' deterministico: data fissata dal chiamante, nessun testo dipende dall'ora della prova.)
+// Un passo che non trova un elemento scrive un avviso su stderr e va avanti (mai un crash);
 // l'esito sta in page.__visita = { fatti: [nomi], saltati: [{passo, errori}], copertura: [etichette] }.
 // L'elenco PASSI e' una lista di dati: per estenderlo basta aggiungere voci con passo(nome, copertura, async (p, h) => {...}).
 // I selettori usano classi, id e posizione (non i testi), cosi' valgono in tutte le lingue.
@@ -15,7 +20,38 @@ const PASSI = [];
 const passo = (nome, copertura, run) => PASSI.push({ nome, copertura, run });
 
 const PIN_OK = "2580";
+/** Ora fissa della visita: le 10:00 a Zurigo (fuso delle prove), con scostamento esplicito cosi' non dipende dal fuso di chi lancia la prova. */
+const ORA_FISSA = new Date("2026-06-15T10:00:00+02:00");
 const BACKUP_VUOTO = JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: { lang: "auto" }, exportedAt: "2026-06-01T10:00:00.000Z" });
+
+// ---------------------------------------------------------------- registrazione del testo visibile
+let REGISTRO = null; // oggetto etichetta -> testo mentre gira visita(page, { registra: true }), altrimenti null
+function metti(etichetta, testo) { if (!REGISTRO) return; let k = etichetta, n = 2; while (k in REGISTRO) k = `${etichetta} #${n++}`; REGISTRO[k] = testo; }
+/** Eseguita nella pagina: testo visibile normalizzato + attributi visibili. Il toast e' escluso (dipende dal tempo): lo registra l'aggancio ai toast. */
+const CATTURA = () => {
+  const norm = (s) => String(s).replace(/\u00a0/g, " ").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).filter(Boolean);
+  const vis = (e) => { if (!e.getClientRects().length) return false; const cs = getComputedStyle(e); return cs.visibility !== "hidden" && cs.display !== "none"; };
+  const t = document.getElementById("toast"), era = t ? t.hidden : true; if (t) t.hidden = true;
+  const righe = norm(document.body.innerText); if (t) t.hidden = era;
+  const attrs = [];
+  for (const e of document.body.querySelectorAll("[placeholder],[aria-label],[title],[alt],input,textarea")) {
+    if (!vis(e) || e.id === "toast") continue;
+    for (const a of ["placeholder", "aria-label", "title", "alt"]) { const v = e.getAttribute(a); if (v && v.trim()) attrs.push(`@${a}: ${v.replace(/\u00a0/g, " ").trim()}`); }
+    if (e.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea") && e.value) attrs.push(`@valore: ${e.value}`);
+  }
+  return righe.join("\n") + (attrs.length ? "\n--\n" + attrs.join("\n") : "");
+};
+/** Eseguita nella pagina: ogni toast emesso finisce in window.__toasts (il testo come appare, dopo la traduzione). */
+const AGGANCIA_TOAST = (vecchi) => {
+  if (!window.toast.__orig) {
+    const o = window.toast; const w = function () { const r = o.apply(this, arguments); const t = document.getElementById("toast"); window.__toasts.push(t ? t.textContent : ""); return r; };
+    w.__orig = o; window.toast = w;
+  }
+  window.__toasts = (vecchi || []).slice();
+};
+async function catturaPagina(p) { try { return await p.evaluate(CATTURA); } catch (e) { return "(pagina non leggibile: " + String(e && e.message || e).split("\n")[0] + ")"; } }
+async function agganciaToast(p, vecchi) { try { await p.evaluate(AGGANCIA_TOAST, vecchi || []); } catch (e) {} }
+async function raccogliToast(p) { try { return await p.evaluate(() => { const l = window.__toasts || []; window.__toasts = []; return l; }); } catch (e) { return []; } }
 
 // ---------------------------------------------------------------- aiuti
 /** Aiuti passati a ogni passo: non lanciano mai; registrano l'errore e vanno avanti. */
@@ -48,6 +84,12 @@ function aiuti(p, errori, nome) {
     async codice(host, cifre) { for (const c of cifre) await h.clic(`${host} .pad button:text-is("${c}")`, { attesa: 40 }); await p.waitForTimeout(450); },
     foglioAperto: () => p.locator("#sheet:not([hidden])").count().then((n) => n > 0),
     async chiudiFoglio() { if (await h.foglioAperto()) await h.clic("#shCancel", { attesa: 200 }); },
+    /** Registra il testo visibile della pagina (o di `pagina`) con il nome del momento; senza registrazione non fa nulla. */
+    async registra(momento, pagina = p) { if (REGISTRO) metti(`${nome} · ${momento}`, await catturaPagina(pagina)); },
+    /** Registra un testo qualsiasi (per esempio un toast ancora visibile). */
+    nota(momento, testo) { metti(`${nome} · ${momento}`, String(testo)); },
+    /** Registra e svuota i toast emessi da `pagina` dopo l'ultima raccolta. */
+    async toast(pagina = p, momento = "toast") { if (!REGISTRO) return; const l = await raccogliToast(pagina); if (l.length) metti(`${nome} · ${momento}`, l.join("\n")); },
     /** Chiave aggiunta a mano (testi che non passano da T). */
     async segna(...ks) { await p.evaluate((a) => { if (window.__chiavi) a.forEach((k) => window.__chiavi.add(k)); }, ks); },
   };
@@ -58,7 +100,9 @@ const T_SEG = (i) => `#shBody .seg >> nth=${i}`;
 /** Ricarica la pagina conservando window.__chiavi (l'init script la azzererebbe). */
 async function ricarica(p) {
   const ks = await p.evaluate(() => [...(window.__chiavi || [])]);
+  const ts = await raccogliToast(p);
   await p.reload();
+  await agganciaToast(p, ts);
   await p.evaluate((a) => { window.__chiavi = window.__chiavi || new Set(); a.forEach((k) => window.__chiavi.add(k)); }, ks);
 }
 
@@ -67,13 +111,16 @@ passo("preparazione", null, async (p, h) => {
   // le uscite dalla pagina (WhatsApp, SMS) non devono portare via la visita
   p.context().on("page", (pg) => { if (pg !== p) pg.close().catch(() => {}); });
   await h.valuta(() => { window.openUrl = () => {}; });
+  await agganciaToast(p);
 });
 passo("schermata d'entrata", "blocco-intro", async (p, h) => { await h.aspetta("#lock:not([hidden])"); await h.pausa(500); });
 passo("entra e tutorial al primo avvio", "tutorial", async (p, h) => {
   await h.clic("#unlockBtn", { attesa: 300 });
   await h.aspetta("#tut:not([hidden])");
+  await h.registra("tutorial: primo avvio");
   await h.valuta(() => { const v = document.querySelector("#tut video"); if (v) v.dispatchEvent(new Event("ended")); });
   await h.pausa(200);
+  await h.registra("tutorial: dopo il video");
   await h.clic("#tut .tbar button"); // Salta
   await h.aspetta("#tut", "hidden");
 });
@@ -82,6 +129,7 @@ passo("scheda Abbonamenti vuota", "tab:abbonamenti", async (p, h) => { await h.t
 passo("scheda Statistiche vuota", "tab:statistiche", async (p, h) => { await h.tab(3); await h.aspetta("#view .empty"); });
 passo("scheda Promemoria vuota (con avviso web)", "tab:promemoria", async (p, h) => {
   await h.tab(4); await h.aspetta("#view .empty");
+  await h.registra("vuota con avviso web");
   await h.clicSe("#view .hint button"); // chiude l'avviso "sul web le notifiche non arrivano"
   await h.clic("#view .empty .btn"); // crea il promemoria del 1° del mese
   await h.aspetta("#view .group");
@@ -92,14 +140,19 @@ passo("nuovo abbonamento: apertura, errori, periodicita'", "foglio:nuovo-abbonam
   await h.tab(2);
   await h.clic("#view .empty .btn:not(.ghost)"); // "Aggiungi abbonamento"
   await h.aspetta("#sheet:not([hidden])");
+  await h.registra("foglio aperto");
   await h.compila("#fName", "Zeta Stream");
   await h.clic("#shBody .row > span.grow.link >> nth=1"); // "Dividi in parti uguali" senza costo: avviso
+  await h.registra("dividi senza costo");
   await h.compila("#shBody input.in.num >> nth=0", "99999999"); // importo massimo: avviso
+  await h.registra("importo massimo");
   await h.compila("#shBody input.in.num >> nth=0", "24.50");
   for (const i of [1, 2, 3, 0]) await h.clic(`${T_SEG(0)} >> button >> nth=${i}`); // Mese, 3 mesi, 6 mesi, Anno, poi Mese
   await h.clic(`${T_SEG(0)} >> button >> nth=3`); // Anno: compare "Rinnovo"
+  await h.registra("anno: rinnovo");
   await h.scegli("#shBody select >> nth=0", "3"); // mese del rinnovo
   await h.clic(`${T_SEG(1)} >> button >> nth=1`); // "Tutto al rinnovo"
+  await h.registra("anno: tutto al rinnovo");
   await h.clic(`${T_SEG(1)} >> button >> nth=0`); // "Una rata al mese"
   await h.clic(`${T_SEG(0)} >> button >> nth=0`);
   await h.clic("#shBody .cat >> nth=3"); await h.clic("#shBody .cat >> nth=1");
@@ -107,22 +160,29 @@ passo("nuovo abbonamento: apertura, errori, periodicita'", "foglio:nuovo-abbonam
 passo("nuovo abbonamento: persone e quote", "foglio:nuovo-abbonamento", async (p, h) => {
   await h.compila("#shBody input.in.left.box >> nth=0", "Anna");
   await h.compila("#shBody input.in.num.box >> nth=0", "30"); // quote oltre il costo: errore
+  await h.registra("quote oltre il costo");
   await h.compila("#shBody input.in.num.box >> nth=0", "5");
   await h.clic("#shBody .row > span.grow.link >> nth=0"); // + Aggiungi persona
   await h.compila("#shBody input.in.left.box >> nth=1", "anna"); // doppione: errore
+  await h.registra("nome doppio");
   await h.compila("#shBody input.in.left.box >> nth=1", "Bruno");
+  await h.registra("due persone");
   await h.clic("#shBody .row > span.grow.link >> nth=1"); // dividi in parti uguali
   await h.clic("#shBody .iconbtn >> nth=0"); // rimuove una persona
 });
 passo("nuovo abbonamento: data, prova gratuita, avvisi, promemoria", "foglio:nuovo-abbonamento", async (p, h) => {
   await h.compila("#fStart", "2026-03-15", { cambia: true }); // mesi passati: compare l'interruttore
-  await h.spunta("#swPastPaid", false); await h.spunta("#swPastPaid", true);
+  await h.registra("mesi passati");
+  await h.spunta("#swPastPaid", false); await h.registra("mesi passati: da pagare"); await h.spunta("#swPastPaid", true);
   await h.spunta("#swTrial", true); await h.compila("#trialEnd", "2026-07-20", { cambia: true });
+  await h.registra("prova gratuita");
   await h.spunta("#swTrial", false);
   await h.spunta("#swAlert", true);
+  await h.registra("avviso di rinnovo");
   await h.clic("#shBody .stepper button >> nth=1"); await h.clic("#shBody .stepper button >> nth=0");
   await h.scegli("#shBody select[aria-label] >> nth=-1", "30");
   await h.spunta("#swOwnRem", true); await h.scegli("#remDay", "31"); await h.compila("#remTime", "08:30", { cambia: true });
+  await h.registra("promemoria proprio");
   await h.aspetta("#shSave:not([disabled])");
   await h.clic("#shSave", { attesa: 300 });
   await h.aspetta("#sheet", "hidden");
@@ -130,12 +190,14 @@ passo("nuovo abbonamento: data, prova gratuita, avvisi, promemoria", "foglio:nuo
 passo("nuovo abbonamento: annulla", "foglio:nuovo-abbonamento", async (p, h) => {
   await h.clic("#top .iconbtn"); await h.aspetta("#sheet:not([hidden])");
   await h.compila("#fName", "Da annullare");
+  await h.registra("nuovo abbonamento");
   await h.clic("#shCancel", { attesa: 250 }); await h.aspetta("#sheet", "hidden");
 });
 
 // ---------------------------------------------------------------- 3. dati di esempio (da Impostazioni) e modifica
 passo("carica i dati di esempio da Impostazioni", "tab:impostazioni", async (p, h) => {
   await h.tab(5); await h.aspetta("#view .theme");
+  await h.registra("impostazioni vuote");
   await h.clic("#view .row > span.grow.link >> nth=-1"); // "Carica dati di esempio": con dati chiede di toccare di nuovo
   await h.clic("#view .row > span.grow.link >> nth=-1", { attesa: 300 });
   await h.aspetta("#view .row", "attached");
@@ -143,13 +205,19 @@ passo("carica i dati di esempio da Impostazioni", "tab:impostazioni", async (p, 
 passo("modifica abbonamento", "foglio:modifica-abbonamento", async (p, h) => {
   await h.tab(2); await h.aspetta("#view .group .row");
   await h.clic("#view .group .row >> nth=0", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
+  await h.registra("modifica: foglio aperto");
   await h.compila("#shBody input.in.num >> nth=0", "31.80"); // cambia il costo: compare "Da quando vale il cambio"
+  await h.registra("modifica: nuovo costo");
   await h.scegli("#effBox select", "-1");
+  await h.registra("modifica: valido dal mese scorso");
   await h.clic(`${T_SEG(0)} >> button >> nth=2`); // periodicita' diversa: cambia anche il rinnovo
+  await h.registra("modifica: semestre");
   await h.clic(`${T_SEG(0)} >> button >> nth=0`);
-  await h.spunta("#swTrial", true); await h.spunta("#swTrial", false);
+  await h.spunta("#swTrial", true); await h.registra("modifica: prova"); await h.spunta("#swTrial", false);
   await h.spunta("#swAlert", true);
+  await h.registra("modifica: avviso");
   await h.clic("#shBody .danger", { attesa: 100 }); // "Elimina": primo tocco, chiede conferma (non si conferma)
+  await h.registra("modifica: elimina, chiede conferma");
   await h.clic("#shCancel", { attesa: 250 }); await h.aspetta("#sheet", "hidden");
 });
 passo("modifica abbonamento: salva ed elimina", "foglio:modifica-abbonamento", async (p, h) => {
@@ -164,18 +232,66 @@ passo("modifica abbonamento: salva ed elimina", "foglio:modifica-abbonamento", a
 // ---------------------------------------------------------------- 4. schede con i dati
 passo("Questo mese: persone, ritardi, azioni", "tab:mese", async (p, h) => {
   await h.tab(1); await h.aspetta("#view .group");
-  await h.clicSe("#view .pastdrop >> nth=0"); await h.clicSe("#view .pastdrop >> nth=0");
+  await h.registra("elenco");
+  await h.clicSe("#view .pastdrop >> nth=0"); await h.registra("mesi passati aperti"); await h.clicSe("#view .pastdrop >> nth=0");
   await h.clicSe("#view .group .row.indent .ck >> nth=0");
   await h.clic("#view .act >> nth=0"); await h.clic("#view .act >> nth=1"); await h.clic("#view .act >> nth=2", { attesa: 300 }); // WhatsApp, SMS, Copia
   await h.compila("#view input[type=tel] >> nth=0", "079 123 45 67 078 123 45 67", { cambia: true }); // due numeri: non valido
   await h.compila("#view input[type=tel] >> nth=0", "+41 79 123 45 67", { cambia: true });
+  await h.registra("numero salvato");
   await h.clic("#view .group .row .ck >> nth=0"); await h.clicSe("#view .group .row .ck.on >> nth=0");
   await h.clicSe("#view .settled >> nth=0"); await h.clicSe("#view .settled.open >> nth=0");
 });
+passo("guscio: salvataggio non riuscito, altra scheda, copia e file", "errori-guscio", async (p, h) => {
+  await h.tab(1); await h.aspetta("#view .group");
+  // il salvataggio non riesce: la spunta torna com'era, compare l'avviso fisso
+  await h.valuta(() => { window.__setItem = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === "qa.data.v1") throw new Error("pieno"); return window.__setItem.apply(this, arguments); }; });
+  await h.clic("#view .group .row .ck >> nth=0", { attesa: 250 });
+  await h.registra("salvataggio non riuscito");
+  await h.valuta(() => { Storage.prototype.setItem = window.__setItem; });
+  await h.clic("#view .group .row .ck >> nth=0", { attesa: 250 }); await h.clic("#view .group .row .ck >> nth=0", { attesa: 250 });
+  await h.registra("salvataggio di nuovo possibile");
+  // un'altra scheda del browser salva: la pagina rilegge i dati (senza e con un foglio aperto)
+  const altraScheda = (n) => h.valuta((n) => { const j = JSON.parse(localStorage.getItem("qa.data.v1")); j.__prova = n; localStorage.setItem("qa.data.v1", JSON.stringify(j)); window.dispatchEvent(new StorageEvent("storage", { key: "qa.data.v1" })); }, n);
+  await altraScheda(1); await h.pausa(200);
+  await h.tab(2); await h.clic("#view .group .row >> nth=0", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
+  await altraScheda(2); await h.pausa(200);
+  // copia del messaggio senza permesso e salvataggio del file con la condivisione del telefono
+  await h.tab(1); await h.aspetta("#view .group");
+  await h.valuta(() => { window.__wt = Clipboard.prototype.writeText; Clipboard.prototype.writeText = () => Promise.reject(new Error("no")); });
+  await h.clic("#view .act >> nth=2", { attesa: 300 });
+  await h.valuta(() => { Clipboard.prototype.writeText = window.__wt; });
+  await h.valuta(() => { Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true }); Object.defineProperty(navigator, "share", { configurable: true, value: () => Promise.resolve() }); });
+  await h.tab(5); await h.clic("#view .row > span.grow.link >> nth=-5", { attesa: 400 }); // Esporta backup
+  await h.valuta(() => { delete navigator.canShare; delete navigator.share; });
+  await h.tab(1);
+});
+passo("guscio: dati illeggibili all'avvio", "errori-avvio", async (p, h) => {
+  const browser = p.context().browser(), lingua = await h.valuta(() => navigator.language);
+  if (!browser) { h.ko("avvio", "senza browser"); return; }
+  for (const [nome, bloccaBak] of [["con copia di sicurezza", false], ["senza copia di sicurezza", true]]) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: lingua || "it-CH", serviceWorkers: "block" });
+    const q = await ctx.newPage(); const hq = aiuti(q, [], "guscio: dati illeggibili all'avvio");
+    try {
+      await q.addInitScript(([blocca]) => {
+        window.__chiavi = new Set();
+        try { localStorage.setItem("qa.data.v1", "{non json"); } catch (e) {}
+        if (blocca) { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (/\.bak$/.test(k)) throw new Error("pieno"); return o.apply(this, arguments); }; }
+      }, [bloccaBak]);
+      await q.clock.install({ time: ORA_FISSA }).catch(() => {});
+      await q.goto(p.url());
+      await q.waitForSelector("#toast:not([hidden])", { timeout: 4000 }).catch((e) => h.ko("avviso all'avvio", e));
+      hq.nota(nome + ": avviso", await q.evaluate(() => document.getElementById("toast").textContent));
+      await hq.registra(nome + ": schermata d'entrata", q);
+      const ks = await q.evaluate(() => [...window.__chiavi]);
+      await p.evaluate((a) => a.forEach((k) => window.__chiavi.add(k)), ks);
+    } finally { await ctx.close().catch(() => {}); }
+  }
+});
 passo("Questo mese: mesi passati e futuri", "tab:mese", async (p, h) => {
-  await h.clic("#top .iconbtn >> nth=0"); await h.clic("#top .iconbtn >> nth=0"); // ‹ ‹
+  await h.clic("#top .iconbtn >> nth=0"); await h.registra("mese scorso"); await h.clic("#top .iconbtn >> nth=0"); await h.registra("due mesi fa"); // ‹ ‹
   await h.clic("#top .iconbtn >> nth=1"); // Oggi
-  await h.clic("#top .iconbtn >> nth=-1"); await h.clic("#top .iconbtn >> nth=-1"); // › ›: mese futuro
+  await h.clic("#top .iconbtn >> nth=-1"); await h.clic("#top .iconbtn >> nth=-1"); await h.registra("mese futuro"); // › ›: mese futuro
   await h.clic("#top .iconbtn >> nth=1"); // Oggi
   for (let i = 0; i < 12; i++) await h.clicSe("#view .group:has(.acts) > .row:has(> span.grow.link) >> nth=0", { attesa: 60 }); // "Segna tutto pagato" a tutti: Tutti in pari
   await h.aspetta("#view .summary");
@@ -186,29 +302,37 @@ passo("scheda Statistiche", "tab:statistiche", async (p, h) => { await h.tab(3);
 // ---------------------------------------------------------------- 5. Promemoria
 passo("Promemoria: elenco, calendario, interruttore", "tab:promemoria", async (p, h) => {
   await h.tab(4); await h.aspetta("#view .cal");
+  await h.registra("elenco");
   await h.clic("#view .calhead button >> nth=1"); await h.clic("#view .calhead button >> nth=0"); await h.clic("#view .calhead button >> nth=0");
+  await h.registra("mese precedente");
   await h.clic("#view .calhead button >> nth=1");
-  await h.spunta("#view input.switch >> nth=0", false); await h.spunta("#view input.switch >> nth=0", true);
+  await h.spunta("#view input.switch >> nth=0", false); await h.registra("promemoria in pausa"); await h.spunta("#view input.switch >> nth=0", true);
 });
 passo("Promemoria: nuovo, ripetizioni, fine, fine settimana, ora, abbonamenti", "foglio:promemoria", async (p, h) => {
   await h.clic("#top .iconbtn"); await h.aspetta("#sheet:not([hidden])");
+  await h.registra("foglio aperto");
   await h.clic("#shBody .cal button.d >> nth=4"); await h.clic("#shBody .lastday");
+  await h.registra("ultimo giorno");
   await h.clic("#shBody .calhead button >> nth=1"); await h.clic("#shBody .calhead button >> nth=0");
-  await h.clic(`${T_SEG(0)} >> button >> nth=1`); await h.clic(`${T_SEG(0)} >> button >> nth=0`); // Solo una volta / Ogni mese
+  await h.clic(`${T_SEG(0)} >> button >> nth=1`); await h.registra("solo una volta"); await h.clic(`${T_SEG(0)} >> button >> nth=0`); // Solo una volta / Ogni mese
   await h.clic(`${T_SEG(1)} >> button >> nth=1`); // Dopo N volte
+  await h.registra("dopo N volte");
   await h.clic("#shBody .stepper button >> nth=1"); await h.clic("#shBody .stepper button >> nth=0"); await h.clic("#shBody .chip >> nth=1");
   await h.clic(`${T_SEG(1)} >> button >> nth=2`); await h.compila("#endDate", "2027-02-10", { cambia: true }); // In una data
+  await h.registra("fine in una data");
   await h.clic(`${T_SEG(1)} >> button >> nth=0`);
-  for (const i of [1, 2, 0]) await h.clic(`${T_SEG(2)} >> button >> nth=${i}`); // fine settimana
+  for (const i of [1, 2, 0]) { await h.clic(`${T_SEG(2)} >> button >> nth=${i}`); await h.registra("fine settimana " + i); } // fine settimana
   await h.compila("#remTime", "07:15", { cambia: true }); await h.clic("#shBody .chips .chip >> nth=-1");
   await h.compila("#shBody .group .row input.in.left >> nth=0", "Titolo prova");
-  await h.spunta("#allSw", false); await h.clic("#shBody .row[role=checkbox] >> nth=0"); await h.clic("#shBody .row[role=checkbox] >> nth=0");
+  await h.spunta("#allSw", false); await h.registra("per quali abbonamenti"); await h.clic("#shBody .row[role=checkbox] >> nth=0"); await h.clic("#shBody .row[role=checkbox] >> nth=0");
+  await h.registra("nessun abbonamento");
   await h.clic("#shBody .row[role=checkbox] >> nth=1"); await h.spunta("#allSw", true);
   await h.aspetta("#shSave:not([disabled])");
   await h.clic("#shSave", { attesa: 300 }); await h.aspetta("#sheet", "hidden");
 });
 passo("Promemoria: modifica ed elimina", "foglio:promemoria", async (p, h) => {
   await h.clic("#view .group >> nth=1 >> .row .grow >> nth=0", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
+  await h.registra("modifica promemoria");
   await h.clic("#shCancel", { attesa: 250 });
   await h.clic("#view .group >> nth=1 >> .row .grow >> nth=-1", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
   await h.clic("#shBody .danger", { attesa: 100 }); await h.clic("#shBody .danger", { attesa: 300 });
@@ -218,10 +342,11 @@ passo("Promemoria: modifica ed elimina", "foglio:promemoria", async (p, h) => {
 // ---------------------------------------------------------------- 6. Impostazioni
 passo("Impostazioni: temi, colori, sfondo, aspetto", "tema", async (p, h) => {
   await h.tab(5); await h.aspetta("#view .theme");
+  await h.registra("impostazioni");
   const n = await p.locator("#view .theme").count();
-  for (let i = 0; i < n; i++) { await h.clic(`#view .theme >> nth=${i}`, { attesa: 180 }); await h.tab(5); }
+  for (let i = 0; i < n; i++) { await h.clic(`#view .theme >> nth=${i}`, { attesa: 180 }); await h.tab(5); await h.registra("tema " + i); }
   await h.clic("#view .theme >> nth=0", { attesa: 200 }); // torna al predefinito
-  await h.clic("#view .swatches button >> nth=2"); await h.clic("#view .swatches label");
+  await h.clic("#view .swatches button >> nth=2"); await h.registra("colore"); await h.clic("#view .swatches label");
   await h.valuta(() => { const i = document.querySelector('#view .swatches input[type=color]'); if (i) { i.value = "#123456"; i.dispatchEvent(new Event("change", { bubbles: true })); } });
   await h.clic("#view .swatches button >> nth=0");
   for (let i = 0; i < 3; i++) await h.clic(`#view .group:has(.swatches) .seg button >> nth=${i}`); // sfondo
@@ -237,19 +362,26 @@ passo("Impostazioni: messaggi, firma, numeri", null, async (p, h) => {
 });
 passo("Impostazioni: codice di accesso (imposta)", "blocco-pin", async (p, h) => {
   await h.tab(5); await h.clic("#lockSeg button >> nth=2", { attesa: 300 }); await h.aspetta("#sheet:not([hidden]) .pad");
+  await h.registra("scegli il codice");
   await h.codice("#shBody", "1111"); // troppo facile
-  await h.codice("#shBody", PIN_OK); await h.codice("#shBody", "2581"); // i codici non coincidono
+  await h.registra("codice troppo facile");
+  await h.codice("#shBody", PIN_OK); await h.registra("ripeti il codice"); await h.codice("#shBody", "2581"); // i codici non coincidono
+  await h.registra("codici diversi");
   await h.codice("#shBody", PIN_OK); await h.codice("#shBody", PIN_OK);
   await h.aspetta("#sheet", "hidden", 6000);
   await h.tab(5);
+  await h.registra("codice attivo");
   for (const i of [1, 2, 0]) await h.clic(`#view .group:has(#lockSeg) .row:nth-child(2) .seg button >> nth=${i}`); // Richiedi: subito / 1 min / 5 min
 });
 passo("Impostazioni: cambia codice (conferma)", "blocco-pin", async (p, h) => {
   await h.clic("#view .group:has(#lockSeg) .row >> nth=-1", { attesa: 300 }); // "Cambia codice"
   await h.aspetta("#sheet:not([hidden]) .pad");
+  await h.registra("conferma: inserisci il codice attuale");
   await h.codice("#shBody", "0000"); // sbagliato
+  await h.registra("conferma: codice sbagliato");
   await h.codice("#shBody", PIN_OK);
   await h.aspetta("#sheet:not([hidden]) .pad"); // ora il foglio "scegli un codice"
+  await h.registra("cambia codice: scegli il nuovo");
   await h.clic("#shCancel", { attesa: 250 }); await h.aspetta("#sheet", "hidden");
 });
 passo("Backup: esporta e CSV", "csv", async (p, h) => {
@@ -264,7 +396,7 @@ passo("Backup: importa", "backup-importa", async (p, h) => {
     const [fc] = await Promise.all([p.waitForEvent("filechooser", { timeout: 3000 }).catch((e) => { h.ko("selettore file", e); return null; }), h.clic("#view .row > span.grow.link >> nth=-4", { attesa: 100 })]);
     if (!fc) return;
     await fc.setFiles({ name: nome, mimeType: "application/json", buffer: Buffer.from(testo) }); await h.pausa(500);
-    if (await h.foglioAperto()) { if (conferma) await h.clic("#shSave", { attesa: 400 }); else await h.clic("#shCancel", { attesa: 250 }); }
+    if (await h.foglioAperto()) { await h.registra("foglio di importazione: " + nome); if (conferma) await h.clic("#shSave", { attesa: 400 }); else await h.clic("#shCancel", { attesa: 250 }); }
   };
   await importa("x.json", "non e' json"); // "non e' un backup"
   await importa("x.json", '{"v":2}');
@@ -275,12 +407,16 @@ passo("Backup: importa", "backup-importa", async (p, h) => {
 });
 passo("Impostazioni: tutorial da Aiuto", "tutorial", async (p, h) => {
   await h.tab(5); await h.clic("#view .row > span.grow.link >> nth=-2", { attesa: 300 }); await h.aspetta("#tut:not([hidden])");
+  await h.registra("tutorial da Aiuto");
   await h.clic("#tut .tfoot .alt"); await h.valuta(() => { const v = document.querySelector("#tut video"); if (v) v.dispatchEvent(new Event("ended")); });
+  await h.registra("tutorial da Aiuto: dopo il video");
   await h.clic("#tut .tbar button"); await h.aspetta("#tut", "hidden");
 });
 passo("blocco con codice all'apertura", "blocco-pin", async (p, h) => {
   await ricarica(p); await h.aspetta("#lock:not([hidden]) .pad");
-  await h.codice("#lockPin", "0000"); await h.codice("#lockPin", "0000"); await h.codice("#lockPin", "0000"); await h.codice("#lockPin", "0000"); await h.codice("#lockPin", "0000"); // 5 errori: attesa
+  await h.registra("blocco con codice");
+  await h.codice("#lockPin", "0000"); await h.registra("un errore"); await h.codice("#lockPin", "0000"); await h.codice("#lockPin", "0000"); await h.codice("#lockPin", "0000"); await h.codice("#lockPin", "0000"); // 5 errori: attesa
+  await h.registra("troppi tentativi");
   await h.valuta(() => { pinFails = 0; pinWaitUntil = 0; savePinFails(); });
   await h.codice("#lockPin", "0000"); // un errore normale
   await h.codice("#lockPin", PIN_OK);
@@ -288,10 +424,11 @@ passo("blocco con codice all'apertura", "blocco-pin", async (p, h) => {
 });
 passo("togli il codice", "blocco-pin", async (p, h) => {
   await h.tab(5); await h.clic("#lockSeg button >> nth=0", { attesa: 300 }); await h.aspetta("#sheet:not([hidden]) .pad");
+  await h.registra("togli il codice: conferma");
   await h.codice("#shBody", PIN_OK); await h.aspetta("#sheet", "hidden", 6000);
 });
 passo("Impostazioni: cancella tutti i dati e rimetti l'esempio", null, async (p, h) => {
-  await h.tab(5); await h.clic("#view .row > .danger >> nth=0", { attesa: 100 }); await h.clic("#view .row > .danger >> nth=0", { attesa: 300 });
+  await h.tab(5); await h.clic("#view .row > .danger >> nth=0", { attesa: 100 }); await h.registra("cancella: chiede conferma"); await h.clic("#view .row > .danger >> nth=0", { attesa: 300 });
   await h.tab(5); await h.clic("#view .row > span.grow.link >> nth=-1", { attesa: 400 }); // senza dati non chiede conferma
 });
 
@@ -319,27 +456,31 @@ passo("Android: notifiche, sollecito, blocco biometrico", "notifiche", async (p,
   try {
     await q.addInitScript(() => { window.__chiavi = new Set(); });
     await q.addInitScript(([s, f]) => { window.__seed = s; (0, eval)("(" + f + ")()"); }, [JSON.stringify(seed), ANDROID.toString()]);
-    await q.clock.install({ time: new Date("2026-06-15T10:00:00") }).catch(() => {});
+    await q.clock.install({ time: ORA_FISSA }).catch(() => {});
     const url = p.url();
     await q.goto(url);
+    await agganciaToast(q);
     // blocco biometrico: primo tentativo non riuscito, poi riuscito
     await q.waitForSelector("#lock:not([hidden])", { timeout: 5000 }).catch((e) => ko("blocco", e));
     await q.waitForTimeout(1500);
+    await hq.registra("blocco biometrico: primo tentativo non riuscito");
     await q.evaluate(() => { window.__authOk = true; }); await q.click("#unlockBtn", { timeout: 3000 }).catch((e) => ko("sblocca", e));
     await q.waitForSelector("#lock", { state: "hidden", timeout: 6000 }).catch((e) => ko("blocco aperto", e));
     // Promemoria: richiesta del permesso
     const tabQ = (i) => q.click(`#tabbar button:nth-child(${i})`, { timeout: 2500 }).catch((e) => ko("scheda " + i, e));
     await tabQ(4); await q.waitForTimeout(250);
+    await hq.registra("Promemoria: attiva le notifiche");
     await q.click("#view .row > span.grow.link", { timeout: 2000 }).catch((e) => ko("attiva notifiche", e)); await q.waitForTimeout(400);
+    await hq.registra("Promemoria: notifiche attive");
     // pagamenti segnati dalla notifica (uno, poi piu' d'uno)
     await q.evaluate(() => { const s = S.subs[0], k = peopleFor(2026, 5)[0]; window.__pending = [{ s: s.id, m: "2026-06", p: k.key, a: 5, at: Date.now() }]; window.onPendingPayments(); });
-    await q.waitForTimeout(300);
+    await q.waitForTimeout(300); await hq.toast(q, "toast: un pagamento dalla notifica");
     await q.evaluate(() => { const l = []; for (const q of peopleFor(2026, 5)) for (const i of q.items) l.push({ s: i.sub.id, m: "2026-06", p: q.key, a: i.share, at: Date.now() }); window.__pending = l.slice(1, 4); window.onPendingPayments(); });
-    await q.waitForTimeout(300);
+    await q.waitForTimeout(300); await hq.toast(q, "toast: piu' pagamenti dalla notifica");
     await q.evaluate(() => { window.onFileSaved(true); window.onFileSaved(false); window.onAppPause(); window.onAppResume(120000); });
-    await q.waitForTimeout(400);
+    await q.waitForTimeout(400); await hq.toast(q, "toast: file salvato e non salvato"); await hq.registra("dopo pausa e ripresa (blocco)");
     // Impostazioni: sollecito e nascondi importi
-    await tabQ(5); await q.waitForTimeout(250);
+    await tabQ(5); await q.waitForTimeout(250); await hq.registra("Impostazioni su Android");
     const nF = await q.locator("#view .group:has(.seg) .seg").count();
     for (let k = 0; k < nF; k++) { const seg = q.locator("#view .seg").nth(k); const bs = await seg.locator("button").count(); if (bs === 5 && !(await seg.evaluate((e) => e.id === "lockSeg"))) { for (const i of [0, 1, 2, 3, 4]) await q.click(`#view .seg >> nth=${k} >> button >> nth=${i}`, { timeout: 2000 }).catch((e) => ko("sollecito", e)); break; } }
     await q.click("#swHideNotif", { force: true, timeout: 2000 }).catch((e) => ko("nascondi importi", e)); await q.waitForTimeout(300);
@@ -348,17 +489,23 @@ passo("Android: notifiche, sollecito, blocco biometrico", "notifiche", async (p,
     await q.click("#lockSeg button >> nth=0", { timeout: 2500 }).catch((e) => ko("accesso nessuno", e)); await q.waitForTimeout(300);
     await q.evaluate(() => { window.__authOk = false; });
     await q.click("#lockSeg button >> nth=1", { timeout: 2500 }).catch((e) => ko("accesso bio", e)); await q.waitForTimeout(400);
+    await hq.toast(q, "toast: sblocco non riuscito");
     await q.evaluate(() => { window.__authOk = true; });
     await q.click("#lockSeg button >> nth=1", { timeout: 2500 }).catch((e) => ko("accesso bio 2", e)); await q.waitForTimeout(400);
+    await hq.toast(q, "toast: accesso con impronta attivato"); await hq.registra("Impostazioni: accesso con impronta");
     await q.click("#view .row > span.grow.link >> nth=-5", { timeout: 2500 }).catch((e) => ko("backup", e)); await q.waitForTimeout(300); // Esporta
     await q.click("#view .row > span.grow.link >> nth=-4", { timeout: 2500 }).catch((e) => ko("importa", e)); await q.waitForTimeout(300);
     await q.evaluate((t) => window.onFileOpened(t), BACKUP_VUOTO); await q.waitForTimeout(400);
+    await hq.registra("importa un backup");
     if (await q.locator("#sheet:not([hidden])").count()) await q.click("#shCancel", { timeout: 2000 }).catch((e) => ko("annulla importa", e));
     await q.waitForTimeout(300);
     // Questo mese e Promemoria con avvisi di rinnovo / prova (testi delle notifiche programmate)
     await tabQ(1); await q.waitForTimeout(250); await tabQ(4); await q.waitForTimeout(250);
     await q.evaluate(() => { scheduleNotifications(); });
     await q.waitForTimeout(500);
+    await hq.toast(q, "toast: resto della visita");
+    // il testo delle notifiche programmate (titolo, testo, pulsanti): e' codice dell'app, va tenuto uguale in italiano
+    await hq.nota("notifiche programmate", await q.evaluate(() => (window.__sched || []).slice(-1).map((j) => { try { return JSON.stringify(JSON.parse(j), null, 1); } catch (e) { return String(j); } }).join("\n")));
     const ks = await q.evaluate(() => [...window.__chiavi]);
     await p.evaluate((a) => a.forEach((k) => window.__chiavi.add(k)), ks);
   } finally { await ctx.close().catch(() => {}); }
@@ -375,11 +522,13 @@ passo("iPhone: suggerimento 'aggiungi alla Home'", "ios-home", async (p, h) => {
   try {
     await q.addInitScript(() => { window.__chiavi = new Set(); });
     await q.addInitScript((s) => { try { if (!sessionStorage.getItem("__s")) { localStorage.setItem("qa.data.v1", s); sessionStorage.setItem("__s", "1"); } } catch (e) {} }, JSON.stringify(seed));
-    await q.clock.install({ time: new Date("2026-06-15T10:00:00") }).catch(() => {});
+    await q.clock.install({ time: ORA_FISSA }).catch(() => {});
     await q.goto(p.url());
     await q.waitForSelector("#lock", { state: "hidden", timeout: 7000 }).catch((e) => { ko = e; });
     await q.waitForSelector("#view .hint", { timeout: 3000 }).catch((e) => { ko = e; });
+    await aiuti(q, [], "iPhone").registra("suggerimento Home");
     await q.click("#tabbar button:nth-child(5)", { timeout: 2000 }).catch((e) => { ko = e; }); await q.waitForTimeout(300);
+    await aiuti(q, [], "iPhone").registra("Impostazioni su iPhone");
     await q.click("#view .hint button", { timeout: 1500 }).catch(() => {});
     const ks = await q.evaluate(() => [...window.__chiavi]);
     await p.evaluate((a) => a.forEach((k) => window.__chiavi.add(k)), ks);
@@ -387,14 +536,85 @@ passo("iPhone: suggerimento 'aggiungi alla Home'", "ios-home", async (p, h) => {
   if (ko) throw ko;
 });
 
+passo("guscio: Face ID sul web (simulato), codice di riserva e blocco", "blocco-bio-web", async (p, h) => {
+  const browser = p.context().browser();
+  const dati = await h.valuta(() => localStorage.getItem("qa.data.v1"));
+  if (!browser || !dati) { h.ko("Face ID web", "senza browser o dati"); return; }
+  const seed = JSON.parse(dati); seed.settings = { ...seed.settings, tutorialSeen: true, lockMode: "nessuno", lock: false, pinHash: "", pinSalt: "", webauthnId: "", lockDelay: 0 };
+  const lingua = await h.valuta(() => navigator.language);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: lingua || "it-CH", serviceWorkers: "block" });
+  const q = await ctx.newPage(); const errori = []; const hq = aiuti(q, errori, "Face ID web");
+  try {
+    await q.addInitScript(() => {
+      window.__chiavi = new Set(); window.__credOk = true; window.__getOk = true;
+      window.PublicKeyCredential = window.PublicKeyCredential || function () {};
+      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = () => Promise.resolve(true);
+      Object.defineProperty(navigator, "credentials", { configurable: true, value: {
+        create: () => (window.__credOk ? Promise.resolve({ rawId: new Uint8Array([1, 2, 3, 4]).buffer }) : Promise.reject(new Error("no"))),
+        get: () => (window.__getOk ? Promise.resolve({}) : Promise.reject(new Error("no"))) } });
+    });
+    await q.addInitScript((s) => { try { if (!sessionStorage.getItem("__s")) { localStorage.setItem("qa.data.v1", s); sessionStorage.setItem("__s", "1"); } } catch (e) {} }, JSON.stringify(seed));
+    await q.clock.install({ time: ORA_FISSA }).catch(() => {});
+    await q.goto(p.url()); await agganciaToast(q);
+    await q.waitForSelector("#lock", { state: "hidden", timeout: 7000 }).catch((e) => hq.ko("entrata", e));
+    await hq.tab(5); await hq.pausa(400);
+    await hq.registra("Impostazioni: Face ID disponibile");
+    await hq.clic("#lockSeg button >> nth=1", { attesa: 300 }); // senza codice di riserva: prima si sceglie il codice
+    await hq.aspetta("#sheet:not([hidden]) .pad"); await hq.registra("scegli il codice di riserva");
+    await hq.codice("#shBody", PIN_OK); await hq.codice("#shBody", PIN_OK);
+    await hq.aspetta("#sheet", "hidden", 6000); await hq.toast(q, "toast: codice di riserva");
+    await hq.tab(5);
+    await hq.clic("#lockSeg button >> nth=1", { attesa: 500 }); await hq.toast(q, "toast: Face ID attivato"); // registra la credenziale
+    await hq.registra("Face ID attivo");
+    await hq.clic("#lockSeg button >> nth=2", { attesa: 300 }); // verso il codice: chiede di confermare
+    await hq.aspetta("#sheet:not([hidden]) .pad"); await hq.registra("conferma con Face ID o codice");
+    await hq.clic("#shBody .pad button.ghost >> nth=0", { attesa: 500 }); // Face ID (simulato) riuscito
+    await hq.aspetta("#sheet:not([hidden]) .pad"); await hq.registra("nuovo codice");
+    await hq.clic("#shCancel", { attesa: 250 }); await hq.aspetta("#sheet", "hidden");
+    await hq.tab(5);
+    await q.evaluate(() => { window.__credOk = false; });
+    await hq.clic("#lockSeg button >> nth=0", { attesa: 300 }); await hq.toast(q, "toast: accesso libero"); // verso nessuno
+    await hq.tab(5);
+    await hq.clic("#lockSeg button >> nth=1", { attesa: 500 }); await hq.toast(q, "toast: Face ID non attivato"); // la credenziale non si crea
+    await q.evaluate(() => { window.__credOk = true; });
+    await hq.tab(5);
+    await hq.clic("#lockSeg button >> nth=2", { attesa: 300 }); // verso il codice (senza Face ID attivo: si sceglie e basta)
+    await hq.aspetta("#sheet:not([hidden]) .pad");
+    await hq.codice("#shBody", PIN_OK); await hq.codice("#shBody", PIN_OK);
+    await hq.aspetta("#sheet", "hidden", 6000); await hq.toast(q, "toast: codice attivato");
+    await q.evaluate(() => { lockVerifiedUntil = 0; });
+    await hq.tab(5);
+    await hq.clic("#lockSeg button >> nth=1", { attesa: 300 }); // dal codice a Face ID sul web: prima si conferma
+    await hq.aspetta("#sheet:not([hidden]) .pad"); await hq.registra("conferma il codice per Face ID");
+    await hq.codice("#shBody", PIN_OK); await hq.aspetta("#sheet", "hidden", 6000); await hq.toast(q, "toast: conferma, tocca di nuovo");
+    await hq.tab(5);
+    await hq.clic("#lockSeg button >> nth=1", { attesa: 500 }); await hq.toast(q, "toast: Face ID attivato");
+    await hq.registra("Face ID di nuovo attivo");
+    // all'apertura: blocco con Face ID, codice di riserva
+    await ricarica(q);
+    await hq.aspetta("#lock:not([hidden])"); await hq.pausa(500); await hq.registra("blocco con Face ID");
+    await q.evaluate(() => { window.__getOk = false; });
+    await hq.clic("#unlockBtn", { attesa: 500 }); await hq.registra("Face ID non riuscito");
+    await hq.clic("#usePinBtn", { attesa: 400 }); await hq.aspetta("#lock .pad"); await hq.registra("codice di riserva sul blocco");
+    await hq.codice("#lockPin", "0000"); await hq.registra("codice di riserva sbagliato");
+    await hq.codice("#lockPin", PIN_OK); await hq.aspetta("#lock", "hidden", 6000);
+    await hq.toast(q, "toast: dopo lo sblocco");
+    const ks = await q.evaluate(() => [...window.__chiavi]);
+    await p.evaluate((a) => a.forEach((k) => window.__chiavi.add(k)), ks);
+  } finally { await ctx.close().catch(() => {}); }
+  if (errori.length) throw new Error(`Face ID web: ${errori.length} elementi non trovati`);
+});
+
 // ---------------------------------------------------------------- la visita
-async function visita(page) {
+async function visita(page, opzioni = {}) {
   const esito = { fatti: [], saltati: [], copertura: [] };
   page.__visita = esito;
+  REGISTRO = opzioni.registra ? {} : null;
   for (const s of PASSI) {
     const errori = [];
     const h = aiuti(page, errori, s.nome);
     try { await s.run(page, h); } catch (e) { errori.push(String(e && e.message || e).split("\n")[0]); process.stderr.write(`visita: il passo "${s.nome}" si e' interrotto: ${errori[errori.length - 1]}\n`); }
+    if (REGISTRO) { await h.registra("fine"); await h.toast(page); }
     if (errori.length) esito.saltati.push({ passo: s.nome, errori });
     else { esito.fatti.push(s.nome); if (s.copertura && !esito.copertura.includes(s.copertura)) esito.copertura.push(s.copertura); }
     // un foglio rimasto aperto dopo un errore non deve bloccare i passi seguenti
@@ -402,6 +622,44 @@ async function visita(page) {
   }
   // tab: copertura delle schede aperte
   for (const t of ["tab:mese", "tab:abbonamenti", "tab:statistiche", "tab:promemoria", "tab:impostazioni"]) if (!esito.copertura.includes(t)) process.stderr.write(`visita: copertura mancante ${t}\n`);
+  const reg = REGISTRO; REGISTRO = null;
+  return reg || undefined;
 }
 
-module.exports = { visita, PASSI, passo, aiuti };
+// ---------------------------------------------------------------- visita registrata (per le prove 03)
+/** Server come test/funzionali/lib.js serve(), ma con `dizionarioVuoto` il blocco I18N di index.html e' sostituito da dizionari vuoti. */
+function serveIndice(L, dizionarioVuoto) {
+  const http = require("http"), fs = require("fs"), path = require("path");
+  const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".mp4": "video/mp4", ".svg": "image/svg+xml" };
+  return new Promise((res) => {
+    const srv = http.createServer((req, rsp) => {
+      const u = decodeURIComponent(req.url.split("?")[0]); const f = path.join(L.ROOT, u === "/" ? "index.html" : u);
+      if (!f.startsWith(L.ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end("nf"); return; }
+      rsp.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-cache" });
+      if (dizionarioVuoto && path.basename(f) === "index.html") rsp.end(fs.readFileSync(f, "utf8").replace(/\/\*I18N-START\*\/[\s\S]*?\/\*I18N-END\*\//, "/*I18N-START*/\nconst I18N = {en:{}, de:{}, fr:{}, es:{}};\n/*I18N-END*/"));
+      else fs.createReadStream(f).pipe(rsp);
+    }).listen(0, "127.0.0.1", () => res({ srv, url: `http://localhost:${srv.address().port}/` }));
+  });
+}
+/**
+ * Apre una pagina nuova con la lingua `lang` nelle impostazioni dell'app (S.settings.lang, come fa l'app), il telefono in `locale`,
+ * la data fissata, e fa la visita registrando i testi. Restituisce { registro, chiavi, passi, errori }.
+ * `L` e' test/funzionali/lib.js (serve Playwright). Con `dizionarioVuoto` i dizionari delle lingue sono vuoti (prova di ripiego sull'italiano).
+ */
+async function visitaRegistrata(L, { lang = "it", locale = "it-CH", dizionarioVuoto = false } = {}) {
+  const { srv, url } = await serveIndice(L, dizionarioVuoto); const b = await L.launch();
+  try {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale, serviceWorkers: "block", acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+    const page = await ctx.newPage(); const errori = [];
+    page.on("pageerror", (e) => errori.push("pageerror: " + e.message));
+    await page.addInitScript(() => { window.__chiavi = new Set(); });
+    await page.addInitScript(([k, v]) => { try { if (!sessionStorage.getItem("__lingua")) { localStorage.setItem(k, v); sessionStorage.setItem("__lingua", "1"); } } catch (e) {} }, ["qa.data.v1", JSON.stringify({ v: 1, settings: { lang } })]);
+    await page.clock.install({ time: ORA_FISSA });
+    await page.goto(url);
+    const registro = await visita(page, { registra: true });
+    const chiavi = await page.evaluate(() => [...window.__chiavi]);
+    return { registro, chiavi, passi: page.__visita, errori };
+  } finally { await b.close(); srv.close(); }
+}
+
+module.exports = { visita, visitaRegistrata, PASSI, passo, aiuti };
