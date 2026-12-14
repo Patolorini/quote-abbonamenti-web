@@ -31,7 +31,7 @@ extension AppData {
         var list: [PlannedNote] = []
         let n = now(), fu = settings.fu
         let hide = settings.hidesNotifDetails   // senza nomi né importi: la notifica si legge anche a telefono bloccato
-        let appName = "Quote Abbonamenti"
+        let appName = "Remabo"
         // promemoria
         for r in reminders where r.on {
             let sl = subsOf(r); if sl.isEmpty { continue }

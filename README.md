@@ -1,4 +1,4 @@
-# Quote Abbonamenti (web)
+# Remabo (web)
 
 Web app per tenere traccia degli abbonamenti condivisi (Spotify, Netflix…): chi ti deve quanto ogni mese, chi ha già pagato, promemoria con il messaggio già pronto per WhatsApp o SMS.
 

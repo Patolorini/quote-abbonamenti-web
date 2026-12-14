@@ -150,7 +150,7 @@ public class Bridge {
             public void run() {
                 try {
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Quote Abbonamenti", text));
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Remabo", text));
                 } catch (Exception ignored) { }
             }
         });
@@ -182,7 +182,7 @@ public class Bridge {
         while (n.startsWith(".")) n = n.substring(1);
         if (n.toLowerCase(Locale.ROOT).endsWith(ext)) n = n.substring(0, n.length() - ext.length());
         if (n.length() > MAX_NAME - ext.length()) n = n.substring(0, MAX_NAME - ext.length());
-        if (n.isEmpty()) n = "QuoteAbbonamenti";
+        if (n.isEmpty()) n = "Remabo";
         return n + ext;
     }
 

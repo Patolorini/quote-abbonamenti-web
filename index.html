@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quote Abbonamenti</title>
+<title>Remabo</title>
 <meta name="description" content="Dividi gli abbonamenti con amici e famiglia: chi deve pagare, quanto e quando.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Quote">
+<meta name="apple-mobile-web-app-title" content="Remabo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#EAF2F0" id="themeColor">
 <meta name="format-detection" content="telephone=no">
@@ -390,11 +390,11 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
   <div class="bar2"><button class="iconbtn" id="shCancel">Annulla</button><span class="t" id="shTitle" tabindex="-1"></span><button class="iconbtn save" id="shSave">Salva</button></div>
   <div class="view" id="shBody"></div>
 </div>
-<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="Sblocco di Quote Abbonamenti">
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="Sblocco di Remabo">
   <div class="tiles" id="lockTiles" aria-hidden="true"></div>
   <div class="body">
     <div class="ai-wrap"><span class="ring"></span><div class="ai" id="lockIcon"></div></div>
-    <h2>Quote Abbonamenti</h2>
+    <h2>Remabo</h2>
     <div class="gr" id="lockGreet"></div>
     <div style="margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center">
       <div class="err" id="lockErr" hidden></div>
@@ -412,7 +412,7 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
 <script>
 "use strict";
 /* ==========================================================================
-   Quote Abbonamenti per Android.
+   Remabo per Android.
    Tutta l'app è qui; la parte Android (Java) fornisce window.Android per:
    salvataggio dei dati, notifiche programmate con i pulsanti "ha pagato",
    sblocco con impronta/PIN, apertura di WhatsApp/SMS, salvataggio e apertura dei file.
@@ -1974,7 +1974,7 @@ function editReminder(rem) {
       body.append(el("div", "sechead", "Come arriverà la notifica"));
       if (chosenSubs.length) {
         const nx = nextWithMonth(spec(), 1)[0], t = nx ? notificationText(chosenSubs, nx.y, nx.m) : notificationText(chosenSubs, now().getFullYear(), now().getMonth());
-        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Quote Abbonamenti</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b class="nbTitle">${esc(d.label || (t ? t.title : "Nessuna quota"))}</b><p>${esc(t ? t.body : "In questo mese non c'è niente da chiedere.")}</p></div>`;
+        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Remabo</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b class="nbTitle">${esc(d.label || (t ? t.title : "Nessuna quota"))}</b><p>${esc(t ? t.body : "In questo mese non c'è niente da chiedere.")}</p></div>`;
         body.append(nb, el("div", "secfoot", A ? "Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”." : "Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche."));
       } else body.append(el("div", "secfoot", "Scegli almeno un abbonamento per vedere la notifica."));
       if (!isNew) {
@@ -2099,7 +2099,7 @@ function renderSettings(v) {
   const addRow = (text, fn) => { const r = el("div", "row"); r.append(el("span", "grow link", text)); tappable(r, fn); g7.append(r); };
   addRow("Esporta backup", () => exportBackup());
   addRow("Importa backup", () => openBackup());
-  addRow("Esporta pagamenti per Excel (CSV)", () => saveFile(`QuoteAbbonamenti-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
+  addRow("Esporta pagamenti per Excel (CSV)", () => saveFile(`Remabo-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
   v.append(g7, el("div", "secfoot", (A ? "I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono." : "I dati restano solo su questo dispositivo, dentro l'app: esporta ogni tanto un backup (per esempio su iCloud Drive con “Salva su File”) per non perderli se cambi telefono.") + (st.lastBackup ? ` Ultimo backup: ${fmtDate(new Date(st.lastBackup))}.` : "")));
   // dati
   v.append(el("div", "sechead", "Aiuto"));
@@ -2112,7 +2112,7 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
   tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.9" : "Quote Abbonamenti · versione web 3.9 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Remabo per Android · versione 3.9" : "Remabo · versione web 3.9 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
@@ -2120,7 +2120,7 @@ const lockOnly = (st) => Object.fromEntries(LOCK_KEYS.map((k) => [k, st[k]]));
 const withoutLock = (st) => { const o = { ...st }; for (const k of LOCK_KEYS) delete o[k]; return o; };
 function exportBackup() {
   const d = new Date(), day = `${keyOf(d)}-${two(d.getDate())}`;
-  saveFile(`QuoteAbbonamenti-backup-${day}.json`, "application/json", JSON.stringify({ ...S, settings: withoutLock(S.settings), exportedAt: d.toISOString() }, null, 2));
+  saveFile(`Remabo-backup-${day}.json`, "application/json", JSON.stringify({ ...S, settings: withoutLock(S.settings), exportedAt: d.toISOString() }, null, 2));
   S.settings.lastBackup = d.toISOString(); save();
 }
 function paymentsCSV() {
@@ -2135,9 +2135,9 @@ function paymentsCSV() {
 }
 function openBackup() {
   const handle = (text) => {
-    let j; try { j = JSON.parse(text); } catch (e) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
-    if (!j || j.v !== 1 || !Array.isArray(j.subs)) { toast("Questo file non è un backup di Quote Abbonamenti"); return; }
-    if (tooDeep(j)) { toast("Questo file non è un backup di Quote Abbonamenti (troppo annidato)"); return; }
+    let j; try { j = JSON.parse(text); } catch (e) { toast("Questo file non è un backup di Remabo"); return; }
+    if (!j || j.v !== 1 || !Array.isArray(j.subs)) { toast("Questo file non è un backup di Remabo"); return; }
+    if (tooDeep(j)) { toast("Questo file non è un backup di Remabo (troppo annidato)"); return; }
     dropBadKeys(j);
     const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : "data sconosciuta";
     openSheet("Importa backup", (body) => {
@@ -2244,7 +2244,7 @@ async function checkPin(pin) {
 }
 async function webBioRegister() {
   quiet(); let cred; try { cred = await navigator.credentials.create({ publicKey: {
-    challenge: rnd(32), rp: { name: "Quote Abbonamenti" }, user: { id: rnd(16), name: "Quote Abbonamenti", displayName: "Quote Abbonamenti" },
+    challenge: rnd(32), rp: { name: "Remabo" }, user: { id: rnd(16), name: "Remabo", displayName: "Remabo" },
     pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000 } }); } finally { quietEnd(); }
   return b64(cred.rawId);
@@ -2402,7 +2402,7 @@ function showTutorial(again) {
   const skip = el("button", null, first ? "Salta" : "Chiudi"); skip.addEventListener("click", close); bar.append(skip);
   const body = el("div", "tbody vid");
   const v = el("video"); v.src = "tutorial.mp4"; v.muted = true; v.autoplay = true; v.controls = true; v.preload = "auto";
-  v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.setAttribute("aria-label", "Video tutorial di Quote Abbonamenti");
+  v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.setAttribute("aria-label", "Video tutorial di Remabo");
   v.addEventListener("ended", () => { nx.textContent = first ? "Aggiungi il primo abbonamento" : "Fatto"; nx.classList.add("pulse"); });
   body.append(v);
   const foot = el("div", "tfoot");

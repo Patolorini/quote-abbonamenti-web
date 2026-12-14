@@ -1,4 +1,4 @@
-# Quote Abbonamenti per Android
+# Remabo per Android
 
 App per Android 6.0 o successivo (consigliato Android 10+). Il file da installare è `build/QuoteAbbonamenti.apk`.
 
@@ -9,7 +9,7 @@ App per Android 6.0 o successivo (consigliato Android 10+). Il file da installar
 4. Al primo avvio l'app chiede il permesso per le **notifiche**: rispondi **Consenti**, altrimenti i promemoria non arrivano.
 
 ### Se le notifiche non arrivano
-Alcuni telefoni (Xiaomi, Huawei, Oppo, OnePlus, Samsung con il risparmio energetico) chiudono le app in secondo piano e bloccano i promemoria. Vai in **Impostazioni › App › Quote Abbonamenti › Batteria** e scegli **Nessuna limitazione** (o "Non ottimizzare"). Su Xiaomi attiva anche **Avvio automatico**.
+Alcuni telefoni (Xiaomi, Huawei, Oppo, OnePlus, Samsung con il risparmio energetico) chiudono le app in secondo piano e bloccano i promemoria. Vai in **Impostazioni › App › Remabo › Batteria** e scegli **Nessuna limitazione** (o "Non ottimizzare"). Su Xiaomi attiva anche **Avvio automatico**.
 
 ## Cosa fa
 - **Questo mese**: chi ti deve quanto, con le spunte per i pagamenti, scadenze e ritardi in rosso, pulsanti **WhatsApp**, **SMS** e **Copia** con il messaggio già scritto (con scritto dove ricevere i soldi), numero di telefono per persona.

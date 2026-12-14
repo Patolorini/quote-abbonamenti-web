@@ -179,7 +179,7 @@ public final class Notifier {
     }
 
     static void post(Context c, JSONObject n, int id) throws Exception {
-        String title = n.optString("title", "Quote Abbonamenti");
+        String title = n.optString("title", "Remabo");
         String body = n.optString("body", "");
         String firstLine = body.contains("\n") ? body.substring(0, body.indexOf('\n')) : body;
 
@@ -222,7 +222,7 @@ public final class Notifier {
             Notification pub = builder(c)
                     .setSmallIcon(R.drawable.ic_stat)
                     .setColor(0xFF0F8A7A)
-                    .setContentTitle("Quote Abbonamenti")
+                    .setContentTitle("Remabo")
                     .setContentText("Hai pagamenti da controllare")
                     .build();
             b.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(pub);

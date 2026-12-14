@@ -200,7 +200,7 @@ struct ReminderEditor: View {
                 CoinLogo(colors: pal.logo).frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
-                        Text("Quote Abbonamenti").fs(12).foregroundStyle(pal.ink2)
+                        Text("Remabo").fs(12).foregroundStyle(pal.ink2)
                         Spacer()
                         if let nx { Text("\(fmtShort(nx.date)), \(two(time.hh)):\(two(time.mi))").fs(12).foregroundStyle(pal.ink2) }
                     }

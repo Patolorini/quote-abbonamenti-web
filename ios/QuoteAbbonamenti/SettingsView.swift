@@ -53,7 +53,7 @@ struct SettingsView: View {
             guard case .success(let url) = r else { return }
             let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
             guard let data = try? Data(contentsOf: url), let j = try? JSONDecoder().decode(AppData.self, from: data), j.v == 1 else {
-                store.show("Questo file non è un backup di Quote Abbonamenti"); return
+                store.show("Questo file non è un backup di Remabo"); return
             }
             pendingImport = j
         }
@@ -272,12 +272,12 @@ struct SettingsView: View {
                 var d = store.data.withStartDays(); d.exportedAt = isoString(Date()); d.settings = d.settings.withoutLock() // startDay + createdAt, come il web
                 let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
                 exportDoc = TextFile(text: String(decoding: (try? enc.encode(d)) ?? Data(), as: UTF8.self))
-                exportName = "QuoteAbbonamenti-backup-\(day).json"; exportType = .json; exporting = true
+                exportName = "Remabo-backup-\(day).json"; exportType = .json; exporting = true
                 store.data.settings.lastBackup = isoString(Date())
             }) { LinkText("Esporta backup") }
             Row(action: { importing = true }) { LinkText("Importa backup") }
             Row(last: true, action: {
-                exportDoc = TextFile(text: store.data.paymentsCSV()); exportName = "QuoteAbbonamenti-pagamenti-\(day).csv"; exportType = .commaSeparatedText; exporting = true
+                exportDoc = TextFile(text: store.data.paymentsCSV()); exportName = "Remabo-pagamenti-\(day).csv"; exportType = .commaSeparatedText; exporting = true
             }) { LinkText("Esporta pagamenti per Excel (CSV)") }
         }
         SecFoot("I dati restano solo su questo iPhone, in un archivio SQLite dentro l'app. Esporta ogni tanto un backup (per esempio su iCloud Drive) per non perderli se cambi telefono. Il backup è lo stesso della versione web e Android." + (parseISO(store.data.settings.lastBackup).map { " Ultimo backup: \(fmtDate($0))." } ?? ""))
@@ -294,7 +294,7 @@ struct SettingsView: View {
                 LinkText(wipeConfirm ? "Tocca di nuovo per cancellare tutto" : "Cancella tutti i dati", danger: true)
             }
         }
-        SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.9")")
+        SecFoot("Remabo per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.9")")
     }
 }
 

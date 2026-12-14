@@ -19,7 +19,7 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.setting
   // --- esporta
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("text=Esporta backup")]);
   const fname = dl.suggestedFilename(); const path = await dl.path(); const text = fs.readFileSync(path, "utf8"); const exp = JSON.parse(text);
-  L.check("nome file QuoteAbbonamenti-backup-2026-06-15.json", fname === "QuoteAbbonamenti-backup-2026-06-15.json", fname);
+  L.check("nome file Remabo-backup-2026-06-15.json", fname === "Remabo-backup-2026-06-15.json", fname);
   L.check("backup: v=1, exportedAt ISO, chiavi principali", exp.v === 1 && !isNaN(new Date(exp.exportedAt)) && ["subs", "payments", "reminders", "contacts", "settings"].every((k) => k in exp));
   L.check("backup: nessuna chiave del blocco (pinHash/pinSalt/lock/webauthnId)", !["pinHash", "pinSalt", "lock", "lockMode", "lockDelay", "webauthnId"].some((k) => k in exp.settings), Object.keys(exp.settings));
   L.check("backup: caratteri non ASCII preservati (Ünï Çode)", exp.subs[1].members[1].name === "Ünï Çode");
@@ -78,7 +78,7 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.setting
   await L.tab(p2, "Impostazioni");
   const [dc] = await Promise.all([p2.waitForEvent("download"), p2.click("text=Esporta pagamenti per Excel (CSV)")]);
   const csv = fs.readFileSync(await dc.path(), "utf8");
-  L.eq("CSV: nome file", dc.suggestedFilename(), "QuoteAbbonamenti-pagamenti-2026-06-15.csv");
+  L.eq("CSV: nome file", dc.suggestedFilename(), "Remabo-pagamenti-2026-06-15.csv");
   L.check("CSV: BOM UTF-8 all'inizio", csv.charCodeAt(0) === 0xfeff);
   const lines = csv.slice(1).split("\r\n");
   L.eq("CSV: intestazione", lines[0], "Mese;Persona;Abbonamento;Importo CHF;Pagato il");

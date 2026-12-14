@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
             public void run() {
                 KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
                 if (km == null || !km.isDeviceSecure()) { authResult(true); return; }
-                Intent i = km.createConfirmDeviceCredentialIntent("Quote Abbonamenti",
+                Intent i = km.createConfirmDeviceCredentialIntent("Remabo",
                         "Sblocca per vedere i tuoi abbonamenti e i pagamenti");
                 if (i == null) { authResult(true); return; }
                 markInternalLeave();
@@ -423,7 +423,7 @@ public class MainActivity extends Activity {
                             sb.append(buf, 0, n);
                         }
                         r.close();
-                        if (tooBig) { importFailed("File troppo grande (massimo 10 MB): non è un backup di Quote Abbonamenti"); return; }
+                        if (tooBig) { importFailed("File troppo grande (massimo 10 MB): non è un backup di Remabo"); return; }
                         js("window.onFileOpened && window.onFileOpened(" + JSONObject.quote(sb.toString()) + ")");
                     } catch (Exception e) {
                         importFailed("Impossibile leggere il file");

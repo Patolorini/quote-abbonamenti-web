@@ -23,7 +23,7 @@ targets:
     info:
       path: QuoteAbbonamenti/Info.plist
       properties:
-        CFBundleDisplayName: Quote
+        CFBundleDisplayName: Remabo
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:

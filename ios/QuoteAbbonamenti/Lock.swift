@@ -108,7 +108,7 @@ final class LockModel {
         guard visible else { return }
         let c = LAContext()
         c.localizedFallbackTitle = "Usa il codice del telefono"
-        c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Sblocca Quote Abbonamenti") { ok, _ in
+        c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Sblocca Remabo") { ok, _ in
             DispatchQueue.main.async {
                 if ok { self.error = nil; self.open() } else { self.error = "Sblocco annullato. Tocca “Sblocca” per riprovare." }
             }
@@ -161,7 +161,7 @@ struct LockScreen: View {
                         .shadow(color: .black.opacity(0.45), radius: 14, y: 10)
                         .scaleEffect(shown ? 1 : 0.4).opacity(shown ? 1 : 0)
                 }
-                Text("Quote Abbonamenti").fs(lock.showPin ? 22 : 26, .heavy).padding(.top, 22)
+                Text("Remabo").fs(lock.showPin ? 22 : 26, .heavy).padding(.top, 22)
                 Text(greeting(store.data.settings)).opacity(0.85).padding(.top, 4)
                 Spacer()
                 if let e = lock.error {

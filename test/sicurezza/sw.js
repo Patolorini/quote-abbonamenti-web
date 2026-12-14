@@ -40,7 +40,7 @@ const fs = require("fs");
   await ctx.setOffline(true);
   const off = await ctx.newPage(); await off.goto(srv.url + "index.html?q=1").catch(() => {}); await off.waitForTimeout(500);
   const title = await off.title().catch(() => "");
-  check("SW: offline l'app si apre dalla copia in cache (anche con ?query)", /Quote Abbonamenti/.test(title), title);
+  check("SW: offline l'app si apre dalla copia in cache (anche con ?query)", /Remabo/.test(title), title);
   const miss = await off.evaluate(() => fetch("/nonexistent.js").then((r) => r.status).catch(() => "rete")).catch(() => "err");
   check("SW: offline una risorsa mancante da' errore di rete (non HTML dell'app)", miss === "rete", String(miss));
   await off.close(); await ctx.setOffline(false);

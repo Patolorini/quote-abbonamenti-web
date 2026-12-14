@@ -27,7 +27,7 @@ main(async (browser, base) => {
   const dangerous = [];
   for (const r of rows.slice(1)) for (const c of r) if (/^[=+\-@\t\r]/.test(c) && !/^[+-]?\d+(\.\d+)?$/.test(c)) dangerous.push(JSON.stringify(c));
   check("CSV: nessuna cella testuale inizia con = + - @ TAB CR (nomi abbonamento e persona come formule)", !dangerous.length, dangerous.slice(0, 4).join(" "));
-  check("CSV: nome file e intestazione corretti", /^Mese;Persona;Abbonamento;Importo CHF;Pagato il/.test(csv) && /QuoteAbbonamenti-pagamenti-/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  check("CSV: nome file e intestazione corretti", /^Mese;Persona;Abbonamento;Importo CHF;Pagato il/.test(csv) && /Remabo-pagamenti-/.test(dl.suggestedFilename()), dl.suggestedFilename());
   // spazi iniziali / virgolette / Unicode
   const odd = [" =1+1", " =1+1", "​=1+1", "＝1+1", "'=1+1", "|calc"];
   const d2 = baseData({ subs: odd.map((f, i) => subTemplate({ id: "t" + i, name: f })), payments: { [mk]: Object.fromEntries(odd.map((f, i) => [`t${i}|x`, { on: new Date().toISOString(), amount: 1 }])) } });
