@@ -114,7 +114,37 @@ function confrontaRegistri(atteso, ottenuto) {
   { const { dinamiche } = E.chiaviETdinamiche(html), ammesso = (t) => /^[\w$]+(\.[\w$]+)*$/.test(t); // T(variabile) / T(x.label): testi presi da costanti K(...) o da dati dell'app
     L.check("T/Tn con testo non letterale: solo variabili o campi (costanti K), mai testi composti", dinamiche.every((d) => ammesso(d.testo)), dinamiche.filter((d) => !ammesso(d.testo))); }
 
+  // ---------------------------------------------------------------- (v) i testi dell'area (a) seguono il dizionario (dizionario finto "DE:" + chiave)
+  {
+    const { srv, url } = await L.serve(), b = await L.launch();
+    try {
+      const dati = L.base(); dati.settings.lang = "de";
+      const p = await L.open(b, url, { time: "2026-06-15T10:00:00+02:00", seed: dati });
+      const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+      const chiavi = ["Schede", "Annulla", "Salva", "Sblocco di Remabo", "Sblocca", "Usa il codice", "I tuoi dati restano solo su questo telefono.", "Come funziona", "Questo mese", "Impostazioni", "Messaggio copiato",
+        "Dati aggiornati da un'altra scheda", "Non riesco a salvare: lo spazio è pieno o l'archivio è bloccato. Le ultime modifiche andranno perse alla chiusura dell'app.", "Esporta backup", "Come funziona · meno di 2 minuti", "Salta", "Chiudi",
+        "Aggiungi il primo abbonamento", "Prova con dati di esempio", "Video tutorial di Remabo", "Fatto", "Guarda di nuovo", "Troppi tentativi: aspetta {0}.", "{0} minuto", "{0} minuti", "{0} secondi", "Codice sbagliato", "Scegli un codice di 4 cifre", "Impronta", "Sblocca con {0}",
+        "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica", "Per averla come un'app: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.", "I dati salvati non erano leggibili e non sono riuscito a tenerne una copia."];
+      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; render(); }, chiavi);
+      L.check("de finto: LANG e' de", await ev(() => LANG) === "de");
+      L.eq("de finto: barra delle schede (testo)", await ev(() => [...document.querySelectorAll("#tabbar span")].map((e) => e.textContent)), ["DE:Questo mese", "Abbonamenti", "Statistiche", "Promemoria", "DE:Impostazioni"]);
+      L.eq("de finto: HTML fisso (aria-label delle schede, Annulla, nota, usa il codice, blocco, tutorial)", await ev(() => [$("tabbar").getAttribute("aria-label"), $("shCancel").textContent, $("lockNote").textContent, $("usePinBtn").textContent, $("lock").getAttribute("aria-label"), $("tut").getAttribute("aria-label")]),
+        ["DE:Schede", "DE:Annulla", "DE:I tuoi dati restano solo su questo telefono.", "DE:Usa il codice", "DE:Sblocco di Remabo", "DE:Come funziona"]);
+      L.eq("de finto: toast con testo avvolto e con letterale italiano (toast traduce)", await ev(() => { toast(T("Messaggio copiato")); const a = $("toast").textContent; toast("Dati aggiornati da un'altra scheda"); return [a, $("toast").textContent]; }), ["DE:Messaggio copiato", "DE:Dati aggiornati da un'altra scheda"]);
+      L.eq("de finto: toast non traduce un messaggio composto con dati e non ne registra la chiave", await ev(() => { window.__chiavi = new Set(); toast("Luca ha pagato tutto"); const r = [$("toast").textContent, window.__chiavi.size]; delete window.__chiavi; return r; }), ["Luca ha pagato tutto", 0]);
+      L.eq("de finto: avviso di salvataggio", await ev(() => { showSaveWarning(true); const r = [$("saveWarn").textContent]; showSaveWarning(false); return r; }), ["DE:Non riesco a salvare: lo spazio è pieno o l'archivio è bloccato. Le ultime modifiche andranno perse alla chiusura dell'app. DE:Esporta backup"]);
+      L.eq("de finto: blocco (Entra italiano, attesa con minuti/secondi al plurale, nome Impronta)", await ev(() => { showIntro(); const a = $("unlockBtn").textContent; clearTimeout(introTimer); $("lock").hidden = true; setInert(false); return [a, waitText(61000), waitText(30000), waitText(150000), bioName()]; }), ["Entra", "DE:2 minuti", "DE:30 secondi", "DE:3 minuti", "DE:Impronta"]);
+      L.eq("de finto: tutorial del primo avvio", await ev(() => { showTutorial(false); const r = [...document.querySelectorAll("#tut .tbar span, #tut button")].map((e) => e.textContent); r.push($("tut").querySelector("video").getAttribute("aria-label")); tutClose(); return r; }),
+        ["DE:Come funziona · meno di 2 minuti", "DE:Salta", "DE:Aggiungi il primo abbonamento", "DE:Prova con dati di esempio", "DE:Video tutorial di Remabo"]);
+      L.eq("de finto: tutorial da Aiuto", await ev(() => { showTutorial(true); const r = [...document.querySelectorAll("#tut button")].map((e) => e.textContent); tutClose(); return r; }), ["DE:Chiudi", "DE:Fatto", "DE:Guarda di nuovo"]);
+      L.eq("de finto: plurale dei pagamenti segnati dalla notifica", await ev(() => [Tn(1, "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica"), Tn(3, "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica")]), ["DE:Pagamento segnato dalla notifica", "DE:3 pagamenti segnati dalla notifica"]);
+      L.eq("de finto: cambio lingua a tedesco e di nuovo a italiano ridisegna il guscio", await ev(() => { setLang("it"); const a = [$("tabbar").getAttribute("aria-label"), $("shCancel").textContent, [...document.querySelectorAll("#tabbar span")][0].textContent]; setLang("de"); return [a, [$("tabbar").getAttribute("aria-label"), $("shCancel").textContent, [...document.querySelectorAll("#tabbar span")][0].textContent]]; }), [["Schede", "Annulla", "Questo mese"], ["DE:Schede", "DE:Annulla", "DE:Questo mese"]]);
+      L.check("de finto: nessun errore in console", p.errors.length === 0, p.errors);
+    } finally { await b.close(); srv.close(); }
+  }
+
   // ---------------------------------------------------------------- (ii)-(iv) visite (le due in parallelo)
+  if (process.env.AVVOLTI_SENZA_VISITE) { console.log("(visite saltate: AVVOLTI_SENZA_VISITE)"); L.summary("lingue / 03 avvolti (senza visite)"); return; }
   const snapshot = JSON.parse(fs.readFileSync(path.join(__dirname, "snapshot-it.json"), "utf8"));
   const avviso = []; const ow = process.stderr.write.bind(process.stderr); process.stderr.write = (s, ...a) => { avviso.push(String(s)); return true; };
   let it, de;

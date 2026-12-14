@@ -31,7 +31,7 @@ const L = require("../funzionali/lib.js");
   L.eq("T usa il dizionario", await ev(() => { I18N.de["Prova dizionario {0}"] = "Wörterbuch {0}"; return T("Prova dizionario {0}", 7); }), "Wörterbuch 7");
   L.eq("T nel dizionario vuoto d'altra lingua cade sull'italiano", await ev(() => { setLang("en"); return T("Prova dizionario {0}", 7); }), "Prova dizionario 7");
   L.check("blocco I18N con marcatori", await ev(() => fetch("/index.html").then((r) => r.text()).then((t) => t.includes("/*I18N-START*/") && t.includes("const I18N = {en:{}, de:{}, fr:{}, es:{}};") && t.includes("/*I18N-END*/"))));
-  L.eq("window.__chiavi (Set) raccoglie le chiavi", await ev(() => { window.__chiavi = new Set(); setLang("it"); T("Chiave A"); T("Chiave B {0}", 1); Tn(2, "uno", "{0} due"); const r = [...window.__chiavi]; delete window.__chiavi; return r; }), ["Chiave A", "Chiave B {0}", "uno", "{0} due"]);
+  L.eq("window.__chiavi (Set) raccoglie le chiavi", await ev(() => { window.__chiavi = new Set(); setLang("it"); window.__chiavi.clear(); /* setLang ridisegna: i testi del guscio non contano qui */ T("Chiave A"); T("Chiave B {0}", 1); Tn(2, "uno", "{0} due"); const r = [...window.__chiavi]; delete window.__chiavi; return r; }), ["Chiave A", "Chiave B {0}", "uno", "{0} due"]);
   L.check("senza window.__chiavi T non fallisce", await ev(() => { delete window.__chiavi; return T("X") === "X"; }));
 
   // --- Tn

@@ -384,13 +384,13 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
 <div id="app">
   <div class="top" id="top"></div>
   <main class="view" id="view"></main>
-  <nav class="tabbar" id="tabbar" aria-label="Schede"></nav>
+  <nav class="tabbar" id="tabbar"></nav>
 </div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
-  <div class="bar2"><button class="iconbtn" id="shCancel">Annulla</button><span class="t" id="shTitle" tabindex="-1"></span><button class="iconbtn save" id="shSave">Salva</button></div>
+  <div class="bar2"><button class="iconbtn" id="shCancel"></button><span class="t" id="shTitle" tabindex="-1"></span><button class="iconbtn save" id="shSave"></button></div>
   <div class="view" id="shBody"></div>
 </div>
-<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="Sblocco di Remabo">
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true">
   <div class="tiles" id="lockTiles" aria-hidden="true"></div>
   <div class="body">
     <div class="ai-wrap"><span class="ring"></span><div class="ai" id="lockIcon"></div></div>
@@ -399,13 +399,13 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
     <div style="margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center">
       <div class="err" id="lockErr" hidden></div>
       <div class="pinbox" id="lockPin" hidden></div>
-      <button class="unlock" id="unlockBtn">Sblocca</button>
-      <button class="linkbtn" id="usePinBtn" hidden>Usa il codice</button>
-      <div class="note">I tuoi dati restano solo su questo telefono.</div>
+      <button class="unlock" id="unlockBtn"></button>
+      <button class="linkbtn" id="usePinBtn" hidden></button>
+      <div class="note" id="lockNote"></div>
     </div>
   </div>
 </div>
-<div class="tut" id="tut" hidden role="dialog" aria-modal="true" aria-label="Come funziona"></div>
+<div class="tut" id="tut" hidden role="dialog" aria-modal="true"></div>
 <div class="savewarn" id="saveWarn" hidden role="alert"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
@@ -910,7 +910,7 @@ function load() {
     if (!j.settings || j.settings.tutorialSeen === undefined) o.settings.tutorialSeen = o.subs.length > 0; // chi usa già l'app non lo rivede
     lastRaw = raw; return o; } } catch (e) {}
   // dati illeggibili o di una versione futura: prima di poterli sovrascrivere se ne tiene una copia (qa.data.v1.bak)
-  if (raw) { try { localStorage.setItem(KEY + ".bak", raw); startupNotice = "I dati salvati non erano leggibili: ne ho tenuto una copia (qa.data.v1.bak). Se serve, chiedi aiuto prima di salvare altro."; } catch (e) { startupNotice = "I dati salvati non erano leggibili e non sono riuscito a tenerne una copia."; } }
+  if (raw) { try { localStorage.setItem(KEY + ".bak", raw); startupNotice = K("I dati salvati non erano leggibili: ne ho tenuto una copia (qa.data.v1.bak). Se serve, chiedi aiuto prima di salvare altro."); } catch (e) { startupNotice = K("I dati salvati non erano leggibili e non sono riuscito a tenerne una copia."); } }
   { const o = DEFAULT(); migrateTheme(o.settings); return o; }
 }
 let saveTimer = null;
@@ -932,8 +932,8 @@ function showSaveWarning(on) {
   if (!on) { w.hidden = true; return; }
   if (!w.hidden) return;
   w.textContent = "";
-  w.append(el("span", null, "Non riesco a salvare: lo spazio è pieno o l'archivio è bloccato. Le ultime modifiche andranno perse alla chiusura dell'app. "));
-  const b = el("button", null, "Esporta backup"); b.addEventListener("click", () => exportBackup()); w.append(b);
+  w.append(el("span", null, T("Non riesco a salvare: lo spazio è pieno o l'archivio è bloccato. Le ultime modifiche andranno perse alla chiusura dell'app.") + " "));
+  const b = el("button", null, T("Esporta backup")); b.addEventListener("click", () => exportBackup()); w.append(b);
   w.hidden = false;
 }
 /** Mostra un messaggio. Lo traduce (cerca il testo italiano nel dizionario; se non c'e' resta com'e'): chi ha valori da inserire scrive toast(T("... {0}", v)).
@@ -948,7 +948,7 @@ function syncFromStorage() {
   if (!fresh || fresh.v !== 1 || tooDeep(fresh)) return;
   S = load(); // load() aggiorna lastRaw
   settledSnap.key = "";
-  if (!$("sheet").hidden) { closeSheet(); toast("I dati sono stati cambiati in un'altra scheda: riapri la modifica", 4000); } else { render(); toast("Dati aggiornati da un'altra scheda"); }
+  if (!$("sheet").hidden) { closeSheet(); toast(T("I dati sono stati cambiati in un'altra scheda: riapri la modifica"), 4000); } else { render(); toast(T("Dati aggiornati da un'altra scheda")); }
   void mine;
 }
 window.addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) syncFromStorage(); });
@@ -1100,7 +1100,7 @@ function peopleForRaw(y, m) {
 function payAndSave(fn) {
   const snap = JSON.stringify(S.payments); fn();
   if (save()) return true;
-  S.payments = JSON.parse(snap); toast("Non salvato: la modifica è stata annullata");
+  S.payments = JSON.parse(snap); toast(T("Non salvato: la modifica è stata annullata"));
   return false;
 }
 function setPaid(y, m, sub, pk, amount, on) {
@@ -1162,8 +1162,8 @@ function openUrl(url) {
   if (/^https?:/.test(url)) window.open(url, "_blank"); else window.location.href = url;
 }
 async function copyText(text) {
-  if (A && A.copy) { A.copy(text); toast("Messaggio copiato"); return; }
-  try { await navigator.clipboard.writeText(text); toast("Messaggio copiato"); } catch (e) { toast("Copia non riuscita"); }
+  if (A && A.copy) { A.copy(text); toast(T("Messaggio copiato")); return; }
+  try { await navigator.clipboard.writeText(text); toast(T("Messaggio copiato")); } catch (e) { toast(T("Copia non riuscita")); }
 }
 async function saveFile(name, mime, content) {
   if (A && A.saveFile) { A.saveFile(name, mime, content); return; }
@@ -1171,11 +1171,11 @@ async function saveFile(name, mime, content) {
     const file = new File([content], name, { type: mime });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       quiet(); await navigator.share({ files: [file], title: name });
-      toast("File pronto: scegli “Salva su File” o dove vuoi tenerlo"); return;
+      toast(T("File pronto: scegli “Salva su File” o dove vuoi tenerlo")); return;
     }
   } catch (e) { if (e && e.name === "AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = name;
-  document.body.append(a); a.click(); a.remove(); toast("File scaricato");
+  document.body.append(a); a.click(); a.remove(); toast(T("File scaricato"));
 }
 
 /* ==========================================================================
@@ -1260,13 +1260,13 @@ function applyPending() {
   try { list = JSON.parse(A.takePending() || "[]"); } catch (e) {}
   if (!list.length) return;
   for (const it of list) { S.payments[it.m] = S.payments[it.m] || {}; if (!S.payments[it.m][`${it.s}|${it.p}`]) S.payments[it.m][`${it.s}|${it.p}`] = { on: new Date(it.at || Date.now()).toISOString(), amount: it.a }; }
-  save(); render(); toast(list.length === 1 ? "Pagamento segnato dalla notifica" : `${list.length} pagamenti segnati dalla notifica`);
+  save(); render(); toast(Tn(list.length, "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica"));
 }
 
 /* ==========================================================================
    Interfaccia
    ========================================================================== */
-const TABS = [["mese", "Questo mese"], ["abbonamenti", "Abbonamenti"], ["statistiche", "Statistiche"], ["promemoria", "Promemoria"], ["impostazioni", "Impostazioni"]];
+const TABS = [["mese", K("Questo mese")], ["abbonamenti", K("Abbonamenti")], ["statistiche", K("Statistiche")], ["promemoria", K("Promemoria")], ["impostazioni", K("Impostazioni")]];
 let tab = "mese";
 const view = { y: now().getFullYear(), m: now().getMonth() };
 const remView = { y: now().getFullYear(), m: now().getMonth() };
@@ -1274,7 +1274,7 @@ const remView = { y: now().getFullYear(), m: now().getMonth() };
 function renderTabbar() {
   const nav = $("tabbar"); nav.textContent = "";
   for (const [id, label] of TABS) {
-    const b = el("button", tab === id ? "on" : null); b.innerHTML = icon(id) + `<span>${label}</span>`;
+    const b = el("button", tab === id ? "on" : null); b.innerHTML = icon(id) + `<span>${esc(T(label))}</span>`;
     b.setAttribute("aria-current", tab === id ? "page" : "false");
     b.addEventListener("click", () => { if (tab !== id) settledSnap.key = ""; tab = id; render(); $("view").scrollTop = 0; });
     nav.append(b);
@@ -1285,16 +1285,25 @@ function setTop(title, ...buttons) {
   top.append(el("h1", null, title), ...buttons);
 }
 function topBtn(text, onClick, big, label) { const b = el("button", "iconbtn" + (big ? " big" : ""), text); if (label) b.setAttribute("aria-label", label); b.addEventListener("click", onClick); return b; }
+/** Testi fissi del guscio: nell'HTML sono vuoti e si scrivono qui (a ogni render, cosi' seguono la lingua). Sblocca e Salva non ci sono: li scrivono showLock/showIntro e openSheet. */
+function shellTexts() {
+  $("tabbar").setAttribute("aria-label", T("Schede"));
+  $("shCancel").textContent = T("Annulla");
+  $("lock").setAttribute("aria-label", T("Sblocco di Remabo"));
+  $("usePinBtn").textContent = T("Usa il codice");
+  $("lockNote").textContent = T("I tuoi dati restano solo su questo telefono.");
+  $("tut").setAttribute("aria-label", T("Come funziona"));
+}
 function render() {
-  applyTheme(); renderTabbar();
+  shellTexts(); applyTheme(); renderTabbar();
   const v = $("view"); v.textContent = "";
   memoScope(() => ({ mese: renderMonth, abbonamenti: renderSubs, statistiche: renderStats, promemoria: renderReminders, impostazioni: renderSettings })[tab](v));
 }
 function homeHint(v) {
   if (A || STANDALONE || !IS_IOS || S.settings.hideHomeHint) return;
   const h = el("div", "hint");
-  h.innerHTML = `<span>Per averla come un'app: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.</span>`;
-  const x = el("button", null, "✕"); x.setAttribute("aria-label", "Chiudi"); x.addEventListener("click", () => { S.settings.hideHomeHint = true; save(); render(); });
+  h.innerHTML = `<span>${T("Per averla come un'app: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.")}</span>`;
+  const x = el("button", null, "✕"); x.setAttribute("aria-label", T("Chiudi")); x.addEventListener("click", () => { S.settings.hideHomeHint = true; save(); render(); });
   h.append(x); v.append(h);
 }
 function emptyState(v, title, text, actions) {
@@ -2220,7 +2229,9 @@ let authCb = null;
 let quietUntil = 0;
 const quiet = () => { quietUntil = Date.now() + 60000; };
 const quietEnd = () => { quietUntil = Math.min(quietUntil, Date.now() + 600); }; // finita l'uscita voluta resta solo un attimo di tolleranza
-const BIO_NAME = A ? "Impronta" : IS_IOS ? (/iPhone|iPod/.test(navigator.userAgent) ? "Face ID" : "Face/Touch ID") : /Mac/.test(navigator.userAgent) ? "Touch ID" : "Impronta";
+const BIO_NAME = A ? K("Impronta") : IS_IOS ? (/iPhone|iPod/.test(navigator.userAgent) ? "Face ID" : "Face/Touch ID") : /Mac/.test(navigator.userAgent) ? "Touch ID" : K("Impronta");
+/** Nome da mostrare: "Impronta" si traduce, Face ID / Touch ID restano com'e'. */
+const bioName = () => (BIO_NAME === "Impronta" ? T("Impronta") : BIO_NAME);
 let webBioOk = false;
 if (!A && window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && window.isSecureContext)
   PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then((ok) => { webBioOk = !!ok; if (tab === "impostazioni") render(); }).catch(() => {});
@@ -2308,7 +2319,7 @@ function pinPad(host, onPin, extra) {
   ["1", "2", "3", "4", "5", "6", "7", "8", "9", extra ? extra.label : "", "0", "⌫"].forEach((k, i) => {
     const b = el("button", i === 9 || i === 11 ? "ghost" : null, k);
     if (i === 9) { if (extra) b.addEventListener("click", extra.onClick); else b.style.visibility = "hidden"; }
-    else { b.setAttribute("aria-label", k === "⌫" ? "Cancella" : k); b.addEventListener("click", () => press(k)); }
+    else { b.setAttribute("aria-label", k === "⌫" ? T("Cancella") : k); b.addEventListener("click", () => press(k)); }
     pad.append(b);
   });
   host.append(dots, pad); paint();
@@ -2316,13 +2327,13 @@ function pinPad(host, onPin, extra) {
 /** Foglio per scegliere un nuovo codice (due volte). */
 function setPinFlow(done) {
   let first = null;
-  openSheet("Codice d'accesso", (body) => {
-    const box = el("div", "pinsheet"), t = el("div", "ptitle", "Scegli un codice di 4 cifre"), sub = el("div", "psub", "Lo chiederà l'app all'apertura."), host = el("div");
+  openSheet(T("Codice d'accesso"), (body) => {
+    const box = el("div", "pinsheet"), t = el("div", "ptitle", T("Scegli un codice di 4 cifre")), sub = el("div", "psub", T("Lo chiederà l'app all'apertura.")), host = el("div");
     box.append(t, sub, host); body.append(box);
     $("shSave").hidden = true;
     pinPad(host, async (pin) => {
-      if (first === null) { if (/^(\d)\1{3}$/.test(pin) || pin === "1234") { sub.textContent = "Troppo facile: scegline un altro."; return false; } first = pin; t.textContent = "Ripeti il codice"; sub.textContent = ""; return false; }
-      if (pin !== first) { first = null; t.textContent = "Scegli un codice di 4 cifre"; sub.textContent = "I codici non coincidono: riprova."; return false; }
+      if (first === null) { if (/^(\d)\1{3}$/.test(pin) || pin === "1234") { sub.textContent = T("Troppo facile: scegline un altro."); return false; } first = pin; t.textContent = T("Ripeti il codice"); sub.textContent = ""; return false; }
+      if (pin !== first) { first = null; t.textContent = T("Scegli un codice di 4 cifre"); sub.textContent = T("I codici non coincidono: riprova."); return false; }
       const st = S.settings, nh = await newPinHash(pin); st.pinSalt = nh.salt; st.pinHash = nh.hash; save();
       $("shSave").hidden = false; closeSheet(); done(); return true;
     });
@@ -2335,26 +2346,26 @@ function verifyLock(ok) {
   const mode = lockMode();
   if (mode === "nessuno" || Date.now() < lockVerifiedUntil) { ok(); return; }
   const done = ok; ok = () => { lockVerifiedUntil = Date.now() + 60000; done(); };
-  if (mode === "bio" && (A || !S.settings.pinHash)) { authenticate((r) => { if (r) ok(); else toast("Sblocco non riuscito"); }); return; }
-  openSheet("Conferma", (body) => {
+  if (mode === "bio" && (A || !S.settings.pinHash)) { authenticate((r) => { if (r) ok(); else toast(T("Sblocco non riuscito")); }); return; }
+  openSheet(T("Conferma"), (body) => {
     const box = el("div", "pinsheet"), sub = el("div", "psub"), host = el("div");
-    box.append(el("div", "ptitle", "Inserisci il codice attuale"), sub, host); body.append(box); $("shSave").hidden = true;
-    pinPad(host, async (pin) => { if (!(await checkPin(pin))) { sub.textContent = "Codice sbagliato"; return false; } $("shSave").hidden = false; closeSheet(); ok(); return true; },
-      mode === "bio" ? { label: BIO_NAME === "Face ID" ? "Face ID" : "Dito", onClick: () => authenticate((r) => { if (r) { $("shSave").hidden = false; closeSheet(); ok(); } }) } : null);
+    box.append(el("div", "ptitle", T("Inserisci il codice attuale")), sub, host); body.append(box); $("shSave").hidden = true;
+    pinPad(host, async (pin) => { if (!(await checkPin(pin))) { sub.textContent = T("Codice sbagliato"); return false; } $("shSave").hidden = false; closeSheet(); ok(); return true; },
+      mode === "bio" ? { label: BIO_NAME === "Face ID" ? "Face ID" : T("Dito"), onClick: () => authenticate((r) => { if (r) { $("shSave").hidden = false; closeSheet(); ok(); } }) } : null);
   }, () => true);
 }
 function changeLockMode(to) {
   const st = S.settings;
   // Face ID sul web va chiesto direttamente dal tocco: prima si conferma, poi si ritocca
-  if (to === "bio" && !A && lockMode() !== "nessuno" && Date.now() >= lockVerifiedUntil) { verifyLock(() => toast(`Confermato: ora tocca di nuovo «${BIO_NAME}»`)); return; }
+  if (to === "bio" && !A && lockMode() !== "nessuno" && Date.now() >= lockVerifiedUntil) { verifyLock(() => toast(T("Confermato: ora tocca di nuovo «{0}»", bioName()))); return; }
   verifyLock(() => {
-    if (to === "nessuno") { st.lockMode = "nessuno"; st.lock = false; save(); render(); toast("Accesso libero"); return; }
-    if (to === "pin") { setPinFlow(() => { st.lockMode = "pin"; st.lock = true; save(); render(); toast("Codice attivato"); }); return; }
-    if (A) { authenticate((r) => { if (!r) { toast("Sblocco non riuscito"); return; } st.lockMode = "bio"; st.lock = true; save(); render(); toast(BIO_NAME + " attivata"); }); return; }
+    if (to === "nessuno") { st.lockMode = "nessuno"; st.lock = false; save(); render(); toast(T("Accesso libero")); return; }
+    if (to === "pin") { setPinFlow(() => { st.lockMode = "pin"; st.lock = true; save(); render(); toast(T("Codice attivato")); }); return; }
+    if (A) { authenticate((r) => { if (!r) { toast(T("Sblocco non riuscito")); return; } st.lockMode = "bio"; st.lock = true; save(); render(); toast(T("{0} attivata", bioName())); }); return; }
     // web: Face ID con codice di riserva
-    const enable = () => webBioRegister().then((id) => { st.webauthnId = id; st.lockMode = "bio"; st.lock = true; save(); render(); toast(BIO_NAME + " attivato"); },
-      () => toast(`${BIO_NAME} non attivato`));
-    if (st.pinHash) enable(); else { toast("Prima scegli un codice di riserva"); setPinFlow(() => { render(); toast(`Ora conferma con ${BIO_NAME}: tocca di nuovo «${BIO_NAME}»`); }); }
+    const enable = () => webBioRegister().then((id) => { st.webauthnId = id; st.lockMode = "bio"; st.lock = true; save(); render(); toast(T("{0} attivato", bioName())); },
+      () => toast(T("{0} non attivato", bioName())));
+    if (st.pinHash) enable(); else { toast(T("Prima scegli un codice di riserva")); setPinFlow(() => { render(); toast(T("Ora conferma con {0}: tocca di nuovo «{0}»", bioName())); }); }
   });
 }
 function greeting() { const h = now().getHours(), b = h < 12 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera", nm = S.settings.sign.trim(); return nm ? `${b}, ${nm}` : b; }
@@ -2371,12 +2382,12 @@ function pinClockGuard() {
   if (pinSeen && t + 5000 < pinSeen && pinFails >= 5 && pinWaitUntil > 0) pinWaitUntil = Math.max(pinWaitUntil, t + pinWaitMs());
   pinSeen = t; savePinFails();
 }
-const waitText = (ms) => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} secondi` : `${Math.ceil(s / 60)} minut${Math.ceil(s / 60) === 1 ? "o" : "i"}`; };
+const waitText = (ms) => { const s = Math.ceil(ms / 1000); return s < 60 ? Tn(s, "{0} secondo", "{0} secondi") : Tn(Math.ceil(s / 60), "{0} minuto", "{0} minuti"); };
 function showLock() {
   lockTimers.forEach(clearTimeout); lockTimers = []; // un'apertura in corso non deve più chiudere il blocco appena rimesso
   const L = $("lock"), mode = lockMode(); setInert(true); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
   L.classList.remove("opening", "success"); L.classList.toggle("pinmode", mode === "pin"); L.hidden = false; void L.offsetWidth; L.classList.add("intro");
-  $("unlockBtn").hidden = mode === "pin"; $("unlockBtn").textContent = mode === "bio" && !A ? `Sblocca con ${BIO_NAME}` : "Sblocca";
+  $("unlockBtn").hidden = mode === "pin"; $("unlockBtn").textContent = mode === "bio" && !A ? T("Sblocca con {0}", bioName()) : T("Sblocca");
   $("usePinBtn").hidden = !(mode === "bio" && S.settings.pinHash && !A);
   $("lockPin").hidden = mode !== "pin";
   if (mode === "pin") showPinOnLock();
@@ -2389,16 +2400,16 @@ function showPinOnLock() {
   const L = $("lock"); L.classList.add("pinmode"); $("lockPin").hidden = false; $("unlockBtn").hidden = true; $("usePinBtn").hidden = true;
   pinPad($("lockPin"), async (pin) => {
     pinClockGuard();
-    if (Date.now() < pinWaitUntil) { $("lockErr").textContent = `Troppi tentativi: aspetta ${waitText(pinWaitUntil - Date.now())}.`; $("lockErr").hidden = false; return false; }
-    if (!(await checkPin(pin))) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + pinWaitMs(); savePinFails(); $("lockErr").textContent = pinFails % 5 === 0 ? `Troppi tentativi: aspetta ${waitText(pinWaitMs())}.` : "Codice sbagliato"; $("lockErr").hidden = false; return false; }
+    if (Date.now() < pinWaitUntil) { $("lockErr").textContent = T("Troppi tentativi: aspetta {0}.", waitText(pinWaitUntil - Date.now())); $("lockErr").hidden = false; return false; }
+    if (!(await checkPin(pin))) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + pinWaitMs(); savePinFails(); $("lockErr").textContent = pinFails % 5 === 0 ? T("Troppi tentativi: aspetta {0}.", waitText(pinWaitMs())) : T("Codice sbagliato"); $("lockErr").hidden = false; return false; }
     pinFails = 0; pinWaitUntil = 0; savePinFails(); openLock(); return true;
-  }, lockMode() === "bio" && !A ? { label: BIO_NAME === "Face ID" ? "Face ID" : "Dito", onClick: tryUnlock } : null);
+  }, lockMode() === "bio" && !A ? { label: BIO_NAME === "Face ID" ? "Face ID" : T("Dito"), onClick: tryUnlock } : null);
 }
 /** Senza blocco: all'apertura mostra comunque la schermata d'entrata, poi entra da sola (o toccando). */
 let introTimer = null;
 function showIntro() {
   const L = $("lock"); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
-  $("lockPin").hidden = true; $("usePinBtn").hidden = true; $("unlockBtn").hidden = false; $("unlockBtn").textContent = "Entra";
+  $("lockPin").hidden = true; $("usePinBtn").hidden = true; $("unlockBtn").hidden = false; $("unlockBtn").textContent = T("Entra");
   L.classList.remove("opening", "success", "pinmode"); L.hidden = false; void L.offsetWidth; L.classList.add("intro"); focusLock();
   const go = () => { clearTimeout(introTimer); L.removeEventListener("click", go); if (!L.hidden && !L.classList.contains("success")) openLock(); };
   L.addEventListener("click", go);
@@ -2426,33 +2437,33 @@ function openLock() {
 let tutClose = null;
 /** Video "Come funziona" (meno di 2 minuti) con i pulsanti per continuare. */
 function showTutorial(again) {
-  const T = $("tut"), first = !again && !S.subs.length;
+  const tut = $("tut"), first = !again && !S.subs.length; // (non chiamarla T: e' la funzione di traduzione)
   const opener = rememberOpener();
-  const close = () => { S.settings.tutorialSeen = true; save(); const v = T.querySelector("video"); if (v) v.pause(); T.hidden = true; T.textContent = ""; tutClose = null; updateInert(); if (!lockInert) restoreFocus(opener); };
+  const close = () => { S.settings.tutorialSeen = true; save(); const v = tut.querySelector("video"); if (v) v.pause(); tut.hidden = true; tut.textContent = ""; tutClose = null; updateInert(); if (!lockInert) restoreFocus(opener); };
   tutClose = close;
-  T.textContent = "";
-  const bar = el("div", "tbar"); bar.append(el("span", null, "Come funziona · meno di 2 minuti"));
-  const skip = el("button", null, first ? "Salta" : "Chiudi"); skip.addEventListener("click", close); bar.append(skip);
+  tut.textContent = "";
+  const bar = el("div", "tbar"); bar.append(el("span", null, T("Come funziona · meno di 2 minuti")));
+  const skip = el("button", null, first ? T("Salta") : T("Chiudi")); skip.addEventListener("click", close); bar.append(skip);
   const body = el("div", "tbody vid");
   const v = el("video"); v.src = "tutorial.mp4"; v.muted = true; v.autoplay = true; v.controls = true; v.preload = "auto";
-  v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.setAttribute("aria-label", "Video tutorial di Remabo");
-  v.addEventListener("ended", () => { nx.textContent = first ? "Aggiungi il primo abbonamento" : "Fatto"; nx.classList.add("pulse"); });
+  v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.setAttribute("aria-label", T("Video tutorial di Remabo"));
+  v.addEventListener("ended", () => { nx.textContent = first ? T("Aggiungi il primo abbonamento") : T("Fatto"); nx.classList.add("pulse"); });
   body.append(v);
   const foot = el("div", "tfoot");
-  const nx = el("button", "next", first ? "Aggiungi il primo abbonamento" : "Fatto");
+  const nx = el("button", "next", first ? T("Aggiungi il primo abbonamento") : T("Fatto"));
   nx.addEventListener("click", () => { close(); if (first) { tab = "abbonamenti"; render(); editSub(null); } });
   foot.append(nx);
-  if (first) { const ex = el("button", "alt", "Prova con dati di esempio"); ex.addEventListener("click", () => { close(); loadSample(); }); foot.append(ex); }
-  else { const rp = el("button", "alt", "Guarda di nuovo"); rp.addEventListener("click", () => { v.currentTime = 0; v.play(); }); foot.append(rp); }
-  T.append(bar, body, foot);
-  T.hidden = false; updateInert(); try { skip.focus({ preventScroll: true }); } catch (e) {}
+  if (first) { const ex = el("button", "alt", T("Prova con dati di esempio")); ex.addEventListener("click", () => { close(); loadSample(); }); foot.append(ex); }
+  else { const rp = el("button", "alt", T("Guarda di nuovo")); rp.addEventListener("click", () => { v.currentTime = 0; v.play(); }); foot.append(rp); }
+  tut.append(bar, body, foot);
+  tut.hidden = false; updateInert(); try { skip.focus({ preventScroll: true }); } catch (e) {}
   const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
 }
 function tryUnlock() {
   if ($("lock").hidden) return;
   if (!lockActive()) { openLock(); return; } // solo intro
   authenticate((ok) => {
-    if (!ok) { $("lockErr").textContent = A ? "Sblocco annullato. Tocca “Sblocca” per riprovare." : `${BIO_NAME} non riuscito. Riprova o usa il codice.`; $("lockErr").hidden = false; return; }
+    if (!ok) { $("lockErr").textContent = A ? T("Sblocco annullato. Tocca “Sblocca” per riprovare.") : T("{0} non riuscito. Riprova o usa il codice.", bioName()); $("lockErr").hidden = false; return; }
     openLock();
   });
 }
@@ -2490,7 +2501,7 @@ window.onAppResume = (msAway) => {
 };
 window.onPendingPayments = () => applyPending();
 window.onFileOpened = (text) => { if (window.__onFile) window.__onFile(text); };
-window.onFileSaved = (ok) => toast(ok ? "File salvato" : "File non salvato");
+window.onFileSaved = (ok) => toast(ok ? T("File salvato") : T("File non salvato"));
 window.onNotificationsChanged = () => render();
 window.onNightModeChanged = () => applyTheme();
 window.toast = toast;
@@ -2502,6 +2513,7 @@ if (!A) {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+$("unlockBtn").textContent = T("Sblocca"); $("shSave").textContent = T("Salva");
 render();
 if (lockActive()) showLock(); else showIntro();
 if (!A) document.addEventListener("visibilitychange", () => { if (!document.hidden) syncFromStorage(); });
