@@ -483,8 +483,8 @@ function T(it, ...v) { regKey(it); return fillT(trad(it), v); }
 /** Marcatore d'identita' per i testi che stanno in una costante (TABS, THEMES, CATS...) o sono calcolati prima che LANG sia impostato: il testo italiano resta
     com'e' (non si traduce qui, perche' non seguirebbe setLang) ed e' una chiave per l'estrazione; si traduce con T(x) al momento di disegnare. */
 const K = (it) => it;
-/** Plurale: n === 1 usa `one`, altrimenti `many`; {0} = n. In francese anche 0 e' singolare. */
-function Tn(n, one, many) { regKey(one); regKey(many); return fillT(trad(n === 1 || (LANG === "fr" && n === 0) ? one : many), [n]); }
+/** Plurale: n === 1 usa `one`, altrimenti `many`; {0} = n, {1}... = gli eventuali valori dopo `many`. In francese anche 0 e' singolare. */
+function Tn(n, one, many, ...v) { regKey(one); regKey(many); return fillT(trad(n === 1 || (LANG === "fr" && n === 0) ? one : many), [n, ...v]); }
 function setLang(code) {
   S.settings.lang = code === "auto" || LANGS.includes(code) ? code : "auto";
   LANG = pickLang(S.settings.lang, navigator.language);
@@ -954,7 +954,9 @@ function syncFromStorage() {
 window.addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) syncFromStorage(); });
 
 // ---------- abbonamenti: prezzi, periodicità, rate ----------
-const PER = { 1: "al mese", 3: "al trimestre", 6: "al semestre", 12: "all'anno" };
+const PER = { 1: K("al mese"), 3: K("al trimestre"), 6: K("al semestre"), 12: K("all'anno") };
+/** Il periodo tradotto ("al mese", ...): PER contiene i testi italiani (chiavi), si traduce al momento di usarli. */
+const per = (c) => { const k = PER[c]; return T(k); };
 const COST = { 1: "Costo mensile", 3: "Costo trimestrale", 6: "Costo semestrale", 12: "Costo annuale" };
 /** Condizioni di un mese: totale, persone e (se versionati nello storico) periodicità, mese di rinnovo e tipo di rata. Le voci vecchie senza questi campi usano quelli dell'abbonamento. */
 function termsOf(sub, c) {
@@ -1132,13 +1134,13 @@ function arrearsBefore(y, m) {
   return out;
 }
 function messageFor(p, owed, y, m, past = []) {
-  const lines = [`Ciao ${p.name}! Quote abbonamenti di ${MONTHS[m]} ${y}:`, ...owed.map((i) => `• ${i.sub.name}: ${chf(i.share)}`)];
-  if (!owed.length) lines[0] = `Ciao ${p.name}! Quote abbonamenti ancora da pagare:`;
-  if (past.length) { if (owed.length) lines.push("Mesi passati ancora da pagare:"); past.forEach((i) => lines.push(`• ${i.sub.name} (${MONTHS[i.m]}${i.y !== y ? " " + i.y : ""}): ${chf(i.share)}`)); }
-  lines.push(`Totale: ${chf([...owed, ...past].reduce((a, i) => a + i.share, 0))}.`);
-  if (owed.some((i) => i.late > 0)) lines.push(`Era da pagare entro ${fmtShort(new Date(Math.min(...owed.map((i) => i.due))))}.`);
+  const lines = [T("Ciao {0}! Quote abbonamenti di {1} {2}:", p.name, MONTHS[m], y), ...owed.map((i) => `• ${i.sub.name}: ${chf(i.share)}`)];
+  if (!owed.length) lines[0] = T("Ciao {0}! Quote abbonamenti ancora da pagare:", p.name);
+  if (past.length) { if (owed.length) lines.push(T("Mesi passati ancora da pagare:")); past.forEach((i) => lines.push(`• ${i.sub.name} (${MONTHS[i.m]}${i.y !== y ? " " + i.y : ""}): ${chf(i.share)}`)); }
+  lines.push(T("Totale: {0}.", chf([...owed, ...past].reduce((a, i) => a + i.share, 0))));
+  if (owed.some((i) => i.late > 0)) lines.push(T("Era da pagare entro {0}.", fmtShort(new Date(Math.min(...owed.map((i) => i.due))))));
   const t = S.settings.twint.trim();
-  lines.push(t ? `Puoi mandarmeli qui: ${t}. Grazie!` : "Puoi mandarmeli quando riesci? Grazie!");
+  lines.push(t ? T("Puoi mandarmeli qui: {0}. Grazie!", t) : T("Puoi mandarmeli quando riesci? Grazie!"));
   if (S.settings.sign.trim()) lines.push(S.settings.sign.trim());
   return lines.join("\n");
 }
@@ -1149,11 +1151,11 @@ function notificationText(subs, y, m, hide = false) {
   }
   if (!owed.size) {
     const ren = subs.filter((s) => isRenewal(terms(s, mkey(y, m)), m + 1));
-    return ren.length ? { title: "Rinnovo abbonamenti", body: hide ? "Apri l'app per i dettagli." : ren.map((s) => s.name).join(", ") } : null;
+    return ren.length ? { title: T("Rinnovo abbonamenti"), body: hide ? T("Apri l'app per i dettagli.") : ren.map((s) => s.name).join(", ") } : null;
   }
-  if (hide) return { title: "Quote da incassare", body: "Apri l'app per vedere chi deve pagare." }; // niente nomi né importi sullo schermo bloccato
+  if (hide) return { title: T("Quote da incassare"), body: T("Apri l'app per vedere chi deve pagare.") }; // niente nomi né importi sullo schermo bloccato
   const total = [...owed.values()].reduce((a, o) => a + o.total, 0);
-  return { title: `Da incassare: ${chf(total)}`, body: [...owed.values()].map((o) => `${o.name}: ${chf(o.total)} (${o.subs.join(", ")})`).join("\n") + "\nTocca per segnare chi ha pagato." };
+  return { title: T("Da incassare: {0}", chf(total)), body: [...owed.values()].map((o) => `${o.name}: ${chf(o.total)} (${o.subs.join(", ")})`).join("\n") + "\n" + T("Tocca per segnare chi ha pagato.") };
 }
 
 // ---------- apertura link, copia, file (Android o browser) ----------
@@ -1188,9 +1190,9 @@ function notifActions(subs, y, m, hide = false) {
     o.sum += i.share; o.items.push({ s: i.sub.id, m: key, p: p.key, a: i.share }); owed.set(p.key, o);
   }
   const ranked = [...owed.values()].sort((a, b) => b.sum - a.sum);
-  if (hide) return ranked.length ? [{ title: "Segna tutto pagato", items: ranked.flatMap((o) => o.items) }] : [];
-  const actions = ranked.slice(0, 2).map((o) => ({ title: `${o.name} ha pagato`, items: o.items }));
-  if (ranked.length > 1) actions.push({ title: "Hanno pagato tutti", items: ranked.flatMap((o) => o.items) });
+  if (hide) return ranked.length ? [{ title: T("Segna tutto pagato"), items: ranked.flatMap((o) => o.items) }] : [];
+  const actions = ranked.slice(0, 2).map((o) => ({ title: T("{0} ha pagato", o.name), items: o.items }));
+  if (ranked.length > 1) actions.push({ title: T("Hanno pagato tutti"), items: ranked.flatMap((o) => o.items) });
   return actions;
 }
 /** "Nascondi importi nelle notifiche": se non scelto, è attivo quando c'è un blocco (codice o impronta). */
@@ -1205,7 +1207,7 @@ function buildScheduleRaw() {
       const t = notificationText(subs, o.y, o.m, hide); if (!t) continue;
       let body = t.body;
       const last = lastOcc(r);
-      if (r.rep === "mese" && last && sameDay(last, o.date)) body += "\nÈ l'ultimo promemoria: l'abbonamento sta per scadere.";
+      if (r.rep === "mese" && last && sameDay(last, o.date)) body += "\n" + T("È l'ultimo promemoria: l'abbonamento sta per scadere.");
       list.push({ at: +o.date, title: hide ? t.title : r.label || t.title, body, actions: notifActions(subs, o.y, o.m, hide) });
     }
   }
@@ -1224,17 +1226,17 @@ function buildScheduleRaw() {
       const unpaid = peopleFor(e.y, e.m).map((p) => ({ p, items: p.items.filter((i) => !i.paid && e.subs.has(i.sub)) })).filter((x) => x.items.length);
       if (!unpaid.length) continue;
       const tot = unpaid.reduce((a, x) => a + x.items.reduce((b, i) => b + i.share, 0), 0);
-      list.push({ at: +e.at, title: hide ? "Ancora da incassare" : `Ancora da incassare: ${chf(tot)}`,
-        body: hide ? "Apri l'app per mandare un sollecito." : unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\nTocca per mandare un sollecito.",
+      list.push({ at: +e.at, title: hide ? T("Ancora da incassare") : T("Ancora da incassare: {0}", chf(tot)),
+        body: hide ? T("Apri l'app per mandare un sollecito.") : unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\n" + T("Tocca per mandare un sollecito."),
         actions: notifActions([...e.subs], e.y, e.m, hide) });
     }
   }
   // rinnovi e prove gratuite
   for (const s of S.subs) {
-    const tn = terms(s, keyOf(n)), price = `${chf(tn.total)} ${PER[tn.cycle]}`;
+    const tn = terms(s, keyOf(n)), price = `${chf(tn.total)} ${per(tn.cycle)}`;
     if (inTrial(s)) {
       const end = new Date(s.trialEnd), at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - Math.max(1, s.alertDays || 3), 9);
-      if (at > n) list.push({ at: +at, title: hide ? `Una prova gratuita finisce ${fmtShort(end)}` : `La prova di ${s.name} finisce ${fmtShort(end)}`, body: hide ? "Apri l'app per i dettagli e per disdire in tempo." : `Dopo costerà ${price}. Se non ti interessa, disdici prima di quella data.`, actions: [] });
+      if (at > n) list.push({ at: +at, title: hide ? T("Una prova gratuita finisce {0}", fmtShort(end)) : T("La prova di {0} finisce {1}", s.name, fmtShort(end)), body: hide ? T("Apri l'app per i dettagli e per disdire in tempo.") : T("Dopo costerà {0}. Se non ti interessa, disdici prima di quella data.", price), actions: [] });
       continue;
     }
     if (!s.renewalAlert) continue;
@@ -1243,8 +1245,8 @@ function buildScheduleRaw() {
       const c = nextCharge(s, from); if (!c) break;
       from = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
       const at = alertDate(c, s.notice, s.alertDays || 3), dl = cancelDeadline(c, s.notice);
-      if (at > n) list.push({ at: +at, title: hide ? `Un abbonamento si rinnova ${fmtShort(c)}` : `${s.name} si rinnova ${fmtShort(c)}`,
-        body: hide ? `Per disdire hai tempo fino a ${fmtDate(dl)}. Apri l'app per i dettagli.` : s.notice ? `Costo ${price}. Per disdire hai tempo fino a ${fmtDate(dl)} (preavviso di ${s.notice} giorni).` : `Costo ${price}. Se vuoi disdire, fallo entro ${fmtDate(dl)}.`, actions: [] });
+      if (at > n) list.push({ at: +at, title: hide ? T("Un abbonamento si rinnova {0}", fmtShort(c)) : T("{0} si rinnova {1}", s.name, fmtShort(c)),
+        body: hide ? T("Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", fmtDate(dl)) : s.notice ? T("Costo {0}. Per disdire hai tempo fino a {1} (preavviso di {2} giorni).", price, fmtDate(dl), s.notice) : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", price, fmtDate(dl)), actions: [] });
     }
   }
   return list.filter((x) => x.at > +n).sort((a, b) => a.at - b.at).slice(0, 60);
@@ -1320,16 +1322,16 @@ let settledSnap = { key: "", set: new Set() };
 const fmtDM = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 function savePhone(pk, val, fromMonth) {
   const vv = val.trim();
-  if (!phoneOk(vv)) { toast("Numero non valido: scrivi un solo numero"); render(); return; }
+  if (!phoneOk(vv)) { toast(T("Numero non valido: scrivi un solo numero")); render(); return; }
   if (vv) S.contacts[pk] = vv; else delete S.contacts[pk];
-  save(); render(); if (vv) toast(fromMonth ? "Numero salvato · lo cambi in Impostazioni" : "Numero salvato");
+  save(); render(); if (vv) toast(fromMonth ? T("Numero salvato · lo cambi in Impostazioni") : T("Numero salvato"));
 }
 /** Riga di un abbonamento da pagare (o pagato) nel mese. hdr = { late, due }: lo stato già scritto nell'intestazione. */
 function monthItemRow(p, it, y, m, hdr) {
   const row = el("div", "row");
   const ck = el("button", "ck" + (it.paid ? " on" : ""), it.paid ? "✓" : "");
-  ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", !!it.paid); ck.setAttribute("aria-label", `${p.name}: ${it.sub.name} pagato`);
-  if (it.paid) ck.title = `Pagato il ${fmtShort(new Date(it.paid.on))}`;
+  ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", !!it.paid); ck.setAttribute("aria-label", T("{0}: {1} pagato", p.name, it.sub.name));
+  if (it.paid) ck.title = T("Pagato il {0}", fmtShort(new Date(it.paid.on)));
   ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(y, m, it.sub, p.key, it.share, !it.paid)); if (ok && A && A.vibrate) A.vibrate(); render(); });
   const gr = el("div", "grow");
   gr.append(el("div", it.paid ? "paidname" : null, it.sub.name));
@@ -1337,17 +1339,17 @@ function monthItemRow(p, it, y, m, hdr) {
     // una sola riga secondaria: nuovo prezzo > scadenza diversa > rata
     let line = null;
     const nk = keyOf(new Date(y, m + 1, 1)), h = (it.sub.history || []).find((c) => c.from === nk);
-    if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(termsOf(it.sub, h), ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004) line = el("div", "change", `Da ${MONTHS[(m + 1) % 12]}: ${chf(nv)} (nuovo prezzo)`); }
+    if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(termsOf(it.sub, h), ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004) line = el("div", "change", T("Da {0}: {1} (nuovo prezzo)", MONTHS[(m + 1) % 12], chf(nv))); }
     if (!line) {
       let txt = null;
-      if (it.late) { if (!(hdr.late && it.late === hdr.late)) txt = `scaduto il ${fmtDM(it.due)} · ${it.late} g di ritardo`; }
-      else if (!(hdr.due && sameDay(it.due, hdr.due))) txt = `entro ${fmtDM(it.due)}`;
+      if (it.late) { if (!(hdr.late && it.late === hdr.late)) txt = T("scaduto il {0} · {1} g di ritardo", fmtDM(it.due), it.late); }
+      else if (!(hdr.due && sameDay(it.due, hdr.due))) txt = T("entro {0}", fmtDM(it.due));
       if (txt) line = el("div", "sub one", txt);
     }
     const tt = terms(it.sub, mkey(y, m));
     if (!line && tt.cycle > 1) {
       const mem = tt.members.find((x) => personKey(x.name) === p.key);
-      line = el("div", "sub", tt.split === "rate" ? `rata di ${chf(mem ? mem.share : it.share)} ${PER[tt.cycle]}` : "rinnovo: quota intera");
+      line = el("div", "sub", tt.split === "rate" ? T("rata di {0} {1}", chf(mem ? mem.share : it.share), per(tt.cycle)) : T("rinnovo: quota intera"));
     }
     if (line) gr.append(line);
   }
@@ -1358,14 +1360,14 @@ function monthItemRow(p, it, y, m, hdr) {
 function renderMonth(v) {
   const { y, m } = view, key = mkey(y, m), n0 = now();
   const isCur = y === n0.getFullYear() && m === n0.getMonth(), isFuture = new Date(y, m, 1) > new Date(n0.getFullYear(), n0.getMonth(), 1);
-  const btns = [topBtn("‹", () => { const d = new Date(y, m - 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, "Mese precedente")];
-  if (!isCur) btns.push(topBtn("Oggi", () => { view.y = now().getFullYear(); view.m = now().getMonth(); render(); }));
-  btns.push(topBtn("›", () => { const d = new Date(y, m + 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, "Mese successivo"));
+  const btns = [topBtn("‹", () => { const d = new Date(y, m - 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, T("Mese precedente"))];
+  if (!isCur) btns.push(topBtn(T("Oggi"), () => { view.y = now().getFullYear(); view.m = now().getMonth(); render(); }));
+  btns.push(topBtn("›", () => { const d = new Date(y, m + 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, T("Mese successivo")));
   setTop(`${cap(MONTHS[m])} ${y}`, ...btns);
   homeHint(v);
   if (!S.subs.length) {
-    emptyState(v, "Benvenuto!", "Aggiungi gli abbonamenti che dividi con altre persone: l'app ti ricorda chi deve pagare e quanto.",
-      [["Aggiungi il primo abbonamento", () => { tab = "abbonamenti"; render(); editSub(null); }], ["Prova con dati di esempio", loadSample, true]]);
+    emptyState(v, T("Benvenuto!"), T("Aggiungi gli abbonamenti che dividi con altre persone: l'app ti ricorda chi deve pagare e quanto."),
+      [[T("Aggiungi il primo abbonamento"), () => { tab = "abbonamenti"; render(); editSub(null); }], [T("Prova con dati di esempio"), loadSample, true]]);
     return;
   }
   const people = peopleFor(y, m);
@@ -1376,14 +1378,14 @@ function renderMonth(v) {
   const all = people.flatMap((p) => p.items);
   const total = all.reduce((a, i) => a + i.share, 0), paid = all.filter((i) => i.paid).reduce((a, i) => a + i.share, 0);
   const lateCount = people.filter((p) => p.items.some((i) => i.late > 0) || arr.has(p.key)).length;
-  if (!people.length || (total < .005 && !pastTotal)) { v.append(el("div", "secfoot", "Questo mese nessuno deve pagare niente.")); return; }
+  if (!people.length || (total < .005 && !pastTotal)) { v.append(el("div", "secfoot", T("Questo mese nessuno deve pagare niente."))); return; }
   // card riassunto
   const sum = el("div", "group summary"), due = Math.max(0, total - paid);
-  if (due < .005 && !pastTotal) sum.innerHTML = `<small class="sub">${cap(MONTHS[m])}</small><div class="allok">✓ Tutti in pari</div><div class="sub">Incassati ${chf(paid)}</div>`;
+  if (due < .005 && !pastTotal) sum.innerHTML = `<small class="sub">${cap(MONTHS[m])}</small><div class="allok">✓ ${T("Tutti in pari")}</div><div class="sub">${T("Incassati {0}", chf(paid))}</div>`;
   else {
     let r2 = "";
-    if (!isFuture && (lateCount || pastTotal)) r2 = (lateCount ? (lateCount === 1 ? "1 persona in ritardo" : `${lateCount} persone in ritardo`) : "") + (pastTotal ? (lateCount ? " · " : "") + `${chf(pastTotal)} dai mesi passati` : "");
-    sum.innerHTML = `<small class="sub">Da incassare a ${MONTHS[m]}</small><b class="hero">${chf(due)}</b><div class="bar"><i style="width:${total ? paid / total * 100 : 0}%"></i></div><div class="sub">Incassati ${chf(paid)} su ${chf(total)}</div>${r2 ? `<div class="sub late">${r2}</div>` : ""}`;
+    if (!isFuture && (lateCount || pastTotal)) r2 = (lateCount ? Tn(lateCount, "{0} persona in ritardo", "{0} persone in ritardo") : "") + (pastTotal ? (lateCount ? " · " : "") + T("{0} dai mesi passati", chf(pastTotal)) : "");
+    sum.innerHTML = `<small class="sub">${T("Da incassare a {0}", MONTHS[m])}</small><b class="hero">${chf(due)}</b><div class="bar"><i style="width:${total ? paid / total * 100 : 0}%"></i></div><div class="sub">${T("Incassati {0} su {1}", chf(paid), chf(total))}</div>${r2 ? `<div class="sub late">${r2}</div>` : ""}`;
   }
   v.append(sum);
   if (settledSnap.key !== key) settledSnap = { key, set: new Set(people.filter((p) => p.items.length && p.items.every((i) => i.paid) && !arr.has(p.key)).map((p) => p.key)) };
@@ -1396,10 +1398,10 @@ function renderMonth(v) {
     const head = el("div", "sechead"); head.append(el("span", "nm", p.name));
     const hdr = {};
     let stTxt, stCls = "st";
-    if (!owedSum) stTxt = "Pagato";
-    else if (past.length) { stTxt = `${past.length} ${past.length === 1 ? "mese arretrato" : "mesi arretrati"} · ${chf(owedSum)}`; stCls += " late"; }
-    else if (late) { stTxt = `in ritardo di ${late} ${late === 1 ? "giorno" : "giorni"} · ${chf(owedSum)}`; stCls += " late"; hdr.late = late; }
-    else { hdr.due = new Date(Math.min(...owed.map((i) => +i.due))); stTxt = `entro ${fmtDM(hdr.due)} · ${chf(owedSum)}`; }
+    if (!owedSum) stTxt = T("Pagato");
+    else if (past.length) { stTxt = Tn(past.length, "{0} mese arretrato · {1}", "{0} mesi arretrati · {1}", chf(owedSum)); stCls += " late"; }
+    else if (late) { stTxt = Tn(late, "in ritardo di {0} giorno · {1}", "in ritardo di {0} giorni · {1}", chf(owedSum)); stCls += " late"; hdr.late = late; }
+    else { hdr.due = new Date(Math.min(...owed.map((i) => +i.due))); stTxt = T("entro {0} · {1}", fmtDM(hdr.due), chf(owedSum)); }
     head.append(el("span", stCls, stTxt));
     v.append(head);
     const g = el("div", "group");
@@ -1409,17 +1411,17 @@ function renderMonth(v) {
       const open = expandedPast.has(p.key), pastSum = past.reduce((a, i) => a + i.share, 0);
       const dr = el("button", "pastdrop" + (open ? " open" : ""));
       dr.setAttribute("aria-expanded", open);
-      dr.innerHTML = `<span class="grow">${past.length === 1 ? "1 mese passato non pagato" : `${past.length} mesi passati non pagati`}</span><span class="amt">${chf(pastSum)}</span><span class="chev">›</span>`;
+      dr.innerHTML = `<span class="grow">${Tn(past.length, "{0} mese passato non pagato", "{0} mesi passati non pagati")}</span><span class="amt">${chf(pastSum)}</span><span class="chev">›</span>`;
       dr.addEventListener("click", () => { if (open) expandedPast.delete(p.key); else expandedPast.add(p.key); render(); });
       g.append(dr);
       for (const it of open ? past : []) {
         const row = el("div", "row indent");
         const ck = el("button", "ck", "");
-        ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", `${p.name}: ${it.sub.name} di ${MONTHS[it.m]} pagato`);
-        ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(it.y, it.m, it.sub, p.key, it.share, true)); if (ok && A && A.vibrate) A.vibrate(); render(); if (ok) toast(`${p.name}: ${it.sub.name} di ${MONTHS[it.m]} pagato`); });
+        ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", T("{0}: {1} di {2} pagato", p.name, it.sub.name, MONTHS[it.m]));
+        ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(it.y, it.m, it.sub, p.key, it.share, true)); if (ok && A && A.vibrate) A.vibrate(); render(); if (ok) toast(T("{0}: {1} di {2} pagato", p.name, it.sub.name, MONTHS[it.m])); });
         const gr = el("div", "grow");
         gr.append(el("div", null, `${it.sub.name} · ${MONTHS[it.m]}${it.y !== y ? " " + it.y : ""}`));
-        gr.append(el("div", "sub late one", `${it.late} g di ritardo`));
+        gr.append(el("div", "sub late one", T("{0} g di ritardo", it.late)));
         const t = el("span"); t.innerHTML = tile(it.sub.cat);
         row.append(ck, t.firstChild, gr, el("span", "amt", chf(it.share)));
         g.append(row);
@@ -1428,18 +1430,18 @@ function renderMonth(v) {
     if (owed.length || past.length) {
       const text = messageFor(p, owed, y, m, past), phone = S.contacts[p.key] || "";
       const acts = el("div", "acts");
-      const wa = el("button", "act", "WhatsApp"); wa.setAttribute("aria-label", `WhatsApp a ${p.name}`); wa.addEventListener("click", () => openUrl(`https://wa.me/${intlDigits(phone)}?text=${encodeURIComponent(text)}`));
-      const sms = el("button", "act", "SMS"); sms.setAttribute("aria-label", `SMS a ${p.name}`); sms.addEventListener("click", () => openUrl(`sms:${intlDigits(phone) ? "+" + intlDigits(phone) : ""}${IS_IOS ? "&" : "?"}body=${encodeURIComponent(text)}`));
-      const cp = el("button", "act", "Copia"); cp.setAttribute("aria-label", `Copia il messaggio per ${p.name}`); cp.addEventListener("click", () => copyText(text));
+      const wa = el("button", "act", "WhatsApp"); wa.setAttribute("aria-label", T("WhatsApp a {0}", p.name)); wa.addEventListener("click", () => openUrl(`https://wa.me/${intlDigits(phone)}?text=${encodeURIComponent(text)}`));
+      const sms = el("button", "act", "SMS"); sms.setAttribute("aria-label", T("SMS a {0}", p.name)); sms.addEventListener("click", () => openUrl(`sms:${intlDigits(phone) ? "+" + intlDigits(phone) : ""}${IS_IOS ? "&" : "?"}body=${encodeURIComponent(text)}`));
+      const cp = el("button", "act", T("Copia")); cp.setAttribute("aria-label", T("Copia il messaggio per {0}", p.name)); cp.addEventListener("click", () => copyText(text));
       acts.append(wa, sms, cp); g.append(acts);
-      const allRow = el("div", "row"); allRow.append(el("span", "grow link", "Segna tutto pagato"));
-      if (past.length) allRow.firstChild.textContent = `Segna tutto pagato · ${chf(owedSum)}`;
-      tappable(allRow, () => { const ok = payAndSave(() => { owed.forEach((i) => setPaid(y, m, i.sub, p.key, i.share, true)); past.forEach((i) => setPaid(i.y, i.m, i.sub, p.key, i.share, true)); }); render(); if (ok) toast(`${p.name} ha pagato tutto`); }, `${allRow.firstChild.textContent} per ${p.name}`);
+      const allRow = el("div", "row"); allRow.append(el("span", "grow link", T("Segna tutto pagato")));
+      if (past.length) allRow.firstChild.textContent = T("Segna tutto pagato · {0}", chf(owedSum));
+      tappable(allRow, () => { const ok = payAndSave(() => { owed.forEach((i) => setPaid(y, m, i.sub, p.key, i.share, true)); past.forEach((i) => setPaid(i.y, i.m, i.sub, p.key, i.share, true)); }); render(); if (ok) toast(T("{0} ha pagato tutto", p.name)); }, past.length ? T("Segna tutto pagato · {0} per {1}", chf(owedSum), p.name) : T("Segna tutto pagato per {0}", p.name));
       g.append(allRow);
       if (!S.contacts[p.key]) {
         const pr = el("div", "row");
-        const lab = el("label", null, "Numero"); lab.htmlFor = "ph-" + p.key;
-        const inp = el("input", "in link"); inp.type = "tel"; inp.id = "ph-" + p.key; inp.placeholder = "Aggiungi numero"; inp.value = ""; inp.inputMode = "tel";
+        const lab = el("label", null, T("Numero")); lab.htmlFor = "ph-" + p.key;
+        const inp = el("input", "in link"); inp.type = "tel"; inp.id = "ph-" + p.key; inp.placeholder = T("Aggiungi numero"); inp.value = ""; inp.inputMode = "tel";
         inp.addEventListener("change", () => savePhone(p.key, inp.value, true));
         pr.append(lab, inp); g.append(pr);
       }
@@ -1448,7 +1450,7 @@ function renderMonth(v) {
   }
   // persone in pari: una riga compressa per persona, si apre toccando
   if (settled.length) {
-    v.append(el("div", "sechead", "In pari"));
+    v.append(el("div", "sechead", T("In pari")));
     const g = el("div", "group");
     for (const p of settled) {
       const open = expandedPaid.has(p.key), paidSum = p.items.filter((i) => i.paid).reduce((a, i) => a + i.share, 0);
@@ -2368,7 +2370,7 @@ function changeLockMode(to) {
     if (st.pinHash) enable(); else { toast(T("Prima scegli un codice di riserva")); setPinFlow(() => { render(); toast(T("Ora conferma con {0}: tocca di nuovo «{0}»", bioName())); }); }
   });
 }
-function greeting() { const h = now().getHours(), b = h < 12 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera", nm = S.settings.sign.trim(); return nm ? `${b}, ${nm}` : b; }
+function greeting() { const h = now().getHours(), nm = S.settings.sign.trim(); return h < 12 ? (nm ? T("Buongiorno, {0}", nm) : T("Buongiorno")) : h < 18 ? (nm ? T("Buon pomeriggio, {0}", nm) : T("Buon pomeriggio")) : (nm ? T("Buonasera, {0}", nm) : T("Buonasera")); }
 /* Tentativi del codice: salvati a parte (non nel backup), così chiudere o ricaricare l'app non li azzera.
    Ogni 5 errori l'attesa cresce: 30 s, 1 min, 5 min, poi 15 min. */
 const PIN_KEY = "qa.pin.v1";

@@ -47,6 +47,7 @@ const L = require("../funzionali/lib.js");
   L.eq("Tn de 0 (plurale)", await tn("de", 0), "0 persone in ritardo");
   L.eq("Tn en 1", await tn("en", 1), "1 persona in ritardo");
   L.eq("Tn es 5", await tn("es", 5), "5 persone in ritardo");
+  L.eq("Tn con altri valori dopo i due testi ({1}, {2}...)", await ev(() => { setLang("it"); return [Tn(1, "{0} mese · {1}", "{0} mesi · {1}", "CHF 5.00"), Tn(3, "{0} mese · {1} {2}", "{0} mesi · {1} {2}", "CHF 5.00", "x")]; }), ["1 mese · CHF 5.00", "3 mesi · CHF 5.00 x"]);
   L.eq("Tn passa dal dizionario", await ev(() => { I18N.en["{0} persona in ritardo"] = "{0} person late"; I18N.en["{0} persone in ritardo"] = "{0} people late"; setLang("en"); return [Tn(0, "{0} persona in ritardo", "{0} persone in ritardo"), Tn(1, "{0} persona in ritardo", "{0} persone in ritardo"), Tn(2, "{0} persona in ritardo", "{0} persone in ritardo")]; }), ["0 people late", "1 person late", "2 people late"]);
 
   // --- sanitize e impostazione lang

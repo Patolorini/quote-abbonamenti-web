@@ -30,15 +30,23 @@ const AREE = {
     { nome: "blocco, intro, tutorial, tryUnlock (da 'Tentativi del codice' alle chiamate da Android)", da: /^\/\* Tentativi del codice/, a: /^\/\/ ---------- chiamate da Android/ },
     { nome: "chiamate da Android e avvio", da: /^\/\/ ---------- chiamate da Android/, a: null },
   ],
-  b: [], // Questo mese, messageFor, notificationText, greeting, notifiche (3b)
+  // (b) Questo mese, messaggio agli amici, notifiche, saluto
+  b: [
+    { nome: "PER (periodi: al mese, al trimestre...) e per()", da: /^const PER = /, a: /^const COST = / },
+    { nome: "messageFor e notificationText (messaggio agli amici, testo delle notifiche)", da: /^function messageFor\(/, a: /^\/\/ ---------- apertura link, copia, file/ },
+    { nome: "notifiche: notifActions, hideNotif, buildSchedule (testi delle notifiche e dei promemoria), scheduleNotifications", da: /^function notifActions\(/, a: /^\/\*\* Pagamenti segnati con i pulsanti della notifica/ },
+    { nome: "scheda Questo mese: savePhone, monthItemRow, renderMonth", da: /^\/\/ ---------- Questo mese ----------/, a: /^\/\/ ---------- Abbonamenti ----------/ },
+    { nome: "greeting", da: /^function greeting\(\)/, a: /^\/\* Tentativi del codice/ },
+  ],
   c: [], // Abbonamenti, editSub, openSheet, categorie (3c)
   d: [], // Promemoria, Statistiche, renderSettings, backup, CSV, aiuto (3d)
 };
 /** Aree gia' avvolte: le loro regioni non devono avere testi non avvolti. */
-const AREE_FATTE = ["a"];
+const AREE_FATTE = ["a", "b"];
 /** Chiavi che la visita deve aver incontrato per ogni area fatta (testi che passano da T/Tn a tempo di esecuzione). */
 const CHIAVI_ATTESE = {
   a: ["Sblocca", "Entra", "Come funziona · meno di 2 minuti", "Codice sbagliato", "Questo mese", "Impostazioni", "Messaggio copiato", "Prima scegli un codice di riserva"],
+  b: ["Benvenuto!", "Segna tutto pagato", "Incassati {0} su {1}", "Da incassare a {0}", "Ciao {0}! Quote abbonamenti di {1} {2}:", "Totale: {0}.", "Era da pagare entro {0}.", "Puoi mandarmeli quando riesci? Grazie!", "Copia", "WhatsApp a {0}", "In pari", "{0} persona in ritardo"],
 };
 
 /** Righe (1-based, [da, a) con a esclusa) delle regioni di un'area nel testo `html`. Restituisce { intervalli, errori }. */
@@ -140,6 +148,77 @@ function confrontaRegistri(atteso, ottenuto) {
       L.eq("de finto: plurale dei pagamenti segnati dalla notifica", await ev(() => [Tn(1, "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica"), Tn(3, "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica")]), ["DE:Pagamento segnato dalla notifica", "DE:3 pagamenti segnati dalla notifica"]);
       L.eq("de finto: cambio lingua a tedesco e di nuovo a italiano ridisegna il guscio", await ev(() => { setLang("it"); const a = [$("tabbar").getAttribute("aria-label"), $("shCancel").textContent, [...document.querySelectorAll("#tabbar span")][0].textContent]; setLang("de"); return [a, [$("tabbar").getAttribute("aria-label"), $("shCancel").textContent, [...document.querySelectorAll("#tabbar span")][0].textContent]]; }), [["Schede", "Annulla", "Questo mese"], ["DE:Schede", "DE:Annulla", "DE:Questo mese"]]);
       L.check("de finto: nessun errore in console", p.errors.length === 0, p.errors);
+    } finally { await b.close(); srv.close(); }
+  }
+
+  // ---------------------------------------------------------------- (vi) area (b): messaggio agli amici, notifiche, scheda Questo mese, saluto (dizionario finto "DE:" + chiave)
+  {
+    const { srv, url } = await L.serve(), b = await L.launch();
+    try {
+      const dati = L.base({ subs: [L.sub({ id: "s1", name: "Netflix", total: 20, members: [{ name: "Luca", share: 5 }, { name: "Marta", share: 5 }], renewalAlert: true, billingDay: 28, notice: 3 }),
+        L.sub({ id: "s2", name: "Spotify", total: 12, members: [{ name: "Luca", share: 3 }], createdAt: new Date(2026, 4, 1).toISOString() })],
+        reminders: [{ id: "r1", on: true, all: true, subs: [], rep: "mese", day: 5, h: 9, m: 0, label: "", endMode: "mai" }] });
+      dati.settings.lang = "de"; dati.settings.sign = "Anna"; dati.settings.fu = 2;
+      const p = await L.open(b, url, { time: "2026-06-15T10:00:00+02:00", seed: dati });
+      const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+      // il testo italiano (lingua it) = riferimento; poi il dizionario finto: ogni chiave diventa "DE:" + chiave
+      const calcola = () => ev(() => {
+        const y = 2026, m = 5, people = peopleFor(y, m), luca = people.find((x) => x.key === "luca"), marta = people.find((x) => x.key === "marta");
+        const arr = arrearsBefore(y, m).get("luca"), past = arr ? arr.items : [];
+        const subs = S.subs, ren = subs.filter(() => true);
+        const st = JSON.parse(JSON.stringify(S.settings));
+        const out = {};
+        out.msg = messageFor(luca, luca.items.filter((i) => !i.paid), y, m, past);
+        out.msgSenzaMesi = messageFor(marta, marta.items.filter((i) => !i.paid), y, m, []);
+        out.msgSoloArretrati = messageFor(luca, [], y, m, past);
+        S.settings.twint = "079 111 22 33"; out.msgTwint = messageFor(marta, marta.items, y, m, []); S.settings.twint = "";
+        S.settings.sign = ""; out.msgSenzaFirma = messageFor(marta, marta.items, y, m, []); S.settings.sign = st.sign;
+        out.notif = notificationText(subs, y, m); out.notifNascosta = notificationText(subs, y, m, true);
+        out.azioni = notifActions(subs, y, m).map((a) => a.title); out.azioniNascoste = notifActions(subs, y, m, true).map((a) => a.title);
+        S.settings.hideNotif = false; const pr = buildSchedule(); S.settings.hideNotif = true; const pn = buildSchedule(); delete S.settings.hideNotif;
+        out.prog = pr.map((x) => [x.title, x.body]); out.progNascoste = pn.map((x) => [x.title, x.body]);
+        out.saluto = greeting();
+        return out;
+      });
+      const it = await calcola();
+      L.check("area b (it): il messaggio agli amici e' quello di sempre", typeof it.msg === "string" && it.msg.startsWith("Ciao Luca! Quote abbonamenti di giugno 2026:\n• ") && /\nTotale: CHF [\d.]+\.\n/.test(it.msg) && it.msg.endsWith("\nPuoi mandarmeli quando riesci? Grazie!\nAnna"), it.msg);
+      L.eq("area b (it): messaggio senza mesi passati, con TWINT, senza firma", [it.msgSenzaMesi.split("\n").slice(0, 1)[0], it.msgTwint.split("\n").slice(-2), it.msgSenzaFirma.split("\n").slice(-1)[0]], ["Ciao Marta! Quote abbonamenti di giugno 2026:", ["Puoi mandarmeli qui: 079 111 22 33. Grazie!", "Anna"], "Puoi mandarmeli quando riesci? Grazie!"]);
+      L.check("area b (it): messaggio con mesi passati e data di scadenza", /Mesi passati ancora da pagare:\n• /.test(it.msg) && /\nEra da pagare entro \S+ \d+ \S+\.\n/.test(it.msg), it.msg);
+      L.check("area b (it): il titolo e il corpo della notifica", /^Da incassare: CHF [\d.]+$/.test(it.notif.title) && /Tocca per segnare chi ha pagato\.$/.test(it.notif.body), it.notif);
+      L.eq("area b (it): notifica nascosta e azioni", [it.notifNascosta, it.azioniNascoste[0]], [{ title: "Quote da incassare", body: "Apri l'app per vedere chi deve pagare." }, "Segna tutto pagato"]);
+
+      const chiavi = ["Ciao {0}! Quote abbonamenti di {1} {2}:", "Ciao {0}! Quote abbonamenti ancora da pagare:", "Mesi passati ancora da pagare:", "Totale: {0}.", "Era da pagare entro {0}.", "Puoi mandarmeli qui: {0}. Grazie!", "Puoi mandarmeli quando riesci? Grazie!",
+        "Da incassare: {0}", "Tocca per segnare chi ha pagato.", "Quote da incassare", "Apri l'app per vedere chi deve pagare.", "Segna tutto pagato", "{0} ha pagato", "Hanno pagato tutti", "Ancora da incassare: {0}", "Ancora da incassare", "Tocca per mandare un sollecito.", "Apri l'app per mandare un sollecito.",
+        "La prova di {0} finisce {1}", "{0} si rinnova {1}", "Un abbonamento si rinnova {0}", "Costo {0}. Se vuoi disdire, fallo entro {1}.", "Costo {0}. Per disdire hai tempo fino a {1} (preavviso di {2} giorni).", "Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", "Buongiorno, {0}", "Buon pomeriggio, {0}", "Buonasera, {0}", "Buongiorno", "Buon pomeriggio", "Buonasera",
+        "al mese", "Rinnovo abbonamenti", "Apri l'app per i dettagli.", "È l'ultimo promemoria: l'abbonamento sta per scadere."];
+      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; }, chiavi);
+      const de = await calcola();
+      const nome = (s) => s.replace(/^DE:/, "");
+      L.check("area b (de finto): ogni riga con testo del messaggio e' tradotta, i dati (nome, mese, importo, servizio) sono sostituiti", de.msg.split("\n").filter((r) => !r.startsWith("•")).slice(0, 1)[0] === "DE:Ciao Luca! Quote abbonamenti di giugno 2026:"
+        && de.msg.includes("\nDE:Mesi passati ancora da pagare:\n") === (it.msg.includes("\nMesi passati ancora da pagare:\n")) && /\nDE:Totale: CHF [\d.]+\.\n/.test(de.msg) && de.msg.endsWith("\nDE:Puoi mandarmeli quando riesci? Grazie!\nAnna") && /^• Netflix: CHF /m.test(de.msg) && !/\{\d\}/.test(de.msg), de.msg);
+      L.check("area b (de finto): la riga della scadenza e il messaggio senza mesi passati", /\nDE:Era da pagare entro \S+ \d+ \S+\.\n/.test(de.msg) && de.msgSenzaMesi.startsWith("DE:Ciao Marta! Quote abbonamenti di giugno 2026:\n• Netflix: CHF 5.00\nDE:Totale: CHF 5.00."), de.msgSenzaMesi);
+      L.check("area b (de finto): solo arretrati, TWINT e firma", de.msgSoloArretrati.startsWith("DE:Ciao Luca! Quote abbonamenti ancora da pagare:\n") && de.msgTwint.split("\n").slice(-2)[0] === "DE:Puoi mandarmeli qui: 079 111 22 33. Grazie!" && de.msgSenzaFirma.split("\n").slice(-1)[0] === "DE:Puoi mandarmeli quando riesci? Grazie!", [de.msgSoloArretrati, de.msgTwint]);
+      L.eq("area b (de finto): ogni riga del messaggio corrisponde a quella italiana (stessi valori)", it.msg.split("\n").map((r) => r.startsWith("•") || r === "Anna" ? r : "DE:" + r), de.msg.split("\n"));
+      L.eq("area b (de finto): notifica 'Da incassare' con totale e riga finale", [de.notif.title.replace(/CHF [\d.]+/, "CHF X"), de.notif.body.split("\n").slice(-1)[0], de.notif.body.split("\n")[0] === it.notif.body.split("\n")[0]], ["DE:Da incassare: CHF X", "DE:Tocca per segnare chi ha pagato.", true]);
+      L.eq("area b (de finto): notifica nascosta e titoli delle azioni", [de.notifNascosta, de.azioniNascoste, de.azioni.map((a) => a.replace(/^DE:/, "")).map((a) => a.replace(/Luca|Marta/, "N"))], [{ title: "DE:Quote da incassare", body: "DE:Apri l'app per vedere chi deve pagare." }, ["DE:Segna tutto pagato"], ["N ha pagato", "N ha pagato", "Hanno pagato tutti"]]);
+      L.check("area b (de finto): le azioni 'X ha pagato' usano il nome della persona e la chiave del dizionario", de.azioni[0] === "DE:{0} ha pagato".replace("{0}", nome(de.azioni[0]).replace(/ ha pagato$/, "")) && /^DE:(Luca|Marta) ha pagato$/.test(de.azioni[0]) && de.azioni[2] === "DE:Hanno pagato tutti", de.azioni);
+      L.check("area b (de finto): promemoria programmati (titolo, corpo, rinnovi, solleciti) nella lingua dell'app", de.prog.length > 0 && de.prog.some(([t]) => /^DE:Da incassare: CHF/.test(t)) && de.prog.some(([t]) => /^DE:Ancora da incassare: CHF/.test(t)) && de.prog.some(([t, c]) => /^DE:Netflix si rinnova \S+ 28 giu$/.test(t) && /^DE:Costo CHF [\d.]+ DE:al mese\. Per disdire hai tempo fino a \S+ \d+ \S+ \d{4} \(preavviso di 3 giorni\)\.$/.test(c)) && de.prog.every(([, c]) => !/\{\d\}/.test(c)), de.prog.map((x) => x[0]));
+      L.check("area b (de finto): notifiche programmate con importi nascosti: titolo e corpo senza dati e nella lingua dell'app", de.progNascoste.length > 0 && de.progNascoste.every(([t, c]) => /^DE:/.test(t) && /^DE:/.test(c)) && de.progNascoste.every(([t, c]) => !/CHF|Luca|Marta|Netflix|Spotify/.test(t + c.replace(/^DE:Per disdire hai tempo fino a .*/, ""))), de.progNascoste.slice(0, 6));
+      L.eq("area b: saluto in italiano e nel dizionario finto, con e senza firma (mattina/pomeriggio/sera)", await ev(() => {
+        const R = {}, orig = Date; const su = (ora) => { const D = class extends orig { constructor(...a) { if (a.length) super(...a); else super(2026, 5, 15, ora, 0, 0); } static now() { return new orig(2026, 5, 15, ora, 0, 0).getTime(); } }; window.Date = D; };
+        try { for (const ora of [8, 14, 20]) { su(ora); S.settings.sign = ""; R["senza " + ora] = greeting(); S.settings.sign = "Anna"; R["con " + ora] = greeting(); } } finally { window.Date = orig; S.settings.sign = "Anna"; }
+        return R;
+      }), { "senza 8": "DE:Buongiorno", "con 8": "DE:Buongiorno, Anna", "senza 14": "DE:Buon pomeriggio", "con 14": "DE:Buon pomeriggio, Anna", "senza 20": "DE:Buonasera", "con 20": "DE:Buonasera, Anna" });
+      {
+        const k2 = ["Da incassare a {0}", "Incassati {0} su {1}", "{0} persona in ritardo", "{0} persone in ritardo", "{0} mesi arretrati · {1}", "{0} mese arretrato · {1}", "Segna tutto pagato", "WhatsApp a {0}", "SMS a {0}", "Copia", "Copia il messaggio per {0}", "Aggiungi numero", "Numero", "Mese precedente", "Mese successivo", "{0}: {1} pagato", "{0}: {1} di {2} pagato",
+          "{0} ha pagato tutto", "Segna tutto pagato · {0}", "Segna tutto pagato · {0} per {1}", "{0} mese passato non pagato", "{0} mesi passati non pagati", "in ritardo di {0} giorni · {1}", "{0} dai mesi passati", "In pari", "Tutti in pari", "Incassati {0}", "Oggi"];
+        await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; tab = "mese"; view.y = 2026; view.m = 5; render(); }, k2);
+        const scheda = await ev(() => ({ testo: $("view").innerText, aria: [...document.querySelectorAll("#view [aria-label], #top [aria-label]")].map((e) => e.getAttribute("aria-label")), ph: [...document.querySelectorAll("#view input")].map((e) => e.placeholder) }));
+        L.check("area b (de finto): scheda Questo mese: riepilogo con valori sostituiti e plurale delle persone in ritardo", /DE:Da incassare a giugno\nCHF 13\.00\n/.test(scheda.testo) && /DE:Incassati CHF 0\.00 su CHF 13\.00/.test(scheda.testo) && /DE:2 persone in ritardo · DE:CHF 53\.00 dai mesi passati/.test(scheda.testo), scheda.testo.split("\n").slice(0, 5));
+        L.check("area b (de finto): scheda Questo mese: intestazioni, azioni e aria-label tradotti con il nome della persona", /DE:Segna tutto pagato/.test(scheda.testo) && scheda.aria.includes("DE:WhatsApp a Luca") && scheda.aria.includes("DE:SMS a Luca") && scheda.aria.includes("DE:Copia il messaggio per Luca") && scheda.aria.includes("DE:Mese precedente") && scheda.aria.includes("DE:Mese successivo") && scheda.aria.some((a) => /^DE:Luca: Netflix pagato$/.test(a)) && scheda.ph.every((x) => x === "DE:Aggiungi numero"), scheda);
+        L.check("area b (de finto): scheda Questo mese: stato per persona con Tn e importo (arretrati)", /DE:6 mesi arretrati · CHF 36\.00/.test(scheda.testo) && /DE:6 mesi passati non pagati/.test(scheda.testo) && /DE:Segna tutto pagato · CHF 36\.00/.test(scheda.testo), scheda.testo.split("\n").slice(4, 12));
+      }
+      L.check("area b (de finto): nessun errore in console", p.errors.length === 0, p.errors);
     } finally { await b.close(); srv.close(); }
   }
 
