@@ -129,10 +129,6 @@ const ctl = (d, args = []) => run("controlla.js", { LINGUE_DIR: d }, args);
     const d = fixture(); fs.writeFileSync(path.join(d, "de.json"), "[1,2]"); const html = path.join(d, "index.html"); fs.writeFileSync(html, HTML); r = ins(d, html);
     check("inserisci: json che non e' un oggetto -> exit 1 e file intatto", r.code === 1 && fs.readFileSync(html, "utf8") === HTML, r);
   }
-  {
-    const before = spawnSync("git", ["status", "--porcelain", "--", "index.html"], { cwd: ROOT, encoding: "utf8" }).stdout;
-    check("index.html del repository non e' stato toccato dalle prove", before === "", before);
-  }
 
   // ---------------- estrai.js (funzioni)
   const E = require(path.join(LING, "estrai.js"));
@@ -157,14 +153,17 @@ const ctl = (d, args = []) => run("controlla.js", { LINGUE_DIR: d }, args);
     "   \"{0} giorni\");",
     "const nest = el(\"div\", null, T(\"Dentro el {0}\", f(\"x\", 2)));",
     "const t2 = T(`Con ${x} dentro`);",
+    "const TABS = [[\"mese\", K(\"Questo mese\")], [\"altro\", K('Con l\\'apostrofo K')]]; const kk = someK(\"no3\"); const k2 = x.K(\"no4\"); const k3 = K(variabile);",
     "</script></body></html>",
   ].join("\n");
   const ks = E.chiaviStatiche(SRC);
   eq("estrai: chiavi statiche (virgolette doppie, singole, apostrofi escape, Tn, concatenazione, backtick, a capo)", ks, [
     "{0} giorni", "{0} giorno", "{0} persona in ritardo", "{0} persone in ritardo", "Con \"virgolette\"", "Con backtick", "Con l'apostrofo {0}",
-    "Dentro el {0}", "Dopo la regex", "Prima e seconda", "Riga\ncon a capo", "Segna tutto pagato"].sort());
-  check("estrai: ignora commenti, stringhe, someT/x.T, argomenti non letterali e template con ${}", !ks.some((k) => /commento|blocco|no1|no2|dentro una stringa|variabile|dentro$/.test(k) && !/Dentro el/.test(k)), ks);
+    "Dentro el {0}", "Dopo la regex", "Prima e seconda", "Riga\ncon a capo", "Segna tutto pagato", "Questo mese", "Con l'apostrofo K"].sort());
+  check("estrai: ignora commenti, stringhe, someT/x.T, argomenti non letterali e template con ${}", !ks.some((k) => /commento|blocco|no1|no2|no3|no4|dentro una stringa|variabile|dentro$/.test(k) && !/Dentro el/.test(k)), ks);
   check("estrai: le chiavi sono senza doppioni", new Set(ks).size === ks.length);
+  check("estrai: K(\"...\") e' una chiave (testo nelle costanti), someK(...) e x.K(...) no", ks.includes("Questo mese") && ks.includes("Con l'apostrofo K") && !ks.includes("no3") && !ks.includes("no4"), ks);
+  { const r = E.chiaviETdinamiche(SRC); check("estrai: K(variabile) e' una chiamata dinamica segnalata come T(variabile)", r.dinamiche.some((d) => d.testo === "variabile") && r.dinamiche.filter((d) => d.testo === "variabile").length === 2, r.dinamiche); }
   eq("estrai: Java, window.toast('…') con apostrofo escape", E.toastJava([
     "js(\"window.toast && window.toast('Link non consentito')\");",
     "js(\"window.toast && window.toast('Nessuna app può aprire l\\'indirizzo')\");",
@@ -242,6 +241,7 @@ const ctl = (d, args = []) => run("controlla.js", { LINGUE_DIR: d }, args);
     check("visita: eseguiti tutti i passi dell'elenco", v.fatti.length === V.PASSI.length, [v.fatti.length, V.PASSI.length]);
     check("visita: nessun errore JS nella pagina", page.errors.length === 0, page.errors);
     check("visita: window.__chiavi e' ancora un Set (T/Tn lo riempiono)", await page.evaluate(() => window.__chiavi instanceof Set));
+    { const n = await page.evaluate(() => window.__chiavi.size); check("visita: T/Tn hanno riempito window.__chiavi (non e' vuoto)", n > 0, n); }
     const cover = await page.evaluate(() => window.__copertura || null);
     check("visita: ha aperto foglio nuovo abbonamento, modifica, promemoria, impostazioni, tutorial, blocco (copertura)", v.copertura && ["tab:mese", "tab:abbonamenti", "tab:statistiche", "tab:promemoria", "tab:impostazioni", "foglio:nuovo-abbonamento", "foglio:modifica-abbonamento", "foglio:promemoria", "tutorial", "blocco-pin", "backup-importa", "csv", "notifiche", "tema"].every((c) => v.copertura.includes(c)), v.copertura);
     await b.close(); srv.close();

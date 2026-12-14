@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Estrae le chiavi italiane: node lingue/estrai.js
 //  - scrive lingue/fonte-it.json (array ordinato, senza doppioni) = unione di
-//      (a) i letterali di T("…") e Tn(n, "…", "…") in index.html,
+//      (a) i letterali di T("…"), Tn(n, "…", "…") e K("…") in index.html (K = testo in una costante, tradotto con T(x) al momento di disegnare),
 //      (b) le stringhe di window.toast('…') (e importFailed("…")) in android/progetto/src/**/*.java,
 //      (c) window.__chiavi dopo la "visita completa" dell'app (test/lingue/visita.js);
 //  - scrive lingue/non-avvolti.txt: i letterali italiani passati a el(…), toast(…), placeholder, aria-label/ariaLabel,
@@ -150,15 +150,15 @@ function testoStatico(s, a, b) {
 }
 const rigaDi = (s, off) => { let n = 1; for (let i = 0; i < off && i < s.length; i++) if (s.charCodeAt(i) === 10) n++; return n; };
 
-// ------------------------------------------------------------------ (a) T(...) e Tn(...)
-/** { chiavi: [...], dinamiche: [{riga, testo}] }: i letterali di T e Tn nel codice di index.html. */
+// ------------------------------------------------------------------ (a) T(...), Tn(...) e K(...)
+/** { chiavi: [...], dinamiche: [{riga, testo}] }: i letterali di T, Tn e K (K = marcatore d'identita' per i testi nelle costanti) nel codice di index.html. */
 function chiaviETdinamiche(html) {
   const m = maschera(html), cod = soloCodice(m), chiavi = [], dinamiche = [];
-  const re = /(?<![\w$.])(Tn|T)\s*\(/g; let x;
+  const re = /(?<![\w$.])(Tn|T|K)\s*\(/g; let x;
   while ((x = re.exec(cod))) {
     const open = x.index + x[0].length - 1;
     if (/function\s*$/.test(m.slice(Math.max(0, x.index - 12), x.index))) continue;
-    const args = argomenti(m, open), quali = x[1] === "T" ? [0] : [1, 2];
+    const args = argomenti(m, open), quali = x[1] === "Tn" ? [1, 2] : [0]; // K("...") = testo in una costante, tradotto con T(x) quando si disegna
     for (const i of quali) {
       if (!args[i]) continue;
       const t = testoStatico(m, args[i].s, args[i].e);

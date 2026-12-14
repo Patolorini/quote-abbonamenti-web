@@ -25,8 +25,8 @@ const ORA_FISSA = new Date("2026-06-15T10:00:00+02:00");
 const BACKUP_VUOTO = JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: { lang: "auto" }, exportedAt: "2026-06-01T10:00:00.000Z" });
 
 // ---------------------------------------------------------------- registrazione del testo visibile
-let REGISTRO = null; // oggetto etichetta -> testo mentre gira visita(page, { registra: true }), altrimenti null
-function metti(etichetta, testo) { if (!REGISTRO) return; let k = etichetta, n = 2; while (k in REGISTRO) k = `${etichetta} #${n++}`; REGISTRO[k] = testo; }
+// Il registro (etichetta -> testo) e' un oggetto per visita, passato ai passi con aiuti(..., reg): due visite possono girare insieme nello stesso processo.
+function metti(reg, etichetta, testo) { if (!reg) return; let k = etichetta, n = 2; while (k in reg) k = `${etichetta} #${n++}`; reg[k] = testo; }
 /** Eseguita nella pagina: testo visibile normalizzato + attributi visibili. Il toast e' escluso (dipende dal tempo): lo registra l'aggancio ai toast. */
 const CATTURA = () => {
   const norm = (s) => String(s).replace(/\u00a0/g, " ").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).filter(Boolean);
@@ -55,10 +55,10 @@ async function raccogliToast(p) { try { return await p.evaluate(() => { const l 
 
 // ---------------------------------------------------------------- aiuti
 /** Aiuti passati a ogni passo: non lanciano mai; registrano l'errore e vanno avanti. */
-function aiuti(p, errori, nome) {
+function aiuti(p, errori, nome, reg = null) {
   const ko = (cosa, e) => { const msg = `${cosa}: ${String(e && e.message || e).split("\n")[0]}`; errori.push(msg); process.stderr.write(`visita: avviso nel passo "${nome}": ${msg}\n`); return false; };
   const h = {
-    ko,
+    ko, reg,
     pausa: (ms = 120) => p.waitForTimeout(ms),
     esiste: async (sel) => (await p.locator(sel).count()) > 0,
     /** Tocco; se qualcosa lo copre (toast, animazione) riprova forzando. */
@@ -85,11 +85,11 @@ function aiuti(p, errori, nome) {
     foglioAperto: () => p.locator("#sheet:not([hidden])").count().then((n) => n > 0),
     async chiudiFoglio() { if (await h.foglioAperto()) await h.clic("#shCancel", { attesa: 200 }); },
     /** Registra il testo visibile della pagina (o di `pagina`) con il nome del momento; senza registrazione non fa nulla. */
-    async registra(momento, pagina = p) { if (REGISTRO) metti(`${nome} · ${momento}`, await catturaPagina(pagina)); },
+    async registra(momento, pagina = p) { if (reg) metti(reg, `${nome} · ${momento}`, await catturaPagina(pagina)); },
     /** Registra un testo qualsiasi (per esempio un toast ancora visibile). */
-    nota(momento, testo) { metti(`${nome} · ${momento}`, String(testo)); },
+    nota(momento, testo) { metti(reg, `${nome} · ${momento}`, String(testo)); },
     /** Registra e svuota i toast emessi da `pagina` dopo l'ultima raccolta. */
-    async toast(pagina = p, momento = "toast") { if (!REGISTRO) return; const l = await raccogliToast(pagina); if (l.length) metti(`${nome} · ${momento}`, l.join("\n")); },
+    async toast(pagina = p, momento = "toast") { if (!reg) return; const l = await raccogliToast(pagina); if (l.length) metti(reg, `${nome} · ${momento}`, l.join("\n")); },
     /** Chiave aggiunta a mano (testi che non passano da T). */
     async segna(...ks) { await p.evaluate((a) => { if (window.__chiavi) a.forEach((k) => window.__chiavi.add(k)); }, ks); },
   };
@@ -271,7 +271,7 @@ passo("guscio: dati illeggibili all'avvio", "errori-avvio", async (p, h) => {
   if (!browser) { h.ko("avvio", "senza browser"); return; }
   for (const [nome, bloccaBak] of [["con copia di sicurezza", false], ["senza copia di sicurezza", true]]) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: lingua || "it-CH", serviceWorkers: "block" });
-    const q = await ctx.newPage(); const hq = aiuti(q, [], "guscio: dati illeggibili all'avvio");
+    const q = await ctx.newPage(); const hq = aiuti(q, [], "guscio: dati illeggibili all'avvio", h.reg);
     try {
       await q.addInitScript(([blocca]) => {
         window.__chiavi = new Set();
@@ -451,7 +451,7 @@ passo("Android: notifiche, sollecito, blocco biometrico", "notifiche", async (p,
   const seed = JSON.parse(dati); seed.settings = { ...seed.settings, lockMode: "bio", lock: true, tutorialSeen: true, hideNotif: false };
   const lingua = await h.valuta(() => navigator.language);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: lingua || "it-CH", serviceWorkers: "block" });
-  const q = await ctx.newPage(); const hq = aiuti(q, [], "Android");
+  const q = await ctx.newPage(); const hq = aiuti(q, [], "Android", h.reg);
   const errori = []; const ko = (c, e) => { errori.push(c); h.ko("Android " + c, e); };
   try {
     await q.addInitScript(() => { window.__chiavi = new Set(); });
@@ -526,9 +526,9 @@ passo("iPhone: suggerimento 'aggiungi alla Home'", "ios-home", async (p, h) => {
     await q.goto(p.url());
     await q.waitForSelector("#lock", { state: "hidden", timeout: 7000 }).catch((e) => { ko = e; });
     await q.waitForSelector("#view .hint", { timeout: 3000 }).catch((e) => { ko = e; });
-    await aiuti(q, [], "iPhone").registra("suggerimento Home");
+    await aiuti(q, [], "iPhone", h.reg).registra("suggerimento Home");
     await q.click("#tabbar button:nth-child(5)", { timeout: 2000 }).catch((e) => { ko = e; }); await q.waitForTimeout(300);
-    await aiuti(q, [], "iPhone").registra("Impostazioni su iPhone");
+    await aiuti(q, [], "iPhone", h.reg).registra("Impostazioni su iPhone");
     await q.click("#view .hint button", { timeout: 1500 }).catch(() => {});
     const ks = await q.evaluate(() => [...window.__chiavi]);
     await p.evaluate((a) => a.forEach((k) => window.__chiavi.add(k)), ks);
@@ -543,7 +543,7 @@ passo("guscio: Face ID sul web (simulato), codice di riserva e blocco", "blocco-
   const seed = JSON.parse(dati); seed.settings = { ...seed.settings, tutorialSeen: true, lockMode: "nessuno", lock: false, pinHash: "", pinSalt: "", webauthnId: "", lockDelay: 0 };
   const lingua = await h.valuta(() => navigator.language);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: lingua || "it-CH", serviceWorkers: "block" });
-  const q = await ctx.newPage(); const errori = []; const hq = aiuti(q, errori, "Face ID web");
+  const q = await ctx.newPage(); const errori = []; const hq = aiuti(q, errori, "Face ID web", h.reg);
   try {
     await q.addInitScript(() => {
       window.__chiavi = new Set(); window.__credOk = true; window.__getOk = true;
@@ -609,12 +609,12 @@ passo("guscio: Face ID sul web (simulato), codice di riserva e blocco", "blocco-
 async function visita(page, opzioni = {}) {
   const esito = { fatti: [], saltati: [], copertura: [] };
   page.__visita = esito;
-  REGISTRO = opzioni.registra ? {} : null;
+  const reg = opzioni.registra ? {} : null;
   for (const s of PASSI) {
     const errori = [];
-    const h = aiuti(page, errori, s.nome);
+    const h = aiuti(page, errori, s.nome, reg);
     try { await s.run(page, h); } catch (e) { errori.push(String(e && e.message || e).split("\n")[0]); process.stderr.write(`visita: il passo "${s.nome}" si e' interrotto: ${errori[errori.length - 1]}\n`); }
-    if (REGISTRO) { await h.registra("fine"); await h.toast(page); }
+    if (reg) { await h.registra("fine"); await h.toast(page); }
     if (errori.length) esito.saltati.push({ passo: s.nome, errori });
     else { esito.fatti.push(s.nome); if (s.copertura && !esito.copertura.includes(s.copertura)) esito.copertura.push(s.copertura); }
     // un foglio rimasto aperto dopo un errore non deve bloccare i passi seguenti
@@ -622,7 +622,6 @@ async function visita(page, opzioni = {}) {
   }
   // tab: copertura delle schede aperte
   for (const t of ["tab:mese", "tab:abbonamenti", "tab:statistiche", "tab:promemoria", "tab:impostazioni"]) if (!esito.copertura.includes(t)) process.stderr.write(`visita: copertura mancante ${t}\n`);
-  const reg = REGISTRO; REGISTRO = null;
   return reg || undefined;
 }
 

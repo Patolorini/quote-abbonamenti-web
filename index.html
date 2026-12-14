@@ -480,6 +480,9 @@ function trad(it) { const d = LANG !== "it" && I18N[LANG]; return d && Object.pr
 const fillT = (t, v) => (v.length ? t.replace(/\{(\d+)\}/g, (m, i) => (+i < v.length ? String(v[+i]) : m)) : t);
 /** Traduce un testo italiano (cerca nel dizionario della lingua, altrimenti resta italiano) e sostituisce {0}, {1}... */
 function T(it, ...v) { regKey(it); return fillT(trad(it), v); }
+/** Marcatore d'identita' per i testi che stanno in una costante (TABS, THEMES, CATS...) o sono calcolati prima che LANG sia impostato: il testo italiano resta
+    com'e' (non si traduce qui, perche' non seguirebbe setLang) ed e' una chiave per l'estrazione; si traduce con T(x) al momento di disegnare. */
+const K = (it) => it;
 /** Plurale: n === 1 usa `one`, altrimenti `many`; {0} = n. In francese anche 0 e' singolare. */
 function Tn(n, one, many) { regKey(one); regKey(many); return fillT(trad(n === 1 || (LANG === "fr" && n === 0) ? one : many), [n]); }
 function setLang(code) {
@@ -933,7 +936,9 @@ function showSaveWarning(on) {
   const b = el("button", null, "Esporta backup"); b.addEventListener("click", () => exportBackup()); w.append(b);
   w.hidden = false;
 }
-function toast(msg, ms = 2400) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms); }
+/** Mostra un messaggio. Lo traduce (cerca il testo italiano nel dizionario; se non c'e' resta com'e'): chi ha valori da inserire scrive toast(T("... {0}", v)).
+    Qui non si registra la chiave (trad e non T): un messaggio gia' composto o con dati dell'utente non deve finire fra i testi da tradurre. */
+function toast(msg, ms = 2400) { const t = $("toast"); t.textContent = trad(String(msg)); t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms); }
 /* Due schede aperte: se un'altra scheda salva, questa rilegge i dati invece di sovrascriverli con i suoi (vecchi). */
 function syncFromStorage() {
   if (A) return;
