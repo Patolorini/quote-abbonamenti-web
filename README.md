@@ -1,6 +1,6 @@
 # Quote Abbonamenti (web)
 
-Web app per tenere traccia degli abbonamenti condivisi (Spotify, Netflix…): chi ti deve quanto ogni mese, chi ha già pagato, promemoria con il messaggio TWINT già pronto per WhatsApp o SMS.
+Web app per tenere traccia degli abbonamenti condivisi (Spotify, Netflix…): chi ti deve quanto ogni mese, chi ha già pagato, promemoria con il messaggio già pronto per WhatsApp o SMS.
 
 Funziona sul telefono come un'app vera: si aggiunge alla schermata Home e funziona anche offline. I dati restano **solo sul tuo dispositivo** (nessun server, nessun account).
 

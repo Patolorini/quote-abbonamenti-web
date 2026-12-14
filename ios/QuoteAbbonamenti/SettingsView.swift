@@ -209,8 +209,9 @@ struct SettingsView: View {
         SecHead(text: "Messaggi")
         Card {
             Row {
-                Text("Numero TWINT")
-                TextField("079 123 45 67", text: $st.data.settings.twint).keyboardType(.phonePad).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
+                Text("Dove ricevere i soldi")
+                TextField("Es. numero di telefono, IBAN o link di pagamento", text: $st.data.settings.twint).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
+                    .onChange(of: st.data.settings.twint) { _, v in if v.count > 120 { st.data.settings.twint = String(v.prefix(120)) } }
             }
             let people = knownPeople()
             Row(last: people.isEmpty) {
@@ -224,7 +225,7 @@ struct SettingsView: View {
                 }
             }
         }
-        SecFoot("Il numero viene usato per WhatsApp e SMS.")
+        SecFoot("Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS.")
     }
 
     /// Tutte le persone note: quelle degli abbonamenti (anche nei cambi di prezzo) e quelle con un numero salvato.
@@ -293,7 +294,7 @@ struct SettingsView: View {
                 LinkText(wipeConfirm ? "Tocca di nuovo per cancellare tutto" : "Cancella tutti i dati", danger: true)
             }
         }
-        SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.8")")
+        SecFoot("Quote Abbonamenti per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.9")")
     }
 }
 

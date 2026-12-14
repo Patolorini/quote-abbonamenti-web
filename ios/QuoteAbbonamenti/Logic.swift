@@ -214,7 +214,7 @@ extension AppData {
         lines.append("Totale: \(chf((owed + past).reduce(0) { $0 + $1.share })).")
         if owed.contains(where: { $0.late > 0 }), let first = owed.map(\.due).min() { lines.append("Era da pagare entro \(fmtShort(first)).") }
         let t = settings.twint.jsTrimmed
-        lines.append(t.isEmpty ? "Puoi mandarmeli con TWINT? Grazie!" : "Puoi mandarmeli con TWINT al \(t)? Grazie!")
+        lines.append(t.isEmpty ? "Puoi mandarmeli quando riesci? Grazie!" : "Puoi mandarmeli qui: \(t). Grazie!")
         let sg = settings.sign.jsTrimmed
         if !sg.isEmpty { lines.append(sg) }
         return lines.joined(separator: "\n")

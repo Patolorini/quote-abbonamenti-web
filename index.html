@@ -1105,7 +1105,7 @@ function messageFor(p, owed, y, m, past = []) {
   lines.push(`Totale: ${chf([...owed, ...past].reduce((a, i) => a + i.share, 0))}.`);
   if (owed.some((i) => i.late > 0)) lines.push(`Era da pagare entro ${fmtShort(new Date(Math.min(...owed.map((i) => i.due))))}.`);
   const t = S.settings.twint.trim();
-  lines.push(t ? `Puoi mandarmeli con TWINT al ${t}? Grazie!` : "Puoi mandarmeli con TWINT? Grazie!");
+  lines.push(t ? `Puoi mandarmeli qui: ${t}. Grazie!` : "Puoi mandarmeli quando riesci? Grazie!");
   if (S.settings.sign.trim()) lines.push(S.settings.sign.trim());
   return lines.join("\n");
 }
@@ -2065,10 +2065,10 @@ function renderSettings(v) {
   // messaggi
   v.append(el("div", "sechead", "Messaggi"));
   const g5 = el("div", "group");
-  for (const [k, lab, ph, type] of [["twint", "Numero TWINT", "079 123 45 67", "tel"], ["sign", "Firma", "Il tuo nome", "text"]]) {
+  for (const [k, lab, ph, type] of [["twint", "Dove ricevere i soldi", "Es. numero di telefono, IBAN o link di pagamento", "text"], ["sign", "Firma", "Il tuo nome", "text"]]) {
     const r = el("div", "row"), l = el("label", null, lab); l.htmlFor = "set-" + k;
-    const i = el("input", "in link"); i.id = "set-" + k; i.type = type; i.placeholder = ph; i.value = st[k];
-    i.addEventListener("change", () => { if (k === "twint" && !phoneOk(i.value)) { toast("Numero non valido: scrivi un solo numero"); i.value = st[k]; return; } st[k] = i.value.trim(); save(); }); r.append(l, i); g5.append(r);
+    const i = el("input", "in link"); i.id = "set-" + k; i.type = type; i.placeholder = ph; i.value = st[k]; if (k === "twint") i.maxLength = 120;
+    i.addEventListener("change", () => { st[k] = k === "twint" ? i.value.trim().slice(0, 120) : i.value.trim(); if (k === "twint") i.value = st[k]; save(); }); r.append(l, i); g5.append(r);
   }
   // un numero per ogni persona nota (contatti salvati e persone degli abbonamenti)
   const known = new Map();
@@ -2079,7 +2079,7 @@ function renderSettings(v) {
     const i = el("input", "in link"); i.id = "phs-" + pk; i.type = "tel"; i.inputMode = "tel"; i.placeholder = "Aggiungi numero"; i.value = S.contacts[pk] || ""; i.setAttribute("aria-label", `Numero di ${name}`);
     i.addEventListener("change", () => savePhone(pk, i.value, false)); r.append(l, i); g5.append(r);
   }
-  v.append(g5, el("div", "secfoot", "Il numero viene usato per WhatsApp e SMS."));
+  v.append(g5, el("div", "secfoot", "Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS."));
   // sollecito (solo dove ci sono le notifiche)
   if (A) {
   v.append(el("div", "sechead", "Sollecito automatico"));
@@ -2112,7 +2112,7 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
   tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.8" : "Quote Abbonamenti · versione web 3.8 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? "Quote Abbonamenti per Android · versione 3.9" : "Quote Abbonamenti · versione web 3.9 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];

@@ -447,7 +447,12 @@ final class AuditTests: XCTestCase {
         let msg = d.messageFor(p, owed, y, m)
         XCTAssertTrue(msg.contains("• Netflix: CHF 10.00"))
         XCTAssertTrue(msg.contains("Totale: CHF 10.00."))
-        XCTAssertTrue(msg.contains("TWINT al 079 123 45 67?"))
+        XCTAssertTrue(msg.contains("Puoi mandarmeli qui: 079 123 45 67. Grazie!"))
+        XCTAssertFalse(msg.uppercased().contains("TWINT"))
+        d.settings.twint = "  "
+        let msg2 = d.messageFor(p, owed, y, m)
+        XCTAssertTrue(msg2.contains("Puoi mandarmeli quando riesci? Grazie!"))
+        XCTAssertFalse(msg2.uppercased().contains("TWINT"))
         XCTAssertTrue(msg.hasSuffix("Grazie!"), "la firma vuota non aggiunge righe")
         let empty = Person(key: "", name: "")
         _ = d.messageFor(empty, [], y, m)

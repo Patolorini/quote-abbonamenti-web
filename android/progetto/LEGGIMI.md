@@ -12,13 +12,13 @@ App per Android 6.0 o successivo (consigliato Android 10+). Il file da installar
 Alcuni telefoni (Xiaomi, Huawei, Oppo, OnePlus, Samsung con il risparmio energetico) chiudono le app in secondo piano e bloccano i promemoria. Vai in **Impostazioni › App › Quote Abbonamenti › Batteria** e scegli **Nessuna limitazione** (o "Non ottimizzare"). Su Xiaomi attiva anche **Avvio automatico**.
 
 ## Cosa fa
-- **Questo mese**: chi ti deve quanto, con le spunte per i pagamenti, scadenze e ritardi in rosso, pulsanti **WhatsApp**, **SMS** e **Copia** con il messaggio già scritto (con il tuo numero TWINT), numero di telefono per persona.
+- **Questo mese**: chi ti deve quanto, con le spunte per i pagamenti, scadenze e ritardi in rosso, pulsanti **WhatsApp**, **SMS** e **Copia** con il messaggio già scritto (con scritto dove ricevere i soldi), numero di telefono per persona.
 - **Abbonamenti**: mensili, trimestrali, semestrali o annuali (rate mensili o tutto al rinnovo, con l'ultima rata che corregge l'arrotondamento), tipo con icona, persone e quote, "Dividi in parti uguali", storico dei prezzi ("Vale da…"), giorno di addebito, preavviso di disdetta e prova gratuita.
 - **Statistiche**: la tua spesa al mese e all'anno, quanto risparmi, spesa per tipo, incassi degli ultimi 6 mesi, puntualità di ognuno, abbonamenti più cari.
 - **Promemoria**: calendario vero (mesi da 28–31 giorni, fine settimana), ogni mese o una volta sola, fine dopo N volte o in una data, ora e titolo, per tutti o alcuni abbonamenti, anteprima della notifica.
 - **Notifiche**: promemoria, sollecito automatico dopo 3–14 giorni a chi non ha pagato, avviso prima del rinnovo o della fine della prova. Tenendo premuta la notifica: **"Marco ha pagato"**, **"Hanno pagato tutti"**, **"Ricordamelo domani"** (da Android 12 serve sbloccare il telefono per segnare un pagamento). Le notifiche vengono riprogrammate anche dopo il riavvio del telefono.
 - **Accesso**: all'apertura chiede l'impronta, il volto o il PIN del telefono (si può disattivare o ritardare di 1–5 minuti). Schermata d'entrata animata.
-- **Impostazioni**: 6 temi, chiaro/scuro/automatico, numero TWINT e firma, sollecito automatico, **backup** (esporta/importa un file, da salvare per esempio su Google Drive) ed **esportazione dei pagamenti per Excel (CSV)**.
+- **Impostazioni**: 6 temi, chiaro/scuro/automatico, dove ricevere i soldi e firma, sollecito automatico, **backup** (esporta/importa un file, da salvare per esempio su Google Drive) ed **esportazione dei pagamenti per Excel (CSV)**.
 - **Dati di esempio** per provare l'app, cancellabili da Impostazioni › Dati.
 
 I dati restano **solo sul telefono**: l'app non ha nemmeno il permesso di usare internet. Esporta ogni tanto un backup.

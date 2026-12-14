@@ -100,7 +100,7 @@ main(async (browser, base) => {
     check(`XSS da backup importato (accent/theme/back/exportedAt/testi), payload #${i + 1}`, !r.x && !r.inj && !r.dialogs.length && /^#[0-9a-f]{6}$/i.test(acc), JSON.stringify({ x: r.x, inj: r.inj, accent: acc, err: r.errors.slice(0, 2) }));
     await ctx.close();
   }
-  // 4) digitazione reale nei campi (nuovo abbonamento, persona, TWINT, firma, numero, titolo promemoria)
+  // 4) digitazione reale nei campi (nuovo abbonamento, persona, dove ricevere i soldi, firma, numero, titolo promemoria)
   {
     const p = PAYLOADS[0];
     const { ctx, page, errors, dialogs } = await open(browser, base, { data: baseData({ subs: [] }) });
@@ -124,7 +124,7 @@ main(async (browser, base) => {
     await page.evaluate(() => document.getElementById("shSave").click());
     await page.waitForTimeout(200); await crawl(page);
     const r = await verdict(page, errors, dialogs);
-    check("XSS digitando payload nei campi dell'interfaccia (nome abb., persona, TWINT, firma, numero, titolo promemoria)", !r.x && !r.inj && !r.dialogs.length, JSON.stringify({ x: r.x, inj: r.inj, err: r.errors.slice(0, 2) }));
+    check("XSS digitando payload nei campi dell'interfaccia (nome abb., persona, dove ricevere i soldi, firma, numero, titolo promemoria)", !r.x && !r.inj && !r.dialogs.length, JSON.stringify({ x: r.x, inj: r.inj, err: r.errors.slice(0, 2) }));
     // saluto in schermata di blocco (usa la firma)
     const g = await page.evaluate(() => document.getElementById("lockGreet").innerHTML);
     check("firma nel saluto del blocco inserita come testo, non HTML", !/<img/i.test(g), g.slice(0, 80));
