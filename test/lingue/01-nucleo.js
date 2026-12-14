@@ -1,0 +1,83 @@
+// Prove del nucleo delle lingue (T, Tn, pickLang, setLang, impostazione lang). Uso: node test/lingue/01-nucleo.js
+// Richiede Playwright: NODE_PATH=$(npm root -g) node test/lingue/01-nucleo.js
+const L = require("../funzionali/lib.js");
+(async () => {
+  const { srv, url } = await L.serve(); const b = await L.launch();
+  const p = await L.open(b, url, { time: "2026-06-15T10:00:00", seed: L.base() });
+  const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+
+  // --- pickLang
+  const pk = (s, n) => ev(([s, n]) => pickLang(s, n), [s, n]);
+  L.eq("LANGS", await ev(() => LANGS), ["it", "en", "de", "fr", "es"]);
+  L.eq("pickLang auto de-AT -> de", await pk("auto", "de-AT"), "de");
+  L.eq("pickLang auto en-US -> en", await pk("auto", "en-US"), "en");
+  L.eq("pickLang auto fr-CA -> fr", await pk("auto", "fr-CA"), "fr");
+  L.eq("pickLang auto es-MX -> es", await pk("auto", "es-MX"), "es");
+  L.eq("pickLang auto pt-BR -> en", await pk("auto", "pt-BR"), "en");
+  L.eq("pickLang auto ja -> en", await pk("auto", "ja"), "en");
+  L.eq("pickLang auto '' -> en", await pk("auto", ""), "en");
+  L.eq("pickLang auto undefined -> en", await pk("auto", undefined), "en");
+  L.eq("pickLang auto it-CH -> it", await pk("auto", "it-CH"), "it");
+  L.eq("pickLang auto maiuscole DE-ch -> de", await pk("auto", "DE-ch"), "de");
+  L.eq("pickLang esplicito fr vince su de", await pk("fr", "de"), "fr");
+  L.eq("pickLang impostazione non valida segue il telefono", await pk("xx", "de"), "de");
+
+  // --- T
+  L.eq("T italiano con {0}", await ev(() => { setLang("it"); return T("Ciao {0}", "Ana"); }), "Ciao Ana");
+  L.eq("T {0} e {1}", await ev(() => T("{0} e {1}", "a", 2)), "a e 2");
+  L.eq("T chiave senza segnaposto", await ev(() => T("Segna tutto pagato")), "Segna tutto pagato");
+  L.eq("T chiave assente in de -> italiano", await ev(() => { setLang("de"); return T("Chiave inesistente"); }), "Chiave inesistente");
+  L.check("T mai undefined", (await ev(() => T("Altra chiave {0}", 3))) === "Altra chiave 3");
+  L.eq("T usa il dizionario", await ev(() => { I18N.de["Prova dizionario {0}"] = "Wörterbuch {0}"; return T("Prova dizionario {0}", 7); }), "Wörterbuch 7");
+  L.eq("T nel dizionario vuoto d'altra lingua cade sull'italiano", await ev(() => { setLang("en"); return T("Prova dizionario {0}", 7); }), "Prova dizionario 7");
+  L.check("blocco I18N con marcatori", await ev(() => fetch("/index.html").then((r) => r.text()).then((t) => t.includes("/*I18N-START*/") && t.includes("const I18N = {en:{}, de:{}, fr:{}, es:{}};") && t.includes("/*I18N-END*/"))));
+  L.eq("window.__chiavi (Set) raccoglie le chiavi", await ev(() => { window.__chiavi = new Set(); setLang("it"); T("Chiave A"); T("Chiave B {0}", 1); Tn(2, "uno", "{0} due"); const r = [...window.__chiavi]; delete window.__chiavi; return r; }), ["Chiave A", "Chiave B {0}", "uno", "{0} due"]);
+  L.check("senza window.__chiavi T non fallisce", await ev(() => { delete window.__chiavi; return T("X") === "X"; }));
+
+  // --- Tn
+  const tn = (lang, n) => ev(([lang, n]) => { setLang(lang); return Tn(n, "{0} persona in ritardo", "{0} persone in ritardo"); }, [lang, n]);
+  L.eq("Tn it 0", await tn("it", 0), "0 persone in ritardo");
+  L.eq("Tn it 1", await tn("it", 1), "1 persona in ritardo");
+  L.eq("Tn it 2", await tn("it", 2), "2 persone in ritardo");
+  L.eq("Tn it 5", await tn("it", 5), "5 persone in ritardo");
+  L.eq("Tn fr 0 (singolare)", await tn("fr", 0), "0 persona in ritardo");
+  L.eq("Tn fr 1", await tn("fr", 1), "1 persona in ritardo");
+  L.eq("Tn fr 2", await tn("fr", 2), "2 persone in ritardo");
+  L.eq("Tn fr 5", await tn("fr", 5), "5 persone in ritardo");
+  L.eq("Tn de 0 (plurale)", await tn("de", 0), "0 persone in ritardo");
+  L.eq("Tn en 1", await tn("en", 1), "1 persona in ritardo");
+  L.eq("Tn es 5", await tn("es", 5), "5 persone in ritardo");
+  L.eq("Tn passa dal dizionario", await ev(() => { I18N.en["{0} persona in ritardo"] = "{0} person late"; I18N.en["{0} persone in ritardo"] = "{0} people late"; setLang("en"); return [Tn(0, "{0} persona in ritardo", "{0} persone in ritardo"), Tn(1, "{0} persona in ritardo", "{0} persone in ritardo"), Tn(2, "{0} persona in ritardo", "{0} persone in ritardo")]; }), ["0 people late", "1 person late", "2 people late"]);
+
+  // --- sanitize e impostazione lang
+  const sl = (v) => ev((v) => sanitize({ settings: { lang: v } }).settings.lang, v);
+  L.eq("sanitize lang 'xx' -> auto", await sl("xx"), "auto");
+  L.eq("sanitize lang numero -> auto", await sl(5), "auto");
+  L.eq("sanitize lang mancante: resta assente (= auto, dati 3.9 invariati)", await ev(() => "lang" in sanitize({ settings: {} }).settings), false);
+  for (const c of ["auto", "it", "en", "de", "fr", "es"]) L.eq("sanitize lang valido " + c, await sl(c), c);
+  L.check("lang NON in LOCK_KEYS (viaggia nel backup)", !(await ev(() => LOCK_KEYS.includes("lang"))));
+  L.eq("default: lang assente, quindi si comporta come auto", await ev(() => [("lang" in DEFAULT().settings), pickLang(DEFAULT().settings.lang, "de-AT")]), [false, "de"]);
+
+  // --- setLang
+  L.eq("setLang('de') imposta <html lang>", await ev(() => { setLang("de"); return document.documentElement.lang; }), "de");
+  L.eq("setLang('de') salva S.settings.lang", (await L.S(p)).settings.lang, "de");
+  L.eq("setLang('auto') con navigator it-CH -> it", await ev(() => { setLang("auto"); return [S.settings.lang, LANG, document.documentElement.lang]; }), ["auto", "it", "it"]);
+  L.eq("setLang('fr') aggiorna LANG", await ev(() => { setLang("fr"); return LANG; }), "fr");
+  L.check("setLang chiama render() e scheduleNotifications()", await ev(() => {
+    const r0 = window.render, s0 = window.scheduleNotifications; let nr = 0, ns = 0;
+    render = function () { nr++; return r0.apply(this, arguments); }; scheduleNotifications = function () { ns++; return s0.apply(this, arguments); };
+    setLang("es"); render = r0; scheduleNotifications = s0; return nr >= 1 && ns >= 1; }));
+  L.eq("setLang('xx') non valido -> auto", await ev(() => { setLang("xx"); return S.settings.lang; }), "auto");
+
+  // --- avvio: la lingua salvata si legge al caricamento
+  await ev(() => setLang("fr")); await p.reload(); await L.enter(p);
+  L.eq("dopo il ricaricamento LANG = fr", await ev(() => [LANG, document.documentElement.lang]), ["fr", "fr"]);
+  const q = await L.open(b, url, { time: "2026-06-15T10:00:00", seed: L.base() });
+  const evq = (fn) => q.evaluate(fn).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+  L.eq("avvio con 'auto' e telefono it-CH -> it", await evq(() => [LANG, document.documentElement.lang]), ["it", "it"]);
+  L.eq("backup 3.9 senza lang importa senza errori e senza campo nuovo", await evq(() => { const o = sanitize({ settings: {} }); return [("lang" in o.settings), "ok"]; }), [false, "ok"]);
+  L.eq("backup con lang valido importa con lang", await evq(() => sanitize({ settings: { lang: "de" } }).settings.lang), "de");
+  L.check("nessun errore in console", p.errors.length + q.errors.length === 0, p.errors.concat(q.errors));
+
+  await b.close(); srv.close(); L.summary("lingue / 01 nucleo");
+})();

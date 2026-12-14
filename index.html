@@ -462,6 +462,32 @@ const two = (n) => String(n).padStart(2, "0");
 const rappen = (x) => Math.round(x * 20) / 20;
 const round2 = (x) => Math.round(x * 100) / 100;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// --- Lingue (3.10): l'italiano e' la lingua base e il testo italiano stesso e' la chiave: T("Segna tutto pagato").
+const LANGS = ["it", "en", "de", "fr", "es"];
+/*I18N-START*/
+const I18N = {en:{}, de:{}, fr:{}, es:{}};
+/*I18N-END*/
+let LANG = "it"; // lingua in uso; si imposta all'avvio (dopo load) e con setLang()
+/** Lingua da usare: `setting` "auto" segue la lingua del telefono `navLang` (prefisso prima del "-"); non prevista o vuota -> "en". */
+function pickLang(setting, navLang) {
+  if (LANGS.includes(setting)) return setting;
+  const c = String(navLang || "").split("-")[0].toLowerCase();
+  return LANGS.includes(c) ? c : "en";
+}
+// Se window.__chiavi esiste (un Set, usato dallo strumento che estrae le chiavi) vi si aggiungono i testi italiani incontrati.
+const regKey = (k) => { try { if (window.__chiavi && window.__chiavi.add) window.__chiavi.add(k); } catch (e) {} };
+function trad(it) { const d = LANG !== "it" && I18N[LANG]; return d && Object.prototype.hasOwnProperty.call(d, it) && typeof d[it] === "string" && d[it] ? d[it] : it; }
+const fillT = (t, v) => (v.length ? t.replace(/\{(\d+)\}/g, (m, i) => (+i < v.length ? String(v[+i]) : m)) : t);
+/** Traduce un testo italiano (cerca nel dizionario della lingua, altrimenti resta italiano) e sostituisce {0}, {1}... */
+function T(it, ...v) { regKey(it); return fillT(trad(it), v); }
+/** Plurale: n === 1 usa `one`, altrimenti `many`; {0} = n. In francese anche 0 e' singolare. */
+function Tn(n, one, many) { regKey(one); regKey(many); return fillT(trad(n === 1 || (LANG === "fr" && n === 0) ? one : many), [n]); }
+function setLang(code) {
+  S.settings.lang = code === "auto" || LANGS.includes(code) ? code : "auto";
+  LANG = pickLang(S.settings.lang, navigator.language);
+  document.documentElement.lang = LANG;
+  save(); render(); scheduleNotifications();
+}
 const MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const WD = ["dom","lun","mar","mer","gio","ven","sab"];
 const WDL = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
@@ -859,6 +885,7 @@ function sanitize(o) {
   if (typeof st.back !== "string" || !hasOwn(BACKS, st.back)) st.back = "tinta";
   if (![0, 3, 5, 7, 14].includes(st.fu)) st.fu = 5;
   if (![0, 60, 300].includes(st.lockDelay)) st.lockDelay = 0;
+  if (hasOwn(st, "lang") && st.lang !== "auto" && !LANGS.includes(st.lang)) st.lang = "auto"; // lingua scelta: facoltativa (assente = "auto"), cosi i dati 3.9 restano identici
   if (st.hideNotif !== undefined && typeof st.hideNotif !== "boolean") delete st.hideNotif;
   return o;
 }
@@ -871,6 +898,7 @@ function tooDeep(root, max = 40) {
 function dropBadKeys(j) { for (const o of [j, j.settings]) if (o && typeof o === "object") for (const k of BAD_KEYS) if (hasOwn(o, k)) delete o[k]; }
 let lastRaw = null, startupNotice = "";
 let S = load();
+LANG = pickLang(S.settings.lang, navigator.language); document.documentElement.lang = LANG;
 function load() {
   let raw = null;
   try { raw = A && A.loadData ? A.loadData() : localStorage.getItem(KEY); } catch (e) {}
