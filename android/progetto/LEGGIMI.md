@@ -48,3 +48,10 @@ Per provare l'interfaccia basta aprire `index.html` nel browser del computer.
 
 ## Pubblicare sul Google Play Store
 Serve un account Google Play Console (25 USD una volta sola). Il Play Store richiede un pacchetto AAB con target Android recente e la compilazione con Android Studio: questo progetto è pensato per l'installazione diretta dell'APK. Per il Play Store conviene importare `assets/` e `src/` in un progetto Android Studio.
+
+## Chiave di firma (dalla 3.8)
+Dalla versione 3.8 (versionCode 32) l'APK è firmato con una **chiave nuova**: la vecchia è andata persa.
+Impronta SHA-256 del certificato: `2F:3F:87:7B:D3:E7:06:4E:70:9C:59:88:97:3B:99:86:FF:06:D9:7E:4D:9F:7D:9D:6C:A1:CA:34:54:A7:36:4D`.
+Chi aveva una versione precedente deve esportare il backup, disinstallare, installare la 3.8 e importare il backup.
+Il keystore e la sua password **non** sono nel repository: li conserva il proprietario dell'app.
+Per compilare: copiare il keystore in `keystore/quote-abbonamenti.jks` e lanciare `VERSION_CODE=33 VERSION_NAME=3.9 KS_PASS=… ./build.sh`.
