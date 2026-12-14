@@ -11,7 +11,7 @@ PASS focus visibile su ogni elemento raggiunto con Tab, scheda mese - 45 element
 PASS Tab nella scheda mese raggiunge almeno i pulsanti principali - 45 elementi raggiunti
 PASS focus visibile su ogni elemento raggiunto con Tab, scheda abbonamenti - 12 elementi, senza indicatore: 
 PASS Tab nella scheda abbonamenti raggiunge almeno i pulsanti principali - 12 elementi raggiunti
-FAIL focus visibile su ogni elemento raggiunto con Tab, scheda statistiche - 6 elementi, senza indicatore: main.view#view "La tua parteCHF 82.40 al meseC"
+PASS focus visibile su ogni elemento raggiunto con Tab, scheda statistiche - 6 elementi, senza indicatore: 
 PASS Tab nella scheda statistiche raggiunge almeno i pulsanti principali - 6 elementi raggiunti
 PASS focus visibile su ogni elemento raggiunto con Tab, scheda promemoria - 14 elementi, senza indicatore: 
 PASS Tab nella scheda promemoria raggiunge almeno i pulsanti principali - 14 elementi raggiunti
@@ -55,15 +55,15 @@ PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): foglio modifica abboname
 PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): foglio nuovo promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
 PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): barra delle schede tutta visibile - {"n":5,"minW":62.390625,"bottomOk":true,"label":false}
 PASS schermo 320 px (iPhone SE / 400% di zoom su 1280): nessun errore
-FAIL schermo 200% di zoom su un telefono da 390: scheda mese senza scorrimento orizzontale - {"page":0,"view":0,"out":["BUTTON 241","SPAN 241"]}
-FAIL schermo 200% di zoom su un telefono da 390: scheda abbonamenti senza scorrimento orizzontale - {"page":0,"view":0,"out":["BUTTON 242","SPAN 242"]}
-FAIL schermo 200% di zoom su un telefono da 390: scheda statistiche senza scorrimento orizzontale - {"page":0,"view":0,"out":["BUTTON 242","SPAN 242"]}
-FAIL schermo 200% di zoom su un telefono da 390: scheda promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":["BUTTON 241","SPAN 241"]}
-FAIL schermo 200% di zoom su un telefono da 390: scheda impostazioni senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
-FAIL schermo 200% di zoom su un telefono da 390: foglio nuovo abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
-FAIL schermo 200% di zoom su un telefono da 390: foglio modifica abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
-FAIL schermo 200% di zoom su un telefono da 390: foglio nuovo promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":["on 242","SPAN 242"]}
-PASS schermo 200% di zoom su un telefono da 390: barra delle schede tutta visibile - {"n":5,"minW":30.296875,"bottomOk":true,"label":false}
+PASS schermo 200% di zoom su un telefono da 390: scheda mese senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: scheda abbonamenti senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: scheda statistiche senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: scheda promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: scheda impostazioni senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: foglio nuovo abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: foglio modifica abbonamento senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: foglio nuovo promemoria senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
+PASS schermo 200% di zoom su un telefono da 390: barra delle schede tutta visibile - {"n":5,"minW":37.390625,"bottomOk":true,"label":true}
 PASS schermo 200% di zoom su un telefono da 390: nessun errore
 PASS schermo telefono in orizzontale: scheda mese senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
 PASS schermo telefono in orizzontale: scheda abbonamenti senza scorrimento orizzontale - {"page":0,"view":0,"out":[]}
@@ -81,4 +81,4 @@ FAIL blocco con codice 568x320: tutti i tasti dentro lo schermo e almeno 40 px -
 PASS blocco con codice 360x640: tutti i tasti dentro lo schermo e almeno 40 px - {"n":11,"maxBottom":576,"minTop":306,"H":640,"minSize":59}
 INFO bersagli da toccare sotto 44x44 px (linea guida Apple/Google; WCAG 2.1 AAA) - 65 in totale: mese: Mese precedent 26x31, Mese successiv 26x31, Giulia: Spotif 26x26, Giulia: Netfli 26x26, Giulia: Abbona 26x26 || abbonamenti: Nuovo abboname 34x31 || statistiche:  || promemoria: Nuovo promemor 34x31, Mese precedent 38x32, Mese successiv 38x32, Attivo: Il 3 d 51x31, Attivo: Il 8 d 51x31 || impostazioni: Alpino 36x36, Blu 36x36, Lago 36x36, Indaco 36x36, Viola 36x36
 PASS bersagli da toccare: nessuno sotto 24x24 px (WCAG 2.2, 2.5.8)
-TOTALE 71 PASS, 11 FAIL
+TOTALE 80 PASS, 2 FAIL

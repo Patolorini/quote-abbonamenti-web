@@ -84,7 +84,7 @@ PASS axe tutorial [sakura/chiaro]
 PASS contrasto reale tutorial [sakura/chiaro]
 PASS errori in console [sakura/chiaro]
 PASS axe scheda mese [sakura/scuro]
-FAIL contrasto reale scheda mese [sakura/scuro] - 1/95 testi sotto soglia: "11 mesi arretrati · CHF 62.50" span.st.late 1.58:1<4.5 (testo 255,105,97 su 149,108,124)
+PASS contrasto reale scheda mese [sakura/scuro]
 PASS axe scheda abbonamenti [sakura/scuro]
 PASS contrasto reale scheda abbonamenti [sakura/scuro]
 PASS axe scheda statistiche [sakura/scuro]
@@ -221,3 +221,8 @@ PASS axe schermata d'ingresso [autunno/chiaro]
 PASS contrasto reale schermata d'ingresso [autunno/chiaro] - 0/4: 
 PASS axe schermata blocco con codice [autunno/chiaro]
 PASS contrasto reale schermata blocco con codice [autunno/chiaro] - 0/14: 
+PASS axe schermata d'ingresso [neve/chiaro]
+PASS contrasto reale schermata d'ingresso [neve/chiaro] - 0/4: 
+PASS axe schermata blocco con codice [neve/chiaro]
+PASS contrasto reale schermata blocco con codice [neve/chiaro] - 0/14: 
+TOTALE 226 PASS, 0 FAIL

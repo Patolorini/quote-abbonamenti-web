@@ -199,6 +199,7 @@ html.has-deco #deco { display: block }
 #app { z-index: 1 }
 html.has-deco #app { background: transparent }
 html.has-deco #app .group { background: color-mix(in srgb, var(--cell) 92%, transparent) }
+html.has-deco .sechead, html.has-deco .secfoot { background: color-mix(in srgb, var(--bg) 85%, transparent); background-clip: content-box; border-radius: 4px } /* petali e luci che passano dietro al testo non ne tolgono la leggibilità */
 html.has-deco .tabbar { background: color-mix(in srgb, var(--cell) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
 #deco .p { position: absolute; top: -40px; animation: fall linear infinite; will-change: transform }
 #deco .p svg { display: block; width: 100%; height: 100% }
