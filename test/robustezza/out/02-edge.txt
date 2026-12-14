@@ -26,7 +26,7 @@ PASS foglio modifica lungo con spazi @390px: nessun sbordo - {"p":0,"v":["view:0
 PASS foglio modifica emoji @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS foglio modifica arabo (RTL) @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
 PASS foglio modifica Zalgo @390px: nessun sbordo - {"p":0,"v":["view:0","shBody:0"],"out":[]}
-INFO lunghezza messaggio WhatsApp con nome da 200 caratteri - 681 caratteri (wa.me accetta ~2000 nella URL)
+INFO lunghezza messaggio WhatsApp con nome da 200 caratteri - 685 caratteri (wa.me accetta ~2000 nella URL)
 PASS nomi estremi @390px: nessun errore in console
 PASS nomi estremi @320px, scheda mese: nessun sbordo orizzontale - {"p":0,"v":["view:0"],"out":[]}
 PASS nomi estremi @320px, scheda mese: nessun testo tagliato senza "..."
@@ -84,9 +84,9 @@ PASS parseAmount("٥٫٧٥") = 5.75 - risultato 5.75
 PASS foglio nuovo abbonamento: costo "11,50" e quota "5,75" danno "La tua quota: CHF 5.75" - La tua quota: CHF 5.75 al mese.
 PASS foglio nuovo abbonamento: "Salva" attivo con dati validi
 PASS costo non numerico: "Salva" disattivato
-INFO data di inizio 0001-01-01: ridisegno del foglio - 2 ms
+INFO data di inizio 0001-01-01: ridisegno del foglio - 3 ms
 INFO data di inizio 0001-01-01: avviso - I 1511 mesi passati sono già stati pagati
-PASS abbonamento con inizio nell'anno 1 (o 1900): salvataggio sotto 3 s e dati contenuti - tempo 518 ms, {"subs":1,"pay":1511,"size":126019}
+PASS abbonamento con inizio nell'anno 1 (o 1900): salvataggio sotto 3 s e dati contenuti - tempo 521 ms, {"subs":1,"pay":1511,"size":126019}
 PASS prova virgola/date: nessun errore
 PASS Europe/Zurich de-CH passa all'ora legale: il titolo e il mese giusto - Marzo 2026 (atteso Marzo 2026)
 PASS Europe/Zurich passa all'ora legale: "oggi" nel calendario = giorno 29 - trovato 29

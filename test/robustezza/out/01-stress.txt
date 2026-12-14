@@ -25,3 +25,12 @@ INFO dati 200/50/10 anni - 4.71 M caratteri (limite Chrome ~5.2 M)
 INFO prova quota: spunta cliccata - true; spunte sullo schermo 0 -> 0; dati salvati 12737 -> 12737 caratteri; dati in memoria 12742
 PASS quota piena: l'app avvisa che il salvataggio e fallito - avviso: "Non salvato: la modifica è stata annullata"
 PASS quota piena: lo schermo non mostra una spunta che non e stata salvata - schermo mostra 0 spunte, salvati dati vecchi
+PASS dopo il riavvio la spunta e ancora li - spunte dopo il riavvio 0 (prima del riavvio 0)
+PASS quota piena: i dati gia salvati restano integri (non corrotti)
+PASS avvio con dati: JSON troncato
+PASS dati rovinati: al primo salvataggio i vecchi dati restano recuperabili (copia di sicurezza) - prima 5000 caratteri, dopo il salvataggio 304; altre chiavi: qa.data.v1.bak (dati vecchi persi)
+PASS avvio con dati: stringa vuota
+PASS avvio con dati: null in testo
+PASS avvio con dati: array
+PASS avvio con dati: versione 2
+TOTALE 24 PASS, 0 FAIL
