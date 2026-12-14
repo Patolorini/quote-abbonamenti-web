@@ -10,6 +10,7 @@ Remabo oggi è solo in italiano. L'utente vive in Svizzera e vuole poterla usare
 - **Quale lingua**: si segue la lingua del telefono. Su web e Android c'è anche "Lingua" in Impostazioni (Automatica, Italiano, English, Deutsch, Français, Español). Su iPhone si usa la lingua di sistema (Impostazioni di iOS), come ogni app Apple.
 - **Cosa si traduce**: schermate, pulsanti, aiuti, errori, nomi di mesi e giorni, notifiche, finestre di Android, il video no (vedi sotto), **il messaggio per gli amici (WhatsApp, SMS, Copia) esce nella lingua dell'app** (scelta A dell'utente).
 - **Cosa resta uguale**: "Remabo", "CHF" e il formato degli importi (`CHF 22.95`), i nomi dei servizi, i nomi inseriti dall'utente.
+- **Testi che non entrano**: dove una parola tradotta non sta nella casella (pulsanti, etichette, righe, schede), il testo **scorre dentro la casella** invece di essere tagliato. Regole: scorre solo se non entra; avanti e indietro, lento, con pausa agli estremi; si ferma toccandolo; con "Riduci movimento" attivo non si muove da solo e si fa scorrere a mano con il dito; l'altezza della casella non cambia; per VoiceOver e TalkBack il testo resta intero.
 - Tedesco **alla svizzera** (niente "ß": "ss") e francese **svizzero** (septante, huitante e nonante non servono: nessun numero in lettere). Inglese neutro. Spagnolo neutro.
 
 ## Non obiettivi
@@ -18,7 +19,7 @@ Lingue da destra a sinistra, altre lingue, traduzione dei dati dell'utente, ling
 ## Anti-obiettivi
 - Cambiare il comportamento in italiano: le prove di oggi devono passare identiche.
 - Cambiare il formato del backup: l'unico campo nuovo è `lang` (facoltativo; i backup vecchi si importano, un backup nuovo si importa nella 3.9 senza errori).
-- Testi tagliati o che escono dai pulsanti (il tedesco è lungo).
+- Testi tagliati senza che si possano leggere per intero, o che escono dalla casella (il tedesco è lungo).
 - Segnaposto rotti (nome, importo, data) o plurali sbagliati ("1 persone").
 
 ## Approcci considerati
