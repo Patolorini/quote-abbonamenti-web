@@ -67,9 +67,11 @@ const CSV_ITALIANO = new Set(["Mese;Persona;Abbonamento;Importo CHF;Pagato il", 
 /** Marcature interne del calendario dei promemoria (insiemi di stringhe passati a mark: e ritornati da mark): sono identificatori, non testi. */
 const ETICHETTE_NOTE = new Set(["on", "paused", "past", "fires", "dot"]);
 /** Etichette di argomento che portano dati, non testi. */
-const ETICHETTE_TECNICHE = new Set(["forResource", "forInfoDictionaryKey", "forHTTPHeaderField", "keys", "forKey", "identifier", "systemName", "systemImage", "hex", "id", "of", "separator", "with", "format", "pattern", "named", "prefix", "key", "icon", "web"]);
+const ETICHETTE_TECNICHE = new Set(["forResource", "forInfoDictionaryKey", "forHTTPHeaderField", "keys", "forKey", "identifier", "systemName", "systemImage", "hex", "id", "of", "with", "pattern", "named", "prefix", "key", "icon", "web"]);
+/** Etichette di argomento che portano un testo visibile (notifiche, avvisi, String(localized:)): una stringa con lettere passata cosi' va avvolta in T, anche se e' una parola sola. separator: " e " e' una congiunzione. */
+const ETICHETTE_VISIBILI = new Set(["title", "body", "subtitle", "message", "prompt", "placeholder", "localizedReason", "localizedFallbackTitle", "localized", "separator", "hint", "label"]);
 /** Chiamate i cui argomenti stringa sono dati/identificatori. */
-const CHIAMATE_TECNICHE = new Set(["Image", "Color", "exec", "query", "Locale", "hasPrefix", "hasSuffix", "replacingOccurrences", "joined", "split", "range", "contains", "firstIndex", "Character", "NSClassFromString", "URL", "Double", "Int", "String", "Data", "UUID", "integer", "set", "double", "removeObject", "value", "appendingPathComponent", "environment", "setValue", "UNNotificationAction", "UNNotificationCategory", "UNNotificationRequest", "UNMutableNotificationContent", "args", "sub", "Reminder", "indices", "insert"]);
+const CHIAMATE_TECNICHE = new Set(["Image", "Color", "exec", "query", "Locale", "hasPrefix", "hasSuffix", "replacingOccurrences", "split", "range", "contains", "firstIndex", "Character", "NSClassFromString", "URL", "Double", "Int", "Data", "UUID", "integer", "set", "double", "removeObject", "value", "appendingPathComponent", "environment", "setValue", "UNNotificationRequest", "args", "sub", "Reminder", "indices", "insert", "v"]);
 /** Nomi di prodotto uguali in ogni lingua. */
 const MARCHI = new Set(["Remabo", "CHF", "WhatsApp", "SMS", "Touch ID", "Face ID", "chf", "sfr", "fr", "fr.", "eur"]);
 const PAROLE_CHIAVE_NON_CHIAMATA = new Set(["if", "while", "for", "guard", "switch", "return", "in", "case", "let", "var", "else", "where", "as", "is", "try", "await", "do", "catch", "throw", "func", "some", "any"]);
@@ -239,9 +241,10 @@ const soloSegnaposto = (s) => s.replace(/\{\d+\}/g, "");
 function motivoTecnico(valore, tok) {
   const v = valore.trim(), nudo = soloSegnaposto(v);
   if (tok.raw) return "stringa grezza (espressione regolare o dato)";
-  if (tok.multi) return "SQL o testo su piu' righe";
+  if (tok.multi) return SQL.test(v) ? "SQL su piu' righe" : null; // un testo su piu' righe che non e' SQL puo' essere italiano: si classifica come gli altri
   if (v === "" ) return "stringa vuota";
   if (!HA_LETTERE.test(nudo)) return "senza lettere (simboli, numeri, segnaposto)";
+  if (!HA_LETTERE.test(nudo.replace(/%[-+ 0#]*\d*(?:\.\d+)?(?:l{0,2})[a-zA-Z@]/g, ""))) return "formato (specificatori di String(format:) e simili, senza testo)";
   if (MARCHI.has(v)) return "marchio o nome uguale in ogni lingua";
   if (HEX.test(v)) return "colore #hex";
   if (URLRE.test(v)) return "URL o schema";
@@ -271,14 +274,14 @@ function coppieSingPlur(lista) {
 }
 const tecnicaDiContesto = (pc, lista, i) => (pc.etichetta && ETICHETTE_TECNICHE.has(pc.etichetta)) || (pc.chiamata && CHIAMATE_TECNICHE.has(pc.chiamata) && !(COMPONENTI[pc.chiamata])) || confrontata(lista, i);
 
-/** Etichette di stato (parole minuscole singole) che il codice confronta con == / != / case o usa come chiave di dizionario: serve ad escludere le stesse parole altrove. */
+/** Etichette di stato (parole minuscole singole) che il codice confronta con == / != / case o usa come chiave di dizionario (`"parola": …`): serve ad escludere le stesse parole altrove. Le semplici assegnazioni (`let x = "oggi"`) NON contano: sono testi finche' non si prova il contrario. */
 function raccogliEtichette(src) {
   const tok = tokenizza(src), out = new Set();
   for (let i = 0; i < tok.length; i++) {
     const t = tok[i]; if (t.t !== "str" || t.parti.some((p) => p.t === "expr")) continue;
     const v = t.parti.map((p) => p.v).join(""), p = tok[i - 1], q = tok[i + 1];
     if (!/^[a-z][A-Za-z0-9_.\-]*$/.test(v)) continue;
-    if (confrontata(tok, i) || (q && q.t === "p" && q.v === ":" && !(p && p.t === "p" && p.v === "?")) || (p && p.t === "p" && (p.v === "=" || p.v === "??"))) out.add(v);
+    if (confrontata(tok, i) || (q && q.t === "p" && q.v === ":" && !(p && p.t === "p" && p.v === "?"))) out.add(v);
   }
   return out;
 }
@@ -376,10 +379,14 @@ function analizzaFile(src, nomeFile = "", etichette = new Set()) {
     if (base === "Store.swift" && /\bsub\(\s*"ex-/.test(righe[t.line - 1] || "")) { ign("dati di esempio (nomi propri)"); continue; }
     // 6) testo visibile che passa per una variabile, un ritorno di funzione, una tabella...
     if (visibile(chiave)) { registra(t, "string-non-localizzabile", "altro", gemelle); annidate(t, "altro"); continue; }
+    // 6b) argomento con un'etichetta che porta testo visibile (title:, body:, separator:, localized:...): ogni stringa con lettere va avvolta, anche una parola sola
+    if (etichetta && ETICHETTE_VISIBILI.has(etichetta)) { registra(t, "string-non-localizzabile", "altro", gemelle); annidate(t, "altro"); continue; }
     // 7) parola singola: etichetta di stato o testo? senza compilatore non si sa
+    if (/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+-?$/.test(chiave) || /^[a-z][a-z0-9]*-$/.test(chiave)) { ign("identificatore con trattino (prefisso o id)"); continue; }
     if (/^[a-z][A-Za-z0-9_.\-|:$]*$/.test(chiave)) {
       if (ETICHETTE_NOTE.has(chiave)) { ign("marcatura interna del calendario"); continue; }
       if (etichette.has(chiave)) { ign("etichetta di stato (parola usata altrove in confronti)"); continue; }
+      if (/^\s*(?:@\w+\s+)?(?:private |fileprivate |static )*(?:var|let)\s+\w+\s*:\s*String\??\s*=\s*"/.test(righe[t.line - 1] || "")) { ign("valore predefinito di una proprieta' String (stato, non testo)"); continue; }
       if (etichetta) { ign("argomento con etichetta (" + etichetta + ":) che non e' un testo noto"); continue; }
       if (/^[a-z]+(\.[a-z0-9]+)+$/.test(chiave)) { ign("nome di simbolo SF"); continue; }
       nonEstratti.push({ riga: t.line, motivo: "parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)", testo: chiave }); continue;
@@ -523,5 +530,5 @@ function main() {
   if (tab.length) { console.error("Tabelle di testi (PER, COST, CATS, THEMES, ACCENTS, BACKS) non avvolte in T nei file completi:\n  " + tab.join("\n  ")); process.exit(1); }
   console.log(`file completi (nessun testo non avvolto): ${completi.join(", ")}`);
 }
-module.exports = { estrai, analizzaFile, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, verificaCompleti, verificaTabelle, verificaElenco, righeDelleTabelle, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI, FILE_COMPLETI, ECCEZIONI, ETICHETTE_NOTE, eChiaveT };
+module.exports = { estrai, analizzaFile, raccogliEtichette, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, verificaCompleti, verificaTabelle, verificaElenco, righeDelleTabelle, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI, FILE_COMPLETI, ECCEZIONI, ETICHETTE_NOTE, eChiaveT };
 if (require.main === module) main();

@@ -8,7 +8,7 @@
 //      nessuna chiave non usata, segnaposto, niente < > &, apostrofi dritti, francese con spazio non separabile);
 //  (C) la tabella dei mesi e dei giorni nel file Swift e' uguale a CAL di index.html (e a quella copiata nei valori attesi di LingueTests.swift);
 //  (D) dizionari senza chiavi doppie (in Swift una chiave doppia in un dizionario letterale ferma l'app) e con le stesse chiavi in tutte le lingue;
-//  (E) lo script segnala una chiave mancante (in fonte-it o in ios-<l>), una chiave senza fonte, una chiave in due fonti, un segnaposto diverso e un tag HTML, con il file e la chiave; un file toccato a mano e' riconosciuto.
+//  (E) lo script segnala una chiave mancante (in fonte-it o in ios-<l>), una chiave senza fonte, una chiave in due fonti, un segnaposto diverso e un tag HTML, con il file e la chiave. Un file toccato a mano e' riconosciuto dal confronto di (A) con quello generato.
 "use strict";
 const fs = require("fs"), os = require("os"), path = require("path"), vm = require("vm");
 const { spawnSync } = require("child_process");
@@ -71,6 +71,21 @@ const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort()
       'let BACKS: [(String, String)] = [("tinta", "Del colore"), ("neutro", "Neutro")]',
       'let TABS: [(id: String, title: String, icon: String)] = [', '    ("mese", "Questo mese", "calendar"), ("promemoria", "Promemoria", "bell"),', ']'].join("\n") + "\n");
     eq("chiaviInTesto legge i testi di PER, COST, TABS, CatInfo, ThemeDef, ACCENTS e BACKS (e solo quelli)", k.sort(), ["Alpino", "Blu", "Costo mensile", "Costo trimestrale", "Del colore", "Mare", "Musica", "Neutro", "Promemoria", "Questo mese", "Rosso", "al mese", "all'anno"].sort());
+  }
+  {
+    // I4: le stesse tabelle scritte su piu' righe, con commenti, tipi diversi e parentesi nei testi
+    const k = ios.chiaviInTesto([
+      'let PER: [Int: String] = [', '    1: "al mese",   // ogni mese', '    3: "al trimestre",', ']',
+      'let COST: [Int: String] =', '    [1: "Costo mensile", 3: "Costo trimestrale (3 mesi)"]',
+      'let ACCENTS: [(String, String)] = [', '    ("#0F8A7A", "Alpino"),', '    ("#D7372F", "Rosso"),', ']',
+      'let BACKS: [(String, String)] = [', '    ("tinta", "Del colore"),', '    ("neutro", "Neutro"),', ']',
+      'let TABS: [(id: String, title: String, icon: String)] = [', '    (id: "mese", title: "Questo mese", icon: "calendar"),', '    ("promemoria", "Promemoria", "bell"),', ']',
+      '"mare": ThemeDef(', '    name: "Mare",', '    light: ("#0E7C9E", "#E4F3F8")),'].join("\n") + "\n");
+    for (const x of ["al mese", "al trimestre", "Costo mensile", "Costo trimestrale (3 mesi)", "Alpino", "Rosso", "Del colore", "Neutro", "Questo mese", "Promemoria", "Mare"]) check(`chiaviInTesto (tabelle su piu' righe) legge ${JSON.stringify(x)}`, k.includes(x), k);
+    check("chiaviInTesto (tabelle su piu' righe) non legge colori, identificatori, simboli e commenti", !k.some((x) => /^#|^(tinta|neutro|mese|calendar|bell)$|ogni mese/.test(x)), k);
+    let errore = "";
+    try { ios.chiaviInTesto('let PER: [Int: String] = [1: "al mese",\n'); } catch (e) { errore = String(e.message || e); }
+    check("chiaviInTesto: una tabella non chiusa e' un errore (non una tabella vuota)", errore.length > 0, errore);
   }
   const android = ios.ANDROID;
   const RE_TAG = /<\/?[a-z][a-z0-9]*\s*\/?>/i;
@@ -179,8 +194,6 @@ const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort()
     }
     const a = path.join(mk(), "y.swift"), rr2 = run({ OUT: a });
     check("rigenerato due volte e' identico (deterministico)", rr2.code === 0 && fs.readFileSync(a, "utf8") === nuovo);
-    const toccato = repo.replace('"Total: {0}."', '"Total {0}"');
-    check("un file toccato a mano e' riconosciuto (diverso da quello generato)", toccato !== nuovo && repo.includes('"Total: {0}."'));
   }
   for (const d of tmps) fs.rmSync(d, { recursive: true, force: true });
   console.log(`\n== ios-logica: ${pass} PASS, ${fail} FAIL ==`);

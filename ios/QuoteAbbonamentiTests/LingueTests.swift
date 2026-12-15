@@ -621,6 +621,14 @@ final class LingueTests: XCTestCase {
         XCTAssertEqual(ScorriSeLungo.sosta, 1.2)
         XCTAssertEqual(ScorriSeLungo.durata(distanza: 60), 5, accuracy: 0.0001)
         XCTAssertEqual(ScorriSeLungo.durata(distanza: 0), 0)
+        // posizione nel tempo (distanza 60 → corsa di 5 s, ciclo di 12,4 s): sosta, andata, sosta, ritorno
+        let ps: [(Double, CGFloat)] = [(0, 0), (1.2, 0), (3.7, -30), (6.2, -60), (7.4, -60), (9.9, -30), (12.4, 0), (13.6, 0), (16.1, -30)]
+        for (t, x) in ps { XCTAssertEqual(ScorriSeLungo.posizione(tempo: t, distanza: 60), x, accuracy: 0.001, "t = \(t)") }
+        XCTAssertEqual(ScorriSeLungo.posizione(tempo: 5, distanza: 0), 0) // se entra non si muove mai
+        XCTAssertEqual(ScorriSeLungo.posizione(tempo: -1, distanza: 60), 0)
+        // dentro un pulsante il tocco resta del pulsante: il parametro c'è e per default è spento
+        XCTAssertFalse(ScorriSeLungo("x").inBottone)
+        XCTAssertTrue(ScorriSeLungo("x", inBottone: true).inBottone)
         // il componente tiene il testo intero (anche tradotto) per VoiceOver
         XCTAssertEqual(ScorriSeLungo(T("Segna tutto pagato", lang: .de)).testo, "Alles bezahlt markieren")
         XCTAssertEqual(ScorriSeLungo("Segna tutto pagato").testo, "Segna tutto pagato")
@@ -636,5 +644,21 @@ final class LingueTests: XCTestCase {
         for l in tutte { XCTAssertNotNil(CAL_TABELLE[l.rawValue], "tabella mesi \(l)") }
         XCTAssertEqual(T("Ricordamelo domani", lang: .en), "Remind me tomorrow")
         XCTAssertEqual(T("Ricordamelo domani", lang: .it), "Ricordamelo domani")
+    }
+
+    /// Dopo un cambio di lingua le notifiche rimandate ("snooze-*") devono riavere i loro pulsanti: la categoria
+    /// si ricostruisce dal suo identificatore, con "Ricordamelo domani" nella lingua attuale.
+    func testCategoriaDellaNotificaRimandata() {
+        let id = Notifications.idCategoria(["Anna ha pagato", "Marco ha pagato"])
+        XCTAssertEqual(id, "qa-cat-Anna ha pagato|Marco ha pagato")
+        XCTAssertEqual(Notifications.titoliDellaCategoria(id) ?? [], ["Anna ha pagato", "Marco ha pagato"])
+        XCTAssertNil(Notifications.titoliDellaCategoria(""))
+        XCTAssertNil(Notifications.titoliDellaCategoria("altra-categoria"))
+        XCTAssertNil(Notifications.titoliDellaCategoria("qa-cat-"))
+        let cat = Notifications.categoria(id, titoli: ["Anna ha pagato", "Marco ha pagato"])
+        XCTAssertEqual(cat.identifier, id)
+        XCTAssertEqual(cat.actions.map(\.identifier), ["pay0", "pay1", "snooze"])
+        XCTAssertEqual(cat.actions.map(\.title), ["Anna ha pagato", "Marco ha pagato", "Ricordamelo domani"])
+        XCTAssertEqual(T("Ricordamelo domani", lang: .de), "Morgen erinnern")
     }
 }

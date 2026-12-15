@@ -95,7 +95,8 @@ struct LinkText: View {
 }
 
 /// Testo tradotto di una sola riga: se entra nello spazio resta com'è (identico a un `Text` con `lineLimit(1)`), se non entra scorre piano avanti e indietro
-/// nella sua casella (~12 pt/s, sosta di 1,2 s agli estremi, come sul web) e si può scorrere anche a mano. Con "Riduci movimento" non si anima, resta scorrevole a mano.
+/// nella sua casella (~12 pt/s, sosta di 1,2 s agli estremi, come sul web). Toccandolo si ferma e si riavvia, a meno che sia dentro un pulsante (`inBottone: true`: il tocco resta del pulsante).
+/// Con "Riduci movimento" non si anima e si scorre a mano (dentro un pulsante, dove il tocco è del pulsante, il testo lungo si taglia in fondo con "…").
 /// Font, colore e peso si danno da fuori (`.fs(…)`, `.foregroundStyle(…)`), come per un `Text`. Da usare solo per testi fissi tradotti, mai per nomi scritti dall'utente né per importi.
 struct ScorriSeLungo: View {
     /// Velocità dello scorrimento (punti al secondo) e sosta agli estremi (secondi).
@@ -110,15 +111,33 @@ struct ScorriSeLungo: View {
     }
     /// Secondi di una corsa (andata o ritorno) per quella distanza.
     static func durata(distanza: CGFloat) -> Double { Double(distanza / velocita) }
+    /// Spostamento del testo (0 = inizio, -distanza = fine) dopo `tempo` secondi di movimento: sosta, andata, sosta, ritorno, e da capo.
+    static func posizione(tempo: Double, distanza: CGFloat) -> CGFloat {
+        guard distanza > 0, tempo >= 0 else { return 0 }
+        let corsa = durata(distanza: distanza), ciclo = 2 * (sosta + corsa)
+        let t = tempo.truncatingRemainder(dividingBy: ciclo)
+        if t < sosta { return 0 }
+        if t < sosta + corsa { return -distanza * CGFloat((t - sosta) / corsa) }
+        if t < 2 * sosta + corsa { return -distanza }
+        return -distanza * CGFloat(1 - (t - 2 * sosta - corsa) / corsa)
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let testo: String
-    init(_ testo: String) { self.testo = testo }
+    let inBottone: Bool
+    init(_ testo: String, inBottone: Bool = false) { self.testo = testo; self.inBottone = inBottone }
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            Text(testo).lineLimit(1).fixedSize(horizontal: true, vertical: false).accessibilityLabel(testo)
-            TestoScorrevole(testo: testo, fermo: reduceMotion)
+            Text(testo).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            if inBottone && reduceMotion {
+                Text(testo).lineLimit(1).truncationMode(.tail)
+            } else {
+                TestoScorrevole(testo: testo, fermo: reduceMotion, inBottone: inBottone)
+            }
         }
+        // un solo elemento con il testo intero: VoiceOver lo legge una volta, anche dentro un pulsante
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(testo)
     }
 }
 
@@ -131,40 +150,39 @@ private struct LarghezzaCasellaChiave: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
-/// Il ramo di `ScorriSeLungo` che si usa solo quando il testo non entra: casella a scorrimento orizzontale e, se il movimento non è ridotto, andata e ritorno con soste.
-/// Il ciclo è un `task` della vista: esiste solo mentre questa vista è a schermo (nessun timer se il testo entra).
+/// Il ramo di `ScorriSeLungo` che si usa solo quando il testo non entra. Senza "Riduci movimento" il testo va avanti e indietro da solo (la posizione è una funzione del tempo,
+/// così si può fermare e riprendere da dov'era) e lo scorrimento a mano è spento, per non sommare il dito al movimento; con "Riduci movimento" sta fermo e si scorre a mano.
+/// La `TimelineView` esiste solo mentre il testo scorre davvero (nessun timer se il testo entra o se è fermo).
 private struct TestoScorrevole: View {
     let testo: String
     let fermo: Bool
+    let inBottone: Bool
     @State private var larghezzaTesto: CGFloat = 0
     @State private var larghezzaCasella: CGFloat = 0
-    @State private var spostamento: CGFloat = 0
+    @State private var inPausa = false
+    @State private var trascorso: Double = 0
+    @State private var ripartito = Date()
     private var distanza: CGFloat { ScorriSeLungo.distanza(larghezzaTesto: larghezzaTesto, larghezzaDisponibile: larghezzaCasella) }
+    private var anima: Bool { !fermo && !inPausa && distanza > 0 }
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            Text(testo).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel(testo)
-                .background(GeometryReader { g in Color.clear.preference(key: LarghezzaTestoChiave.self, value: g.size.width) })
-                .offset(x: spostamento)
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !anima)) { tl in
+                let t = trascorso + (anima ? tl.date.timeIntervalSince(ripartito) : 0)
+                Text(testo).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                    .background(GeometryReader { g in Color.clear.preference(key: LarghezzaTestoChiave.self, value: g.size.width) })
+                    .offset(x: fermo ? 0 : ScorriSeLungo.posizione(tempo: t, distanza: distanza))
+            }
         }
+        .scrollDisabled(!fermo)
+        .allowsHitTesting(!inBottone)
+        .onTapGesture { if !fermo && !inBottone { inPausa.toggle() } }
         .background(GeometryReader { g in Color.clear.preference(key: LarghezzaCasellaChiave.self, value: g.size.width) })
         .onPreferenceChange(LarghezzaTestoChiave.self) { larghezzaTesto = $0 }
         .onPreferenceChange(LarghezzaCasellaChiave.self) { larghezzaCasella = $0 }
-        .task(id: [Double(distanza), fermo ? 1 : 0]) { await corri(distanza) }
-    }
-    @MainActor private func corri(_ dist: CGFloat) async {
-        spostamento = 0
-        guard !fermo, dist > 0 else { return }
-        let corsa = ScorriSeLungo.durata(distanza: dist)
-        while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: UInt64(ScorriSeLungo.sosta * 1_000_000_000))
-            if Task.isCancelled { return }
-            withAnimation(.linear(duration: corsa)) { spostamento = -dist }
-            try? await Task.sleep(nanoseconds: UInt64((corsa + ScorriSeLungo.sosta) * 1_000_000_000))
-            if Task.isCancelled { return }
-            withAnimation(.linear(duration: corsa)) { spostamento = 0 }
-            try? await Task.sleep(nanoseconds: UInt64(corsa * 1_000_000_000))
+        .onChange(of: anima) { vecchio, nuovo in
+            if nuovo { ripartito = Date() } else if vecchio { trascorso += Date().timeIntervalSince(ripartito) }
         }
+        .onChange(of: distanza) { _, _ in trascorso = 0; ripartito = Date() }
     }
 }
 
@@ -180,7 +198,7 @@ struct Seg<T: Hashable>: View {
                 let v = options[i].0, lab = options[i].1
                 let sel = v == value
                 Button { if !disabled.contains(v) { withMotion(.easeOut(duration: 0.15)) { value = v } } } label: {
-                    ScorriSeLungo(lab).fs(14, sel ? .bold : .regular)
+                    ScorriSeLungo(lab, inBottone: true).fs(14, sel ? .bold : .regular)
                         .frame(maxWidth: .infinity).padding(.vertical, 7)
                         .background(sel ? pal.cellSolid : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .shadow(color: sel ? .black.opacity(0.12) : .clear, radius: 2, y: 1)
@@ -238,7 +256,7 @@ struct ActPill: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            ScorriSeLungo(title).fs(FS.sub, .semibold)
+            ScorriSeLungo(title, inBottone: true).fs(FS.sub, .semibold)
                 .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 34)
                 .background(pal.accentSoft, in: Capsule())
                 .foregroundStyle(pal.actText)

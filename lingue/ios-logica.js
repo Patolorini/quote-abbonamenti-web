@@ -85,6 +85,23 @@ function virgola(src, i) {
   return -1;
 }
 
+/** Una tabella `let NOME: tipo = [ … ]` (anche su piu' righe): { piatti: tutti i letterali, tuple: i letterali di ogni tupla "( … )" di primo livello } oppure null se non c'e'. */
+function tabella(s, nome) {
+  const m = new RegExp(`(?:^|\\n)[ \\t]*(?:private |fileprivate )?let ${nome}[ \\t]*:[^=\\n]*=[ \\t\\n]*\\[`).exec(s);
+  if (!m) return null;
+  let i = m.index + m[0].length, depth = 1, cur = null; const piatti = [], tuple = [];
+  while (i < s.length && depth > 0) {
+    const c = s[i];
+    if (c === '"') { const l = letterale(s, i); piatti.push(l.valore); if (cur) cur.push(l.valore); i = l.fine; continue; }
+    if (c === "[") depth++;
+    else if (c === "]") depth--;
+    else if (c === "(" && depth === 1 && !cur) cur = [];
+    else if (c === ")" && depth === 1 && cur) { tuple.push(cur); cur = null; }
+    i++;
+  }
+  if (depth > 0) throw new Error(`tabella ${nome}: parentesi quadra non chiusa`);
+  return { piatti, tuple };
+}
 /** Le chiavi italiane usate in un testo Swift: T("k"), Tn(n, "uno", "molti"), Tx("it", web: "k"). */
 function chiaviInTesto(src) {
   const s = senzaCommenti(src), out = [];
@@ -105,19 +122,11 @@ function chiaviInTesto(src) {
     if (!s.startsWith("web:", w)) throw new Error("Tx( senza web:");
     out.push(letterale(s, saltaSpazi(s, w + 4)).valore);
   }
-  // PER ("al mese", …) e COST ("Costo mensile", …): passano da per() / T($0), che li traducono con una variabile
-  for (const nome of ["PER", "COST"]) {
-    const tab = new RegExp(`let ${nome}: \\[Int: String\\] = \\[([^\\n]*)\\]`).exec(s);
-    if (tab) { let k = 0; const t = tab[1]; while (k < t.length) { if (t[k] === '"') { const l = letterale(t, k); out.push(l.valore); k = l.fine; } else k++; } }
-  }
-  // Tabelle di Theme.swift: titoli delle schede TABS, nomi di CATS (CatInfo), THEMES (ThemeDef), ACCENTS e BACKS; le viste li avvolgono al punto d'uso con T(CATS[c]!.name)
-  for (const m of s.matchAll(/\b(?:CatInfo|ThemeDef)\(name:\s*"((?:[^"\\\n]|\\.)*)"/g)) out.push(m[1]);
-  const accenti = /let ACCENTS: \[\(String, String\)\] = \[([\s\S]*?)\]\n/.exec(s);
-  if (accenti) for (const m of accenti[1].matchAll(/\(\s*"#[0-9A-Fa-f]{6}"\s*,\s*"([^"#][^"]*)"\s*\)/g)) out.push(m[1]);
-  const schede = /let TABS: \[[^\n]*\] = \[([\s\S]*?)\n\]\n/.exec(s);
-  if (schede) for (const m of schede[1].matchAll(/\(\s*"[a-z]+"\s*,\s*"([^"]+)"\s*,\s*"[^"]*"\s*\)/g)) out.push(m[1]);
-  const sfondi = /let BACKS: \[\(String, String\)\] = \[([^\n]*)\]/.exec(s);
-  if (sfondi) for (const m of sfondi[1].matchAll(/\(\s*"[^"]*"\s*,\s*"([^"]+)"\s*\)/g)) out.push(m[1]);
+  // Tabelle di testi, anche su piu' righe: PER ("al mese", …) e COST ("Costo mensile", …) passano da per() / T($0); i titoli di TABS, i nomi di CATS (CatInfo), THEMES (ThemeDef),
+  // ACCENTS e BACKS li avvolgono le viste al punto d'uso (T(CATS[c]!.name)): qui si leggono le chiavi
+  for (const nome of ["PER", "COST"]) { const t = tabella(s, nome); if (t) out.push(...t.piatti); }
+  for (const m of s.matchAll(/\b(?:CatInfo|ThemeDef)\(\s*name:\s*"((?:[^"\\\n]|\\.)*)"/g)) out.push(m[1]);
+  for (const nome of ["ACCENTS", "BACKS", "TABS"]) { const t = tabella(s, nome); if (t) for (const tp of t.tuple) if (tp.length >= 2 && tp[1] && !tp[1].startsWith("#")) out.push(tp[1]); }
   return out;
 }
 /** I file .swift dell'app (ricorsivo, in ordine), senza Lingue.swift e LingueTesti.swift. */

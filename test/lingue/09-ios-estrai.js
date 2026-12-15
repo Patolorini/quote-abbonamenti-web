@@ -250,6 +250,31 @@ struct Demo: View {
     const v = est.verificaTabelle(t, ["V.swift"]);
     eq("verificaTabelle: segnala le righe non avvolte (1-6 e 13) e nessuna delle avvolte", v.map((x) => +x.split(":")[1].split(" ")[0]), [1, 2, 3, 4, 5, 6, 13]);
   }
+  {
+    // I4: forme che prima passavano inosservate (String(format:), joined, UserNotifications, """, String(...))
+    const chiavi = (src) => est.analizzaFile(src, "X.swift").voci.map((v) => v.chiave);
+    eq("String(format: \"Hai %d giorni\", n) e' un testo non avvolto; i formati puri (%.2f, #%02X%02X%02X, %04d-%02d) no",
+      chiavi('let a = String(format: "Hai %d giorni rimasti", n)\nlet b = String(format: "%.2f", x)\nlet c = String(format: "#%02X%02X%02X", r, g, b)\nlet d = String(format: "%04d-%02d", y, m)\n'), ["Hai %d giorni rimasti"]);
+    eq("joined(separator: \" e \") e' un testo non avvolto; \", \" e \"|\" no",
+      chiavi('let a = names.joined(separator: " e ")\nlet b = names.joined(separator: ", ")\nlet c = names.joined(separator: "|")\nlet d = names.joined(separator: T(" e "))\n'), [" e "]);
+    eq("UNNotificationAction/Category/MutableNotificationContent: title:/body: letterali sono testi non avvolti, con T no",
+      chiavi([
+        'let a = UNNotificationAction(identifier: "snooze", title: "Ricordamelo", options: [])',
+        'let b = UNNotificationAction(identifier: "snooze2", title: T("Ricordamelo"), options: [])',
+        'let c = UNNotificationCategory(identifier: "cat", actions: [], intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "Nuovo promemoria", options: [])',
+        'content.title = "Titolo vero"', 'let m = UNMutableNotificationContent(); m.body = "Corpo vero"',
+        'let n = UNNotificationRequest(identifier: "qa-0", content: content, trigger: t)',
+      ].join("\n") + "\n").sort(), ["Corpo vero", "Nuovo promemoria", "Ricordamelo", "Titolo vero"]);
+    eq("una stringa su piu' righe \"\"\"...\"\"\" che non e' SQL e' un testo non avvolto; quella SQL no",
+      chiavi('let a = """\nBenvenuto nella app\ncon due righe\n"""\nlet q = """\nSELECT id FROM abbonamenti WHERE x = 1\n"""\n').map((k) => k.trim()), ["Benvenuto nella app\ncon due righe"]);
+    eq("String(\"...\") e String(localized: \"...\") sono testi non avvolti", chiavi('let a = String("Oggi e domani")\nlet b = String(localized: "Domani sera")\nlet c = String(x)\nlet d = String(T("Ieri sera"))\n').sort(), ["Domani sera", "Oggi e domani"]);
+    eq("let s = \"oggi\" non e' piu' esentato dalle etichette di altri file (le assegnazioni non creano etichette)",
+      est.analizzaFile('if stato == "oggi" { }\nlet s = "oggi"\nlet t = "Oggi presto"\n', "X.swift").nonEstratti.map((x) => x.testo).concat(chiavi('let t = "Oggi presto"\n')), ["oggi", "Oggi presto"]);
+    eq("un'etichetta confrontata con == in un altro file esenta le sue occorrenze minuscole", est.analizzaFile('let s = "oggi"\n', "X.swift", est.raccogliEtichette('if stato == "oggi" { }\n')).nonEstratti, []);
+    eq("raccogliEtichette: == e chiavi di dizionario creano etichette, let/var e ?? no", [...est.raccogliEtichette('if a == "uno" {}\nlet d = ["due": 1]\nlet x = "tre"\nlet y = z ?? "quattro"\n')].sort(), ["due", "uno"]);
+    eq("identificatori con trattino, var x: String = \"no\" e c.v(.we, \"no\") sono ignorati",
+      chiavi('let k = "qa-notif-lang"\nlet p = "qa-cat-"\nlet j = "ex-r1"\nvar we: String = "no"\nlet z = c.v(.we, "no")\n'), []);
+  }
 })();
 
 for (const d of tmps) fs.rmSync(d, { recursive: true, force: true });

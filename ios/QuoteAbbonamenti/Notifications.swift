@@ -128,12 +128,41 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         reschedule(AppStore.shared.data)
     }
 
+    static let snoozePrefix = "snooze-"
+    static let categoriaPrefix = "qa-cat-"
+
+    /// Identificatore della categoria: i titoli dei pulsanti "ha pagato", separati da "|".
+    static func idCategoria(_ titoli: [String]) -> String { categoriaPrefix + titoli.joined(separator: "|") }
+
+    /// L'inverso di `idCategoria`: i titoli dei pulsanti "ha pagato" (nil se non e' una categoria dell'app).
+    static func titoliDellaCategoria(_ id: String) -> [String]? {
+        guard id.hasPrefix(categoriaPrefix) else { return nil }
+        let t = id.dropFirst(categoriaPrefix.count).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        return t == [""] ? nil : t
+    }
+
+    /// La categoria con i pulsanti "ha pagato" e "Ricordamelo domani" (quest'ultimo nella lingua attuale).
+    static func categoria(_ id: String, titoli: [String]) -> UNNotificationCategory {
+        var acts = titoli.enumerated().map { j, t in
+            UNNotificationAction(identifier: "pay\(j)", title: t, options: [.authenticationRequired])
+        }
+        acts.append(UNNotificationAction(identifier: "snooze", title: T("Ricordamelo domani"), options: []))
+        return UNNotificationCategory(identifier: id, actions: acts, intentIdentifiers: [], options: [])
+    }
+
     static func reschedule(_ data: AppData) {
         let plan = data.buildSchedule()
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { pending in
             center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(prefix) })
             var cats: [String: UNNotificationCategory] = [:]
+            // Le notifiche rimandate ("snooze-*") restano programmate e usano la categoria della notifica di origine:
+            // si rifanno anche le loro categorie (con il pulsante "Ricordamelo domani" nella lingua attuale),
+            // altrimenti dopo un cambio di lingua perderebbero i pulsanti.
+            for r in pending where r.identifier.hasPrefix(snoozePrefix) {
+                let id = r.content.categoryIdentifier
+                if cats[id] == nil, let titoli = titoliDellaCategoria(id) { cats[id] = categoria(id, titoli: titoli) }
+            }
             let enc = JSONEncoder()
             for (i, n) in plan.enumerated() {
                 let content = UNMutableNotificationContent()
@@ -141,12 +170,9 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
                 content.body = n.body
                 content.sound = .default
                 if !n.actions.isEmpty {
-                    let catId = "qa-cat-" + n.actions.map { $0.title }.joined(separator: "|")
-                    var acts = n.actions.enumerated().map { j, a in
-                        UNNotificationAction(identifier: "pay\(j)", title: a.title, options: [.authenticationRequired])
-                    }
-                    acts.append(UNNotificationAction(identifier: "snooze", title: T("Ricordamelo domani"), options: []))
-                    cats[catId] = UNNotificationCategory(identifier: catId, actions: acts, intentIdentifiers: [], options: [])
+                    let titoli = n.actions.map { $0.title }
+                    let catId = idCategoria(titoli)
+                    cats[catId] = categoria(catId, titoli: titoli)
                     content.categoryIdentifier = catId
                     let payload = n.actions.map { $0.items }
                     if let j = try? enc.encode(payload) { content.userInfo = ["pay": String(decoding: j, as: UTF8.self)] }
@@ -169,7 +195,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         let content = response.notification.request.content
         if id == "snooze" {
             let c = content.mutableCopy() as! UNMutableNotificationContent
-            let req = UNNotificationRequest(identifier: "snooze-\(UUID().uuidString)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 24 * 3600, repeats: false))
+            let req = UNNotificationRequest(identifier: "\(snoozePrefix)\(UUID().uuidString)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 24 * 3600, repeats: false))
             center.add(req)
             completionHandler(); return
         }

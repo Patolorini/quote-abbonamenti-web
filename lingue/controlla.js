@@ -44,7 +44,6 @@ function controllaLingua(lang, fonte, uguali, dict) {
   return err;
 }
 
-const NBSP = "\u00a0";
 /** Chiavi richieste per i testi solo iPhone: { richieste: [...], frammenti: [...] }. */
 function chiaviIos(fonte, iosSrc, iosFonte) {
   const set = new Set(fonte), richieste = new Set(), frammenti = [];

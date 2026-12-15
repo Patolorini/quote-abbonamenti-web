@@ -2,6 +2,7 @@
 name: QuoteAbbonamenti
 options:
   bundleIdPrefix: ch.quoteabbonamenti
+  developmentLanguage: it
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -24,10 +25,12 @@ targets:
       path: QuoteAbbonamenti/Info.plist
       properties:
         CFBundleDisplayName: Remabo
+        CFBundleLocalizations: [it, en, de, fr, es]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: ""
+        # NSFaceIDUsageDescription: il testo in italiano è anche in Localizzazioni/it.lproj/InfoPlist.strings; le altre lingue sono nelle loro cartelle .lproj
         NSFaceIDUsageDescription: Face ID protegge i tuoi abbonamenti e i pagamenti.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

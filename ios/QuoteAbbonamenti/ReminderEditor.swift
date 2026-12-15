@@ -232,7 +232,7 @@ struct ReminderEditor: View {
 
     private func chip(_ text: String, _ sel: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            ScorriSeLungo(text).fs(13, sel ? .bold : .regular)
+            ScorriSeLungo(text, inBottone: true).fs(13, sel ? .bold : .regular)
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(sel ? pal.accent : pal.accentSoft, in: Capsule())
                 .foregroundStyle(sel ? pal.onAccent : pal.accentText)
