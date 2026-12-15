@@ -30,16 +30,16 @@ struct MonthView: View {
         VStack(spacing: 0) {
             TopBar("\(cap(MONTHS[m])) \(y)") {
                 HStack(spacing: 14) {
-                    Button { move(-1) } label: { Image(systemName: "chevron.left").fs(20, .semibold) }.accessibilityLabel("Mese precedente")
-                    if !isCur { Button("Oggi") { store.viewY = now().y; store.viewM = now().mo } }
-                    Button { move(1) } label: { Image(systemName: "chevron.right").fs(20, .semibold) }.accessibilityLabel("Mese successivo")
+                    Button { move(-1) } label: { Image(systemName: "chevron.left").fs(20, .semibold) }.accessibilityLabel(T("Mese precedente"))
+                    if !isCur { Button(T("Oggi")) { store.viewY = now().y; store.viewM = now().mo } }
+                    Button { move(1) } label: { Image(systemName: "chevron.right").fs(20, .semibold) }.accessibilityLabel(T("Mese successivo"))
                 }
             }
             ScrollView {
                 VStack(spacing: 6) {
                     if store.data.subs.isEmpty {
-                        EmptyState(title: "Benvenuto!", text: "Aggiungi gli abbonamenti che dividi con altre persone: l'app ti ricorda chi deve pagare e quanto.",
-                                   actions: [("Aggiungi il primo abbonamento", false, { newSub = true }), ("Prova con dati di esempio", true, { store.loadSample() })])
+                        EmptyState(title: T("Benvenuto!"), text: T("Aggiungi gli abbonamenti che dividi con altre persone: l'app ti ricorda chi deve pagare e quanto."),
+                                   actions: [(T("Aggiungi il primo abbonamento"), false, { newSub = true }), (T("Prova con dati di esempio"), true, { store.loadSample() })])
                     } else {
                         content(y, m)
                     }
@@ -69,7 +69,7 @@ struct MonthView: View {
         let isFuture = D(y, m, 1) > D(n0.y, n0.mo, 1)
 
         if people.isEmpty || (total < 0.005 && pastTotal < 0.005) {
-            SecFoot("Questo mese nessuno deve pagare niente.")
+            SecFoot(T("Questo mese nessuno deve pagare niente."))
         } else {
             summary(m, total: total, paid: paid, pastTotal: pastTotal, lateCount: lateCount, isFuture: isFuture)
             let settledKeys = settledSet(mkey(y, m), people, arrearsKeys: Set(arr.keys))
@@ -100,11 +100,11 @@ struct MonthView: View {
             VStack(alignment: .leading, spacing: 0) {
                 if due < 0.005 && pastTotal < 0.005 {
                     Text(cap(MONTHS[m])).fs(FS.sub).foregroundStyle(pal.ink2)
-                    Text("✓ Tutti in pari").fs(18, .semibold).foregroundStyle(pal.ok)
+                    Text(T("✓ Tutti in pari")).fs(18, .semibold).foregroundStyle(pal.ok)
                         .padding(.top, 2).padding(.bottom, 8)
-                    Text("Incassati \(chf(paid))").fs(FS.sub).foregroundStyle(pal.ink2)
+                    Text(T("Incassati {0}", chf(paid))).fs(FS.sub).foregroundStyle(pal.ink2)
                 } else {
-                    Text("Da incassare a \(MONTHS[m])").fs(FS.sub).foregroundStyle(pal.ink2)
+                    Text(T("Da incassare a {0}", MONTHS[m])).fs(FS.sub).foregroundStyle(pal.ink2)
                     Text(chf(due)).fs(FS.hero, .heavy).monospacedDigit().foregroundStyle(pal.fg)
                         .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 2)
                     GeometryReader { g in
@@ -114,7 +114,7 @@ struct MonthView: View {
                         }
                     }
                     .frame(height: 4).padding(.top, 10).padding(.bottom, 8)
-                    Text("Incassati \(chf(paid)) su \(chf(total))").fs(FS.sub).foregroundStyle(pal.ink2)
+                    Text(T("Incassati {0} su {1}", chf(paid), chf(total))).fs(FS.sub).foregroundStyle(pal.ink2)
                     let r2 = lateLine(lateCount: lateCount, pastTotal: pastTotal, isFuture: isFuture)
                     if !r2.isEmpty {
                         Text(r2).fs(FS.sub).foregroundStyle(pal.late).padding(.top, 2)
@@ -130,8 +130,8 @@ struct MonthView: View {
     private func lateLine(lateCount: Int, pastTotal: Double, isFuture: Bool) -> String {
         if isFuture || (lateCount == 0 && pastTotal < 0.005) { return "" }
         var s = ""
-        if lateCount > 0 { s = lateCount == 1 ? "1 persona in ritardo" : "\(lateCount) persone in ritardo" }
-        if pastTotal >= 0.005 { s += (lateCount > 0 ? " · " : "") + "\(chf(pastTotal)) dai mesi passati" }
+        if lateCount > 0 { s = Tn(lateCount, "{0} persona in ritardo", "{0} persone in ritardo") }
+        if pastTotal >= 0.005 { s += (lateCount > 0 ? " · " : "") + T("{0} dai mesi passati", chf(pastTotal)) }
         return s
     }
 
@@ -145,10 +145,10 @@ struct MonthView: View {
     }
 
     private func statusText(owedSum: Double, past: [Item], late: Int, hdr: PersonHeader) -> String {
-        if owedSum == 0 { return "Pagato" }
-        if !past.isEmpty { return "\(past.count) \(past.count == 1 ? "mese arretrato" : "mesi arretrati") · \(chf(owedSum))" }
-        if late > 0 { return "in ritardo di \(late) \(late == 1 ? "giorno" : "giorni") · \(chf(owedSum))" }
-        if let d = hdr.due { return "entro \(fmtDM(d)) · \(chf(owedSum))" }
+        if owedSum == 0 { return T("Pagato") }
+        if !past.isEmpty { return Tn(past.count, "{0} mese arretrato · {1}", "{0} mesi arretrati · {1}", chf(owedSum)) }
+        if late > 0 { return Tn(late, "in ritardo di {0} giorno · {1}", "in ritardo di {0} giorni · {1}", chf(owedSum)) }
+        if let d = hdr.due { return T("entro {0} · {1}", fmtDM(d), chf(owedSum)) }
         return chf(owedSum)
     }
 
@@ -174,7 +174,7 @@ struct MonthView: View {
                     HStack(spacing: 8) {
                         ActPill(title: "WhatsApp") { open("https://wa.me/\(intlDigits(phone))?text=\(enc(text))") }
                         ActPill(title: "SMS") { open("sms:\(intlDigits(phone).isEmpty ? "" : "+" + intlDigits(phone))&body=\(enc(text))") }
-                        ActPill(title: "Copia") { UIPasteboard.general.string = text; store.show("Messaggio copiato") }
+                        ActPill(title: T("Copia")) { UIPasteboard.general.string = text; store.show(T("Messaggio copiato")) }
                         Spacer(minLength: 0)
                     }.padding(.horizontal, 16).padding(.vertical, 10)
                     Rectangle().fill(pal.sep).frame(height: 0.5).padding(.leading, 16)
@@ -185,8 +185,8 @@ struct MonthView: View {
                     for i in past { d.setPaid(i.y, i.m, i.sub.id, p.key, i.share, true) }
                     store.data = d
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
-                    store.show("\(p.name) ha pagato tutto")
-                }) { LinkText(past.isEmpty ? "Segna tutto pagato" : "Segna tutto pagato · \(chf(owedSum))") }
+                    store.show(T("{0} ha pagato tutto", p.name))
+                }) { LinkText(past.isEmpty ? T("Segna tutto pagato") : T("Segna tutto pagato · {0}", chf(owedSum))) }
                 if !hasPhone { PhoneRow(pk: p.key, name: p.name) }
             }
         }
@@ -195,7 +195,7 @@ struct MonthView: View {
     /// Frase letta da VoiceOver per una quota: nome, importo, stato e (se da pagare) la scadenza o il cambio di prezzo.
     private func itemSpoken(_ it: Item, extra: String?) -> String {
         var t = "\(it.sub.name), \(chf(it.share)), "
-        if let p = it.paid { t += "pagato il \(fmtShort(dateOf(p.on)))" } else { t += "da pagare" + (extra.map { ", " + $0 } ?? "") }
+        if let p = it.paid { t += T("pagato il {0}", fmtShort(dateOf(p.on))) } else { t += T("da pagare") + (extra.map { ", " + $0 } ?? "") }
         return t
     }
 
@@ -215,7 +215,7 @@ struct MonthView: View {
         // per VoiceOver la riga è un solo elemento: "Spotify, CHF 5.75, da pagare", e si tocca due volte per segnare
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(itemSpoken(it, extra: extra))
-        .accessibilityHint(isPaid ? "Tocca due volte per segnare come non pagato" : "Tocca due volte per segnare come pagato")
+        .accessibilityHint(isPaid ? T("Tocca due volte per segnare come non pagato") : T("Tocca due volte per segnare come pagato"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { store.togglePaid(it, pk) }
     }
@@ -238,22 +238,22 @@ struct MonthView: View {
         guard let h = it.sub.history.first(where: { $0.from == nk }) else { return nil }
         let ns: Member? = h.members.first(where: { personKey($0.name) == pk })
         let nv: Double = ns.map { dueShare(effSub(it.sub, nk), $0.share, (m + 1) % 12 + 1) } ?? 0
-        return abs(nv - it.share) > 0.004 ? "Da \(MONTHS[(m + 1) % 12]): \(chf(nv)) (nuovo prezzo)" : nil
+        return abs(nv - it.share) > 0.004 ? T("Da {0}: {1} (nuovo prezzo)", MONTHS[(m + 1) % 12], chf(nv)) : nil
     }
 
     private func dueText(_ it: Item, hdr: PersonHeader) -> String? {
         if it.late > 0 {
             if let hl = hdr.late, hl == it.late { return nil }
-            return "scaduto il \(fmtDM(it.due)) · \(it.late) g di ritardo"
+            return T("scaduto il {0} · {1} g di ritardo", fmtDM(it.due), it.late)
         }
         if let hd = hdr.due, sameDay(it.due, hd) { return nil }
-        return "entro \(fmtDM(it.due))"
+        return T("entro {0}", fmtDM(it.due))
     }
 
     private func rateText(_ it: Item, pk: String, y: Int, m: Int) -> String {
-        if it.sub.split != "rate" { return "rinnovo: quota intera" }
+        if it.sub.split != "rate" { return T("rinnovo: quota intera") }
         let mem: Member? = terms(it.sub, mkey(y, m)).members.first(where: { personKey($0.name) == pk })
-        return "rata di \(chf(mem?.share ?? it.share)) \(PER[it.sub.cycle] ?? "")"
+        return T("rata di {0} {1}", chf(mem?.share ?? it.share), per(it.sub.cycle, .current))
     }
 
     @ViewBuilder private func pastBlock(_ p: Person, _ past: [Item], _ y: Int) -> some View {
@@ -263,7 +263,7 @@ struct MonthView: View {
             withMotion(.easeOut(duration: 0.2)) { if open { expanded.remove(p.key) } else { expanded.insert(p.key) } }
         } label: {
             HStack(spacing: 10) {
-                Text(past.count == 1 ? "1 mese passato non pagato" : "\(past.count) mesi passati non pagati")
+                Text(Tn(past.count, "{0} mese passato non pagato", "{0} mesi passati non pagati"))
                     .foregroundStyle(pal.fg).frame(maxWidth: .infinity, alignment: .leading)
                 Text(chf(sum)).fontWeight(.semibold).monospacedDigit().foregroundStyle(pal.late)
                 Image(systemName: "chevron.right").fs(14, .semibold)
@@ -277,24 +277,25 @@ struct MonthView: View {
                 Row {
                     Button {
                         var d = store.data; d.setPaid(it.y, it.m, it.sub.id, p.key, it.share, true); store.data = d
-                        store.show("\(p.name): \(it.sub.name) di \(MONTHS[it.m]) pagato")
+                        store.show(T("{0}: {1} di {2} pagato", p.name, it.sub.name, MONTHS[it.m]))
                     } label: { CheckCircle(on: false) }
                         .buttonStyle(.plain)
                     Tile(cat: it.sub.cat)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(it.sub.name) · \(MONTHS[it.m])\(it.y != y ? " \(it.y)" : "")").foregroundStyle(pal.fg)
-                        Text("\(it.late) g di ritardo").fs(FS.sub).foregroundStyle(pal.late).lineLimit(1)
+                        Text(T("{0} g di ritardo", it.late)).fs(FS.sub).foregroundStyle(pal.late).lineLimit(1)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Text(chf(it.share)).monospacedDigit().foregroundStyle(pal.fg)
                 }
                 .padding(.leading, 28)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(it.sub.name) di \(MONTHS[it.m])\(it.y != y ? " \(it.y)" : ""), \(chf(it.share)), da pagare, \(it.late) giorni di ritardo")
-                .accessibilityHint("Tocca due volte per segnare come pagato")
+                .accessibilityLabel(T("{0} di {1}{2}, {3}, da pagare, {4}", it.sub.name, MONTHS[it.m], it.y != y ? " \(it.y)" : "", chf(it.share),
+                                      Tn(it.late, "{0} giorno di ritardo", "{0} giorni di ritardo")))
+                .accessibilityHint(T("Tocca due volte per segnare come pagato"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction {
                     var d = store.data; d.setPaid(it.y, it.m, it.sub.id, p.key, it.share, true); store.data = d
-                    store.show("\(p.name): \(it.sub.name) di \(MONTHS[it.m]) pagato")
+                    store.show(T("{0}: {1} di {2} pagato", p.name, it.sub.name, MONTHS[it.m]))
                 }
             }
         }
@@ -303,7 +304,7 @@ struct MonthView: View {
     // MARK: persone in pari
 
     @ViewBuilder private func settledBlock(_ settled: [Person], _ y: Int, _ m: Int) -> some View {
-        SecHead(text: "In pari")
+        SecHead(text: T("In pari"))
         Card {
             ForEach(Array(settled.enumerated()), id: \.element.id) { i, p in
                 let isOpen = expandedPaid.contains(p.key)
@@ -324,7 +325,7 @@ struct MonthView: View {
                     .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(p.name), in pari, \(chf(paidSum))")
+                .accessibilityLabel(T("{0}, in pari, {1}", p.name, chf(paidSum)))
                 if isOpen || !lastPerson { Rectangle().fill(pal.sep).frame(height: 0.5).padding(.leading, 16) }
                 if isOpen {
                     ForEach(Array(p.items.enumerated()), id: \.element.id) { j, it in
@@ -346,7 +347,7 @@ struct PhoneRow: View {
     let name: String
     var body: some View {
         Row(last: true) {
-            Text("Numero").foregroundStyle(pal.fg)
+            Text(T("Numero")).foregroundStyle(pal.fg)
             PhoneField(pk: pk, name: name, fromMonth: true)
         }
     }
@@ -365,17 +366,17 @@ struct PhoneField: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            TextField("Aggiungi numero", text: $text)
+            TextField(T("Aggiungi numero"), text: $text)
                 .keyboardType(.phonePad).textContentType(.telephoneNumber)
                 .multilineTextAlignment(.trailing).foregroundStyle(phoneIsValid(text) ? pal.accentText : pal.late)
                 .focused($focused)
-                .accessibilityLabel("Numero di \(name)")
+                .accessibilityLabel(T("Numero di {0}", name))
                 .onAppear { text = store.data.contacts[pk] ?? "" }
                 .onSubmit { saveNumber() }
                 .onChange(of: focused) { _, isFocused in if !isFocused { saveNumber() } }
                 .onDisappear { saveNumber() }
             if focused {
-                Button("Salva") { focused = false }
+                Button(T("Salva")) { focused = false }
                     .fs(FS.sub, .semibold).foregroundStyle(pal.accentText).buttonStyle(.plain)
             }
         }
@@ -385,11 +386,11 @@ struct PhoneField: View {
         let v = text.jsTrimmed
         if (store.data.contacts[pk] ?? "") == v { return }
         if !phoneIsValid(v) { // più di 15 cifre non è un numero: non si salva, si torna a quello di prima
-            store.show("Numero troppo lungo: al massimo \(MAX_PHONE_DIGITS) cifre")
+            store.show(T("Numero troppo lungo: al massimo {0} cifre", MAX_PHONE_DIGITS))
             text = store.data.contacts[pk] ?? ""
             return
         }
         if v.isEmpty { store.data.contacts.removeValue(forKey: pk) } else { store.data.contacts[pk] = v }
-        if !v.isEmpty { store.show(fromMonth ? "Numero salvato · lo cambi in Impostazioni" : "Numero salvato") }
+        if !v.isEmpty { store.show(fromMonth ? T("Numero salvato · lo cambi in Impostazioni") : T("Numero salvato")) }
     }
 }

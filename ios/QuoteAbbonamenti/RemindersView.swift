@@ -14,16 +14,17 @@ struct CalendarGrid: View {
         let n = daysIn(y, m), offset = (D(y, m, 1).wd + 6) % 7
         VStack(spacing: 8) {
             HStack {
-                Button { step(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Mese precedente")
+                Button { step(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel(T("Mese precedente"))
                 Spacer()
                 Text(verbatim: "\(cap(MONTHS[m])) \(y)").fs(16, .bold).foregroundStyle(pal.fg)
                 Spacer()
-                Button { step(1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Mese successivo")
+                Button { step(1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel(T("Mese successivo"))
             }.foregroundStyle(pal.accentText).fs(17, .semibold)
             // griglia a settimane: ogni casella ha un identificativo unico (con LazyVGrid i giorni si confondevano)
             HStack(spacing: 2) {
                 ForEach(0..<7, id: \.self) { i in
-                    Text(String(Array("LMMGVSD")[i])).fs(11, .semibold).foregroundStyle(pal.ink2).frame(maxWidth: .infinity)
+                    // iniziale del giorno nella lingua, da lunedì (italiano: L M M G V S D)
+                    Text(String(WD[(i + 1) % 7].prefix(1)).uppercased()).fs(11, .semibold).foregroundStyle(pal.ink2).frame(maxWidth: .infinity)
                 }
             }
             let cells: [Int] = Array(repeating: 0, count: offset) + Array(1...n) + (ghostTo > n ? Array((n + 1)...ghostTo).map { -$0 } : [])
@@ -60,7 +61,7 @@ struct CalendarGrid: View {
             }
             .overlay(alignment: .bottom) { if mk.contains("dot") { Circle().fill(pal.warn).frame(width: 5, height: 5).offset(y: 4) } }
             .frame(height: 36)
-        if let onPick { Button { onPick(d) } label: { label }.buttonStyle(.plain).accessibilityLabel("\(d) \(MONTHS[m])") } else { label }
+        if let onPick { Button { onPick(d) } label: { label }.buttonStyle(.plain).accessibilityLabel(fmtLong(date)) } else { label }
     }
 
     private func step(_ k: Int) { let dd = D(y, m + k, 1); y = dd.y; m = dd.mo }
@@ -77,18 +78,18 @@ struct RemindersView: View {
     var body: some View {
         @Bindable var st = store
         VStack(spacing: 0) {
-            TopBar("Promemoria") {
-                Button { newOne = true } label: { Image(systemName: "plus").fs(24, .medium) }.accessibilityLabel("Nuovo promemoria")
+            TopBar(T("Promemoria")) {
+                Button { newOne = true } label: { Image(systemName: "plus").fs(24, .medium) }.accessibilityLabel(T("Nuovo promemoria"))
             }
             ScrollView {
                 VStack(spacing: 6) {
                     if auth == .denied || auth == .notDetermined {
-                        Card { Row(last: true, action: askPermission) { LinkText(auth == .denied ? "Attiva le notifiche nelle Impostazioni di iPhone" : "Attiva le notifiche") } }
-                        SecFoot("Serve il tuo permesso perché l'app possa avvisarti nei giorni scelti.")
+                        Card { Row(last: true, action: askPermission) { LinkText(auth == .denied ? T("Attiva le notifiche nelle Impostazioni di iPhone") : T("Attiva le notifiche")) } }
+                        SecFoot(T("Serve il tuo permesso perché l'app possa avvisarti nei giorni scelti."))
                     }
                     if store.data.reminders.isEmpty {
-                        EmptyState(title: "Nessun promemoria", text: "Scegli tu il giorno: uno solo per tutti gli abbonamenti, oppure uno diverso per ogni rinnovo.",
-                                   actions: [("Promemoria il 1° del mese alle 09:00", false, {
+                        EmptyState(title: T("Nessun promemoria"), text: T("Scegli tu il giorno: uno solo per tutti gli abbonamenti, oppure uno diverso per ogni rinnovo."),
+                                   actions: [(T("Promemoria il 1° del mese alle 09:00"), false, {
                                        var r = Reminder(); r.day = 1; store.data.reminders.append(r); askPermission()
                                    })])
                     } else {
@@ -103,14 +104,14 @@ struct RemindersView: View {
                             let pastList: [String] = pastReminders(store.remY, store.remM)
                             if !pastList.isEmpty {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Già passati a \(MONTHS[store.remM])").fs(FS.sub, .semibold).foregroundStyle(pal.fg)
+                                    Text(T("Già passati a {0}", MONTHS[store.remM])).fs(FS.sub, .semibold).foregroundStyle(pal.fg)
                                     ForEach(pastList.indices, id: \.self) { i in Text(pastList[i]).fs(FS.sub).foregroundStyle(pal.fg) }
                                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 12)
                             }
                         }
-                        SecHead(text: "I tuoi promemoria")
+                        SecHead(text: T("I tuoi promemoria"))
                         list
-                        SecFoot("Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato.")
+                        SecFoot(T("Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato."))
                     }
                 }.screen().padding(.bottom, 24).padding(.top, 6)
             }
@@ -131,7 +132,7 @@ struct RemindersView: View {
         let n = now()
         var out: [String] = []
         for r in store.data.reminders {
-            let name = r.label.isEmpty ? (r.all ? "Tutti gli abbonamenti" : store.data.subsOf(r).map(\.name).joined(separator: ", ")) : r.label
+            let name = r.label.isEmpty ? (r.all ? T("Tutti gli abbonamenti") : store.data.subsOf(r).map(\.name).joined(separator: ", ")) : r.label
             for x in shownIn(r, y, m) where x < n { out.append("\(name) · \(fmtShort(x)), \(two(x.hh)):\(two(x.mi))") }
         }
         return out
@@ -154,7 +155,7 @@ struct RemindersView: View {
                             if !det.isEmpty { Text(det).fs(FS.sub).foregroundStyle(pal.ink2) }
                         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }.buttonStyle(.plain).opacity(r.on && !ended ? 1 : 0.55)
-                    if ended { Badge(text: "Terminato", kind: "mid") }
+                    if ended { Badge(text: T("Terminato"), kind: "mid") }
                     else {
                         Toggle("", isOn: Binding(get: { r.on }, set: { v in if let j = store.data.reminders.firstIndex(where: { $0.id == r.id }) { store.data.reminders[j].on = v } }))
                             .labelsHidden().tint(pal.accent)
@@ -167,15 +168,15 @@ struct RemindersView: View {
     private func details(_ r: Reminder, _ ended: Bool) -> String {
         var parts: [String] = []
         let last = lastOcc(r), nx = nextOcc(r, 1).first
-        if ended { parts.append("Terminato il \(last.map(withYear) ?? "")") }
-        else if !r.on { parts.append("In pausa") }
+        if ended { parts.append(T("Terminato il {0}", last.map(withYear) ?? "")) }
+        else if !r.on { parts.append(T("In pausa")) }
         else {
-            if let nx, r.rep == "mese" { parts.append("Prossimo: \(fmtShort(nx))") }
-            if let last, r.rep == "mese" { parts.append("fino a \(withYear(last))") }
+            if let nx, r.rep == "mese" { parts.append(T("Prossimo: {0}", fmtShort(nx))) }
+            if let last, r.rep == "mese" { parts.append(T("fino a {0}", withYear(last))) }
         }
         if !r.all {
             let names = store.data.subsOf(r).map(\.name).joined(separator: ", ")
-            parts.append(names.isEmpty ? "Nessun abbonamento" : names)
+            parts.append(names.isEmpty ? T("Nessun abbonamento") : names)
         }
         return parts.joined(separator: " · ")
     }
@@ -186,9 +187,9 @@ struct CalendarLegend: View {
     @Environment(\.pal) private var pal
     var body: some View {
         HStack(spacing: 14) {
-            item("in arrivo") { Circle().fill(pal.accent) }
-            item("in pausa") { Circle().fill(pal.accentSoft) }
-            item("passato") { Circle().strokeBorder(pal.accent, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])) }
+            item(T("in arrivo")) { Circle().fill(pal.accent) }
+            item(T("in pausa")) { Circle().fill(pal.accentSoft) }
+            item(T("passato")) { Circle().strokeBorder(pal.accent, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])) }
             Spacer(minLength: 0)
         }
         .fs(FS.min).foregroundStyle(pal.ink2)

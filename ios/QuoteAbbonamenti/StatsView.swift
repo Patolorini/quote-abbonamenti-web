@@ -10,11 +10,11 @@ struct StatsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TopBar("Statistiche")
+            TopBar(T("Statistiche"))
             ScrollView {
                 VStack(spacing: 6) {
                     if store.data.subs.isEmpty {
-                        EmptyState(title: "Ancora niente da mostrare", text: "Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale.", actions: [("Prova con dati di esempio", true, { store.loadSample() })])
+                        EmptyState(title: T("Ancora niente da mostrare"), text: T("Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale."), actions: [(T("Prova con dati di esempio"), true, { store.loadSample() })])
                     } else { content }
                 }.screen().padding(.bottom, 24).padding(.top, 6)
             }
@@ -35,7 +35,7 @@ struct StatsView: View {
 
         Card { summary(mine: mine, all: all) }
 
-        SecHead(text: "La tua spesa per tipo")
+        SecHead(text: T("La tua spesa per tipo"))
         Card {
             HStack(spacing: 14) {
                 ZStack {
@@ -46,7 +46,7 @@ struct StatsView: View {
                         .lineLimit(1).minimumScaleFactor(0.7).frame(width: 54)
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    if byCat.isEmpty { Text("La tua parte è zero: paghi tutto con gli altri.").fs(13).foregroundStyle(pal.ink2) }
+                    if byCat.isEmpty { Text(T("La tua parte è zero: paghi tutto con gli altri.")).fs(13).foregroundStyle(pal.ink2) }
                     ForEach(byCat, id: \.0) { c in
                         HStack(spacing: 6) {
                             Circle().fill(Color(hex: CATS[c.0]?.color ?? "#8A8A8E")).frame(width: 8, height: 8)
@@ -60,27 +60,29 @@ struct StatsView: View {
         }
 
         let months = (0..<6).reversed().map { i in D(now().y, now().mo - i, 1) }
+        // i due nomi della legenda sono anche le chiavi dei colori: stessa traduzione in tutti e due i posti
+        let paidName = T("Incassato"), missingName = T("Mancante")
         let bars: [Bar] = months.flatMap { dd -> [Bar] in
             let its = store.people(dd.y, dd.mo).flatMap(\.items)
             let paid = its.filter { $0.paid != nil }.reduce(0) { $0 + $1.share }, tot = its.reduce(0) { $0 + $1.share }
-            let lab = String(MONTHS[dd.mo].prefix(3))
-            return [Bar(month: lab, kind: "Incassato", value: paid), Bar(month: lab, kind: "Mancante", value: tot - paid)]
+            let lab = monthsShort(.current)[dd.mo]
+            return [Bar(month: lab, kind: paidName, value: paid), Bar(month: lab, kind: missingName, value: tot - paid)]
         }
-        SecHead(text: "Incassi degli ultimi 6 mesi (CHF)")
+        SecHead(text: T("Incassi degli ultimi 6 mesi (CHF)"))
         Card {
             Chart(bars) { b in
-                BarMark(x: .value("Mese", b.month), y: .value("CHF", b.value), width: .ratio(0.6))
-                    .foregroundStyle(by: .value("Tipo", b.kind))
+                BarMark(x: .value(LocalizedStringKey(T("Mese")), b.month), y: .value("CHF", b.value), width: .ratio(0.6))
+                    .foregroundStyle(by: .value(LocalizedStringKey(T("Tipo")), b.kind))
                     .cornerRadius(3)
             }
-            .chartForegroundStyleScale(["Incassato": pal.accent, "Mancante": pal.track])
+            .chartForegroundStyleScale([paidName: pal.accent, missingName: pal.track])
             .chartLegend(position: .bottom, alignment: .leading)
             .frame(height: 190).padding(16)
         }
 
         punctuality(months)
 
-        SecHead(text: "Più cari (al mese)")
+        SecHead(text: T("Più cari (al mese)"))
         let ranked = data.subs.map { ($0, monthly(effSub($0, k), terms($0, k).total)) }.sorted { $0.1 > $1.1 }.prefix(5)
         let mx: Double = max(0.01, ranked.first?.1 ?? 1)
         Card {
@@ -109,34 +111,34 @@ struct StatsView: View {
                 .sorted { $0.unpaid != $1.unpaid ? $0.unpaid < $1.unpaid : $0.avg < $1.avg }
         }()
         if !rows.isEmpty {
-            SecHead(text: "Puntualità")
+            SecHead(text: T("Puntualità"))
             Card {
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, x in
                     Row(last: i == rows.count - 1) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(x.name).fontWeight(.bold).foregroundStyle(pal.fg)
-                            Text("\(x.n) pagamenti" + (x.unpaid > 0 ? " · \(x.unpaid) scaduti non pagati" : "")).fs(13).foregroundStyle(x.unpaid > 0 ? pal.late : pal.ink2)
+                            Text(Tn(x.n, "{0} pagamento", "{0} pagamenti") + (x.unpaid > 0 ? " · " + Tn(x.unpaid, "{0} scaduto non pagato", "{0} scaduti non pagati") : "")).fs(13).foregroundStyle(x.unpaid > 0 ? pal.late : pal.ink2)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         let dd = Int(x.avg.rounded())
-                        Badge(text: x.n == 0 ? "—" : x.avg < 1 ? "Puntuale" : "in media \(dd) \(dd == 1 ? "giorno" : "giorni") dopo", kind: x.n == 0 ? "mid" : x.avg < 1 ? "ok" : x.avg > 7 ? "bad" : "mid")
+                        Badge(text: x.n == 0 ? "—" : x.avg < 1 ? T("Puntuale") : Tn(dd, "in media {0} giorno dopo", "in media {0} giorni dopo"), kind: x.n == 0 ? "mid" : x.avg < 1 ? "ok" : x.avg > 7 ? "bad" : "mid")
                     }
                 }
             }
-            SecFoot("Il ritardo si conta dalla scadenza: il giorno del primo promemoria del mese.")
+            SecFoot(T("Il ritardo si conta dalla scadenza: il giorno del primo promemoria del mese."))
         }
     }
 
     /// Card a colonna unica: la tua parte al mese, all'anno, il risparmio e il totale.
     private func summary(mine: Double, all: Double) -> some View {
         let heroText: Text = Text(chf(mine)).font(.system(size: heroSize, weight: .heavy)).foregroundColor(pal.fg)
-            + Text(" al mese").font(.system(size: bodySize, weight: .regular)).foregroundColor(pal.ink2)
-        let yearText: Text = Text("\(chf(mine * 12)) all'anno · ").foregroundColor(pal.ink2)
-            + Text("risparmi \(chf((all - mine) * 12))").fontWeight(.semibold).foregroundColor(pal.ok)
+            + Text(" " + T("al mese")).font(.system(size: bodySize, weight: .regular)).foregroundColor(pal.ink2)
+        let yearText: Text = Text(T("{0} all'anno", chf(mine * 12)) + " · ").foregroundColor(pal.ink2)
+            + Text(T("risparmi {0}", chf((all - mine) * 12))).fontWeight(.semibold).foregroundColor(pal.ok)
         return VStack(alignment: .leading, spacing: 2) {
-            Text("La tua parte").fs(FS.sub).foregroundStyle(pal.ink2)
+            Text(T("La tua parte")).fs(FS.sub).foregroundStyle(pal.ink2)
             heroText.monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).padding(.bottom, 6)
             yearText.fs(FS.sub)
-            Text("In tutto ≈ \(chf(all)) al mese").fs(FS.sub).foregroundStyle(pal.ink2)
+            Text(T("In tutto ≈ {0} al mese", chf(all))).fs(FS.sub).foregroundStyle(pal.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
