@@ -77,12 +77,17 @@ const ECCEZIONI = [
   { testo: "Marco", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
   { testo: "Giulia", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
   { testo: "Luca", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
+  { testo: "Italiano", perche: "LANG_NAMES: nome della lingua scritto nella propria lingua, nel selettore Lingua (non si traduce, non e' una chiave)" },
+  { testo: "English", perche: "LANG_NAMES: nome della lingua scritto nella propria lingua, nel selettore Lingua (non si traduce, non e' una chiave)" },
+  { testo: "Deutsch", perche: "LANG_NAMES: nome della lingua scritto nella propria lingua, nel selettore Lingua (non si traduce, non e' una chiave)" },
+  { testo: "Français", perche: "LANG_NAMES: nome della lingua scritto nella propria lingua, nel selettore Lingua (non si traduce, non e' una chiave)" },
+  { testo: "Español", perche: "LANG_NAMES: nome della lingua scritto nella propria lingua, nel selettore Lingua (non si traduce, non e' una chiave)" },
 ];
 /** Chiavi che la visita deve aver incontrato per ogni area fatta (testi che passano da T/Tn a tempo di esecuzione). */
 const CHIAVI_ATTESE = {
   a: ["Sblocca", "Entra", "Come funziona · meno di 2 minuti", "Codice sbagliato", "Questo mese", "Impostazioni", "Messaggio copiato", "Prima scegli un codice di riserva"],
   b: ["Benvenuto!", "Segna tutto pagato", "Incassati {0} su {1}", "Da incassare a {0}", "Ciao {0}! Quote abbonamenti di {1} {2}:", "Totale: {0}.", "Era da pagare entro {0}.", "Puoi mandarmeli quando riesci? Grazie!", "Copia", "WhatsApp a {0}", "In pari", "{0} persona in ritardo"],
-  d: ["Statistiche", "La tua parte", "La tua spesa per tipo", "Puntualità", "Nuovo promemoria", "Modifica promemoria", "Ripetizione", "Se cade di sabato o domenica", "Tema", "Colori", "Alpino", "Predefinito", "Del colore", "Accesso", "Backup", "Importa backup", "Esporta backup", "Aiuto", "Cancella tutti i dati", "Dati cancellati", "Backup importato", "Questo file non è un backup di Remabo", "Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni"],
+  d: ["Lingua", "Automatica", "In uso: {0}", "Statistiche", "La tua parte", "La tua spesa per tipo", "Puntualità", "Nuovo promemoria", "Modifica promemoria", "Ripetizione", "Se cade di sabato o domenica", "Tema", "Colori", "Alpino", "Predefinito", "Del colore", "Accesso", "Backup", "Importa backup", "Esporta backup", "Aiuto", "Cancella tutti i dati", "Dati cancellati", "Backup importato", "Questo file non è un backup di Remabo", "Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni"],
   c: ["Nuovo abbonamento", "Aggiungi abbonamento", "Nessun abbonamento", "Modifica", "Salva", "Tipo", "Musica", "Internet e telefono", "Costo mensile", "Elimina abbonamento", "Tocca di nuovo per eliminare", "La tua quota: {0} {1}.", "Con chi lo dividi", "{0} giorni prima"],
 };
 
@@ -400,7 +405,7 @@ function confrontaRegistri(atteso, ottenuto) {
       const WDC = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"], WDL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
       const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
       // parole che sono dati o nomi propri e non si traducono (nomi scritti dall'utente, servizi, mesi e giorni: Task 4)
-      const DATI = ["Netflix", "Spotify", "Dropbox", "Luca", "Marta", "Anna", "Rata auto", "Mio nome", "079 111 22 33", "CHF", "Remabo", "WhatsApp", "SMS", "TWINT", "IBAN", ...MESI, ...MESI.map(cap), ...MESI.map((x) => x.slice(0, 3)), ...MESI.map((x) => cap(x.slice(0, 3))), ...WDC, ...WDC.map(cap), ...WDL, ...WDL.map(cap)].sort((a, c) => c.length - a.length);
+      const DATI = ["Italiano", "English", "Deutsch", "Français", "Español" /* nomi delle lingue nel selettore: ognuno nella propria lingua, non si traducono */, "Netflix", "Spotify", "Dropbox", "Luca", "Marta", "Anna", "Rata auto", "Mio nome", "079 111 22 33", "CHF", "Remabo", "WhatsApp", "SMS", "TWINT", "IBAN", ...MESI, ...MESI.map(cap), ...MESI.map((x) => x.slice(0, 3)), ...MESI.map((x) => cap(x.slice(0, 3))), ...WDC, ...WDC.map(cap), ...WDL, ...WDL.map(cap)].sort((a, c) => c.length - a.length);
       const senzaDati = (t) => { let x = t; for (const d of DATI) x = x.replace(new RegExp(`(?<![A-Za-zÀ-ÿ])${d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-zÀ-ÿ])`, "g"), " "); return x; };
       const nonTradotte = (testi) => testi.filter((t) => !t.includes("DE:") && /[A-Za-zÀ-ÿ]{2,}/.test(senzaDati(t)));
       const dati = L.base({
