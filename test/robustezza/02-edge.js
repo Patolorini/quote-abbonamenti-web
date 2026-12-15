@@ -23,7 +23,7 @@ async function overflow(page) {
       const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
       if (!own.length) continue;
       const cs = getComputedStyle(e); if (cs.textOverflow === 'ellipsis') continue;
-      { const sc = e.closest('.scorri'); if (sc && (cs.animationName === 'scorri' || getComputedStyle(sc).overflowX === 'auto') && sc.scrollWidth > sc.clientWidth) continue; } // il testo scorre dentro la casella (animato, o a mano con "Riduci movimento"): non e' tagliato
+      { const sc = e.closest('.scorri'); if (sc && (/^scorri/.test(cs.animationName) || getComputedStyle(sc).overflowX === 'auto') && sc.scrollWidth > sc.clientWidth) continue; } // il testo scorre dentro la casella (animato, o a mano con "Riduci movimento"): non e' tagliato
       const rg = document.createRange(); rg.selectNodeContents(e); const tr = rg.getBoundingClientRect();
       let a = e.parentElement; while (a && getComputedStyle(a).overflow === 'visible') a = a.parentElement;
       if (!a) continue; const ar = a.getBoundingClientRect();

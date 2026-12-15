@@ -35,7 +35,7 @@ button, input, select { font: inherit; color: inherit }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column }
 .top { padding: calc(14px + env(safe-area-inset-top, 0px)) var(--sr) 4px var(--sl); display: flex; align-items: center; gap: 8px; flex: none }
 .top h1 { font-size: var(--fs-title); font-weight: 800; margin: 0; flex: 1; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden }
-.iconbtn { border: 0; background: none; color: var(--accent-ink); font-size: 1rem; padding: 8px 6px; cursor: pointer; border-radius: 8px; white-space: nowrap }
+.iconbtn { border: 0; background: none; color: var(--accent-ink); font-size: 1rem; padding: 8px 6px; cursor: pointer; border-radius: 8px; white-space: nowrap; min-width: 0 }
 html.has-deco .iconbtn { background: color-mix(in srgb, var(--cell) 80%, transparent) } /* sopra petali e luci del tema il tasto resta leggibile */
 .iconbtn.big { font-size: 1.7rem; line-height: 1; padding: 2px 8px }
 .view { flex: 1; overflow-y: auto; padding: 4px var(--sr) 24px var(--sl); overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch }
@@ -98,6 +98,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .ico .f { fill: currentColor; stroke: none }
 .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; padding: 12px }
 .cat { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .72rem; cursor: pointer; padding: 6px 2px; border-radius: 12px }
+.cat > span, .theme > span:last-child { max-width: 100% } /* il nome non allarga la cella: una parola troppo lunga scorre (.scorri) */
 .cat .tile { width: 42px; height: 42px; border-radius: 11px }
 .cat .tile svg { width: 24px; height: 24px }
 .tile.art { overflow: hidden; isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black) }
@@ -125,7 +126,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .amt.paid { color: var(--ink2) }
 .paidname { color: var(--ink2) }
 .acts { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 10px 16px; position: relative }
-.act { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent-ink) 60%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
+.act { flex: none; max-width: 100%; white-space: nowrap; height: 34px; padding: 0 14px; border-radius: 999px; text-align: center; background: var(--accent-soft); color: color-mix(in srgb, var(--accent-ink) 60%, var(--fg)); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer }
 .per { display: block; font-size: var(--fs-min); color: var(--ink2); text-align: right }
 
 /* calendario */
@@ -184,7 +185,7 @@ button.d { cursor: pointer }
 .chart svg { width: 100%; height: auto; display: block }
 .key { display: flex; gap: 14px; font-size: var(--fs-min); color: var(--ink2); padding: 0 16px 10px }
 .key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px }
-.badge { font-size: var(--fs-min); font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex: none }
+.badge { font-size: var(--fs-min); font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex: none; max-width: 100% }
 .ttl { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0 }
 .ttl > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap }
 .ttl .badge { font-weight: 700 }
@@ -362,8 +363,8 @@ html.privacy body { background: var(--bg) }
    Solo se serve: la classe .scorri e l'involucro .sc-in ci sono solo quando il testo e' piu' largo della casella; --dx = di quanti px, --dur = durata (circa 12 px/s, pausa agli estremi).
    Si ferma al tocco (:active), con la tastiera (:focus-visible) e col mouse. Con "Riduci movimento" non si muove da solo e si scorre a mano. */
 .scorri { overflow: hidden; white-space: nowrap; text-overflow: clip }
-.scorri > .sc-in { display: inline-block; width: max-content; will-change: transform; animation: scorri var(--dur, 6s) linear infinite alternate }
-@keyframes scorri { 0%, 15% { transform: translateX(0) } 85%, 100% { transform: translateX(calc(-1 * var(--dx, 0px))) } }
+.scorri > .sc-in { display: inline-block; width: max-content; animation: var(--kf, scorri) var(--dur, 6s) linear infinite alternate } /* --kf: i keyframe con la sosta giusta per questa casella (scorriKeyframes) */
+@keyframes scorri { /* ripiego se manca --kf */ 0%, 15% { transform: translateX(0) } 85%, 100% { transform: translateX(calc(-1 * var(--dx, 0px))) } }
 .scorri:active > .sc-in, .scorri:focus-visible > .sc-in { animation-play-state: paused }
 .scorri:has(:focus-visible) > .sc-in { animation-play-state: paused }
 @media (hover: hover) { .scorri:hover > .sc-in { animation-play-state: paused } }
@@ -480,8 +481,19 @@ const round2 = (x) => Math.round(x * 100) / 100;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 // ---------- testi che non entrano nella casella: scorrono (CSS: .scorri, .sc-in, @keyframes scorri) ----------
 /** Le caselle a una riga dove un testo tradotto (o scritto dall'utente) puo' essere piu' largo dello spazio: sono quelle che prima mostravano i puntini, piu' i pulsanti. */
-const SCORRI_SEL = ".top h1, .sechead .nm, .row > label:not(.grow), .sub.one, .legend div > span, .ttl > span:first-child, .tabbar button > span, .sheet .bar2 .t, .seg button, .chip, .btn, .tut .tfoot .next, .tut .tfoot .alt, .lock .unlock";
-const SCORRI_VEL = 12, SCORRI_MIN = 4, SCORRI_EXTRA = 2.4; // px al secondo; durata minima (s); pausa totale per giro (s)
+const SCORRI_SEL = ".top h1, .sechead .nm, .row > label:not(.grow), .sub.one, .legend div > span, .ttl > span:first-child, .tabbar button > span, .sheet .bar2 .t, .seg button, .chip, .btn, .tut .tfoot .next, .tut .tfoot .alt, .lock .unlock, .badge, .iconbtn, .act, .cat > span, .theme > span:last-child";
+const SCORRI_VEL = 12, SCORRI_SOSTA = 1.2; // px al secondo; sosta (s) a ciascun estremo, qualunque sia la lunghezza del testo
+const scorriKf = new Set(); let scorriStile = null;
+/** I keyframe di una casella: sosta p (in decimi di %) a ogni capo del giro. Le percentuali non accettano var(): una regola @keyframes per ogni valore (arrotondato) di p, create al bisogno. Ritorna il nome. */
+function scorriKeyframes(p) {
+  if (!scorriKf.has(p)) {
+    if (!scorriStile) { scorriStile = document.createElement("style"); scorriStile.id = "scorri-kf"; document.head.appendChild(scorriStile); }
+    const a = p / 10, b = 100 - a;
+    scorriStile.sheet.insertRule(`@keyframes scorri-${p} { 0%, ${a}% { transform: translateX(0) } ${b}%, 100% { transform: translateX(calc(-1 * var(--dx, 0px))) } }`, scorriStile.sheet.cssRules.length);
+    scorriKf.add(p);
+  }
+  return "scorri-" + p;
+}
 const scorriTab = new WeakMap(); // caselle a cui (con "Riduci movimento") abbiamo dato il tabindex: valore di prima (null = nessuno)
 const FOCALIZZABILE = "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1']), [role=button], [role=radio], [role=checkbox], [role=switch], [role=tab], [role=link]";
 const scorriInvolucro = (box) => (box.childNodes.length === 1 && box.firstChild.nodeType === 1 && box.firstChild.classList.contains("sc-in") ? box.firstChild : null);
@@ -489,24 +501,28 @@ const scorriInvolucro = (box) => (box.childNodes.length === 1 && box.firstChild.
 function scorriDx(box) {
   if (!box.getClientRects().length) return 0; // nascosta
   const sc = scorriInvolucro(box);
-  if (!sc) { const d = box.scrollWidth - box.clientWidth; return d > 1 ? d : 0; }
+  if (!sc) { const d = box.scrollWidth - box.clientWidth; return d > 0.5 ? d : 0; }
   const cs = getComputedStyle(box), libero = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), d = sc.getBoundingClientRect().width - libero;
-  return d > 1 ? d : 0;
+  return d > 0.5 ? d : 0;
 }
 function scorriApplica(box, dx) {
   let sc = scorriInvolucro(box);
   if (dx > 0) {
     if (!sc) { sc = document.createElement("span"); sc.className = "sc-in"; while (box.firstChild) sc.appendChild(box.firstChild); box.appendChild(sc); }
     box.classList.add("scorri");
-    box.style.setProperty("--dx", Math.ceil(dx) + "px");
-    box.style.setProperty("--dur", Math.max(SCORRI_MIN, dx / SCORRI_VEL + SCORRI_EXTRA).toFixed(1) + "s");
+    dx = Math.ceil(dx);
+    box.style.setProperty("--dx", dx + "px");
+    // un giro (andata o ritorno) dura: moto a 12 px/s + due soste di meta' sosta ai capi; con andata e ritorno alternati ogni estremo si ferma SCORRI_SOSTA secondi in tutto
+    const dur = dx / SCORRI_VEL + SCORRI_SOSTA;
+    box.style.setProperty("--dur", dur.toFixed(2) + "s");
+    box.style.setProperty("--kf", scorriKeyframes(Math.max(1, Math.round(1000 * (SCORRI_SOSTA / 2) / dur))));
     // con "Riduci movimento" la casella si scorre a mano: una casella che non e' gia' raggiungibile da tastiera (non e' un pulsante, un link, un campo) riceve tabindex="0" (axe: scrollable-region-focusable)
     const ridotto = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (ridotto && !box.matches(FOCALIZZABILE)) { if (!scorriTab.has(box)) scorriTab.set(box, box.getAttribute("tabindex")); box.tabIndex = 0; }
     else if (!ridotto && scorriTab.has(box)) scorriLibera(box);
   } else if (box.classList.contains("scorri") || sc) {
     if (sc) { while (sc.firstChild) box.insertBefore(sc.firstChild, sc); sc.remove(); }
-    box.classList.remove("scorri"); box.style.removeProperty("--dx"); box.style.removeProperty("--dur");
+    box.classList.remove("scorri"); box.style.removeProperty("--dx"); box.style.removeProperty("--dur"); box.style.removeProperty("--kf");
     if (!box.getAttribute("style")) box.removeAttribute("style");
     scorriLibera(box);
   }
@@ -516,7 +532,7 @@ function scorriLibera(box) { if (!scorriTab.has(box)) return; const v = scorriTa
 function scorriSeLungo(box) { scorriApplica(box, scorriDx(box)); }
 /** Su tutte le caselle di `root`: prima si legge tutto (una sola misura), poi si scrive (niente layout continuo). Chiamata dopo render, apertura dei fogli, blocco, cambio lingua, ridimensionamento. */
 function scorriTutto(root = document) {
-  const boxes = [...root.querySelectorAll(SCORRI_SEL)].filter((b) => !b.classList.contains("sc-in"));
+  const boxes = [...root.querySelectorAll(SCORRI_SEL)].filter((b) => !b.classList.contains("sc-in") && b.textContent.trim()); // le caselle senza testo (solo icona) non scorrono
   const dx = boxes.map(scorriDx);
   const nuove = [];
   boxes.forEach((b, i) => { const era = !!scorriInvolucro(b); scorriApplica(b, dx[i]); if (dx[i] > 0 && !era) nuove.push(b); });

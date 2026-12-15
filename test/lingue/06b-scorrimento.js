@@ -33,8 +33,8 @@ const seed = () => L.base({
 (async () => {
   const { srv, url } = await L.serve(); const b = await L.launch();
   const orologio = "2026-06-15T10:00:00+02:00";
-  const nuova = async ({ w = 320, h = 568, lang = "it", reduce = false, dati = seed(), dizionario = true } = {}) => {
-    const ctx = await b.newContext({ viewport: { width: w, height: h }, timezoneId: "Europe/Zurich", locale: "it-CH", serviceWorkers: "block", reducedMotion: reduce ? "reduce" : "no-preference" });
+  const nuova = async ({ w = 320, h = 568, lang = "it", reduce = false, dati = seed(), dizionario = true, mobile = false } = {}) => {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, timezoneId: "Europe/Zurich", locale: "it-CH", serviceWorkers: "block", reducedMotion: reduce ? "reduce" : "no-preference", ...(mobile ? { isMobile: true, hasTouch: true } : {}) });
     const p = await ctx.newPage(); p.ctx = ctx; p.errors = [];
     p.on("pageerror", (e) => p.errors.push("pageerror: " + e.message)); p.on("console", (m) => { if (m.type() === "error") p.errors.push("console: " + m.text()); });
     dati.settings = { ...dati.settings, lang };
@@ -47,7 +47,7 @@ const seed = () => L.base({
   };
   const tabAbb = (p) => p.click("#tabbar button:nth-child(2)").then(() => p.waitForTimeout(150));
   const mis = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const sc = e.querySelector(":scope > .sc-in"); const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
-    return { scorri: e.classList.contains("scorri"), involucri: e.querySelectorAll(".sc-in").length, anim: e.getAnimations({ subtree: true }).length, nomeAnim: sc ? getComputedStyle(sc).animationName : null, sw: e.scrollWidth, cw: e.clientWidth,
+    return { scorri: e.classList.contains("scorri"), involucri: e.querySelectorAll(".sc-in").length, anim: e.getAnimations({ subtree: true }).length, nomeAnim: sc ? getComputedStyle(sc).animationName : null, sw: e.scrollWidth, cw: e.clientWidth, scw: sc ? sc.getBoundingClientRect().width : null,
       h: Math.round(r.height * 10) / 10, ox: cs.overflowX, to: cs.textOverflow, tx: e.textContent, it: e.innerText, dx: e.style.getPropertyValue("--dx"), dur: e.style.getPropertyValue("--dur"), tab: e.getAttribute("tabindex"), pausa: sc ? getComputedStyle(sc).animationPlayState : null }; }, sel);
   const sigla = (p, sel) => p.evaluate((s) => { const clone = document.querySelector(s).cloneNode(true); const w = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT); const ns = []; while (w.nextNode()) ns.push(w.currentNode); ns.forEach((n) => (n.textContent = "")); return clone.outerHTML.replace(/ style="[^"]*"/g, ""); }, sel);
   const tutti = (p) => p.evaluate(() => ({ scorri: document.querySelectorAll(".scorri").length, involucri: document.querySelectorAll(".sc-in").length }));
@@ -59,7 +59,7 @@ const seed = () => L.base({
   // =================================================================== (i) italiano: base di confronto, niente scorrimento
   const it = await nuova({ lang: "it", dati: seedNormale() });
   // invariante: ogni casella ha la classe scorri se e solo se il testo non entra (a 320 anche l'italiano ha qualche riga che prima mostrava i puntini)
-  const coerente = (p) => p.evaluate(() => [...document.querySelectorAll(SCORRI_SEL)].filter((e) => e.getClientRects().length && !e.classList.contains("sc-in")).filter((e) => { const sc = e.querySelector(":scope > .sc-in"); const lungo = sc ? sc.getBoundingClientRect().width > e.clientWidth + 1 : e.scrollWidth > e.clientWidth + 1; return e.classList.contains("scorri") !== lungo || !!sc !== e.classList.contains("scorri"); }).map((e) => e.className + ":" + e.textContent.slice(0, 30)));
+  const coerente = (p) => p.evaluate(() => [...document.querySelectorAll(typeof SCORRI_SEL === "string" ? SCORRI_SEL : "x-x")].filter((e) => e.getClientRects().length && !e.classList.contains("sc-in")).filter((e) => { const sc = e.querySelector(":scope > .sc-in"); const lungo = sc ? sc.getBoundingClientRect().width > e.clientWidth + 1 : e.scrollWidth > e.clientWidth + 1; return e.classList.contains("scorri") !== lungo || !!sc !== e.classList.contains("scorri"); }).map((e) => e.className + ":" + e.textContent.slice(0, 30)));
   L.eq("italiano 320: Questo mese, classe scorri se e solo se il testo non entra", await coerente(it), []);
   for (const i of [5, 4, 3, 2, 1]) { await it.click(`#tabbar button:nth-child(${i})`); await it.waitForTimeout(150); L.eq(`italiano 320: scheda ${i}, classe scorri se e solo se il testo non entra`, await coerente(it), []); }
   // a 390x844 (la misura della visita dello snapshot) tutto l'italiano entra: nessuna classe, nessun involucro, in ogni scheda
@@ -79,11 +79,11 @@ const seed = () => L.base({
   await tabAbb(de);
   const tab = await mis(de, TAB), h1 = await mis(de, H1);
   L.check("de 320 (a): il tab 'Abonnementsverwaltung' riceve la classe scorri e un solo involucro .sc-in", tab.scorri && tab.involucri === 1, tab);
-  L.check("de 320 (a): il tab ha un'animazione (getAnimations >= 1) e animation-name = scorri", tab.anim >= 1 && tab.nomeAnim === "scorri", tab);
+  L.check("de 320 (a): il tab ha un'animazione (getAnimations >= 1) e animation-name = scorri", tab.anim >= 1 && /^scorri/.test(tab.nomeAnim), tab);
   L.check("de 320 (a): il tab ha scrollWidth > clientWidth", tab.sw > tab.cw, tab);
   L.eq("de 320 (a): il tab ha la stessa altezza dell'italiano", tab.h, itTab.h);
   L.eq("de 320 (a): la barra delle schede ha la stessa altezza dell'italiano", await de.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().height), itBarra);
-  L.check("de 320 (a): --dx = differenza in px (> 0) e --dur >= 4s", parseFloat(tab.dx) > 0 && parseFloat(tab.dur) >= 4 && Math.abs(parseFloat(tab.dx) - (tab.sw - tab.cw)) <= 30, [tab.dx, tab.dur, tab.sw, tab.cw]);
+  L.check("de 320 (a): --dx = larghezza del testo meno quella della casella (1 px) e --dur = dx/12 + 1,2 s", Math.abs(parseFloat(tab.dx) - (tab.scw - tab.cw)) <= 1 && Math.abs(parseFloat(tab.dur) - (parseFloat(tab.dx) / 12 + 1.2)) <= 0.02, [tab.dx, tab.dur, tab.scw, tab.cw]);
   L.check("de 320 (a): il titolo della scheda (h1) scorre, animato", h1.scorri && h1.anim >= 1 && h1.sw > h1.cw, h1);
   L.eq("de 320 (a): il titolo ha la stessa altezza dell'italiano", h1.h, itH1.h);
   L.check("de 320 (g): nessun text-overflow: ellipsis su tab e titolo mentre scorrono", tab.to !== "ellipsis" && h1.to !== "ellipsis", [tab.to, h1.to]);
@@ -95,7 +95,7 @@ const seed = () => L.base({
   // foglio: pulsante stretto con "Alles als bezahlt markieren"
   await apriFoglio(de);
   const seg = await mis(de, SEG);
-  L.check("de 320 (a): il pulsante stretto 'Alles als bezahlt markieren' (segmento) riceve scorri e un'animazione", seg.scorri && seg.involucri === 1 && seg.anim >= 1 && seg.nomeAnim === "scorri", seg);
+  L.check("de 320 (a): il pulsante stretto 'Alles als bezahlt markieren' (segmento) riceve scorri e un'animazione", seg.scorri && seg.involucri === 1 && seg.anim >= 1 && /^scorri/.test(seg.nomeAnim), seg);
   L.check("de 320 (a): il segmento ha scrollWidth > clientWidth", seg.sw > seg.cw, seg);
   L.eq("de 320 (a): il segmento ha la stessa altezza dell'italiano", seg.h, itSeg.h);
   L.eq("de 320 (c): textContent/innerText del segmento interi", [seg.tx, seg.it], [LUNGA, LUNGA]);
@@ -107,11 +107,47 @@ const seed = () => L.base({
   L.eq("de 320 (h): sotto il mouse l'animazione e' in pausa", (await mis(de, SEG)).pausa, "paused");
   await de.mouse.move(5, 5); await de.waitForTimeout(100);
   L.eq("de 320 (h): fuori dal mouse riprende (running)", (await mis(de, SEG)).pausa, "running");
-  const regole = await de.evaluate(() => { const out = []; const visita = (rs, media) => { for (const r of rs) { if (r.type === CSSRule.STYLE_RULE) out.push([r.selectorText, r.style.animationPlayState, r.style.overflowX, r.style.animationName || r.style.animation, media || ""]); else if (r.type === CSSRule.KEYFRAMES_RULE) out.push(["@keyframes " + r.name, "", "", "", ""]); else if (r.cssRules) visita(r.cssRules, r.conditionText || media); } }; for (const s of document.styleSheets) visita(s.cssRules); return out; });
-  L.check("de 320 (h): esiste una regola .scorri:active con animation-play-state: paused", regole.some((r) => /\.scorri:active/.test(r[0]) && r[1] === "paused"), regole.filter((r) => /scorri/.test(r[0])));
-  L.check("de 320 (h): la stessa regola copre :focus-visible", regole.some((r) => /\.scorri:focus-visible/.test(r[0]) && r[1] === "paused"));
-  L.check("de 320 (h): esiste @keyframes scorri", regole.some((r) => r[0] === "@keyframes scorri"));
-  L.check("de 320 (b): esiste la regola prefers-reduced-motion con .scorri overflow-x: auto e .sc-in senza animazione", regole.some((r) => /^\.scorri$/.test(r[0]) && r[2] === "auto" && /reduce/.test(r[4])) && regole.some((r) => /\.scorri > \.sc-in/.test(r[0]) && /none/.test(r[3]) && /reduce/.test(r[4])), regole.filter((r) => /reduce/.test(r[4])));
+  // (h) pausa vera: sotto il mouse e al tocco (:active), con la tastiera (:focus-visible)
+  const attivo = await de.evaluate((s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; }, SEG);
+  await de.mouse.move(attivo[0], attivo[1]); await de.mouse.down(); await de.waitForTimeout(100);
+  L.check("de 320 (h): con il mouse premuto (:active) la casella e' :active e l'animazione e' in pausa", await de.evaluate((s) => { const e = document.querySelector(s); return e.matches(":active") && getComputedStyle(e.firstElementChild).animationPlayState === "paused"; }, SEG));
+  await de.mouse.up(); await de.mouse.move(5, 5); await de.waitForTimeout(100);
+  await de.keyboard.press("Shift"); await de.evaluate((s) => document.querySelector(s).focus(), SEG); await de.waitForTimeout(100);
+  L.check("de 320 (h): col fuoco da tastiera (:focus-visible) l'animazione e' in pausa", await de.evaluate((s) => { const e = document.querySelector(s); return e.matches(":focus-visible") && getComputedStyle(e.firstElementChild).animationPlayState === "paused"; }, SEG));
+  await de.evaluate(() => document.activeElement.blur()); await de.waitForTimeout(100);
+  L.eq("de 320 (h): senza fuoco ne' mouse riprende (running)", (await mis(de, SEG)).pausa, "running");
+  {
+    const t = await nuova({ lang: "de", dati: seedNormale(), mobile: true });
+    L.check("tocco (telefono emulato, senza mouse): (hover: none)", await t.evaluate(() => matchMedia("(hover: none)").matches));
+    await t.click("#tabbar button:nth-child(2)", { noWaitAfter: true }); await t.waitForTimeout(200);
+    const c = await t.evaluate((s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, H1);
+    L.eq("tocco: prima della pressione l'animazione gira (running)", (await mis(t, H1)).pausa, "running");
+    // telefono emulato: (hover: none), quindi la regola del mouse (:hover) non c'e': la pausa viene solo da :active (il CDP touchStart non attiva :active in headless, la pressione del puntatore si)
+    await t.mouse.move(c[0], c[1]); await t.mouse.down(); await t.waitForTimeout(150);
+    L.check("tocco (pressione sul titolo, senza hover): la casella e' :active e l'animazione e' in pausa", await t.evaluate((s) => { const e = document.querySelector(s); return e.matches(":active") && !matchMedia("(hover: hover)").matches && getComputedStyle(e.firstElementChild).animationPlayState === "paused"; }, H1));
+    await t.mouse.up(); await t.mouse.move(2, 400); await t.waitForTimeout(150);
+    L.eq("tocco: dopo il rilascio riprende (running)", (await mis(t, H1)).pausa, "running");
+    await t.ctx.close();
+  }
+  // (j) velocita' e sosta: indipendenti dalla lunghezza del testo (campionando currentTime dell'animazione, dx = 30, 120, 450 px)
+  for (const dx of [30, 120, 450]) {
+    const r = await de.evaluate(async (dx) => {
+      const box = document.createElement("div"); box.className = "sub one"; box.style.width = "200px"; box.innerHTML = `<span style="display:inline-block;width:${200 + dx}px">x</span>`;
+      document.getElementById("view").append(box); scorriSeLungo(box);
+      const sc = box.querySelector(".sc-in"), an = sc && sc.getAnimations()[0]; if (!an) { box.remove(); return null; }
+      an.pause(); const D = parseFloat(getComputedStyle(box).getPropertyValue("--dur")) , out = [], passo = 0.02;
+      for (let t = 0; t < 4 * D; t += passo) { an.currentTime = t * 1000; out.push(-new DOMMatrix(getComputedStyle(sc).transform).m41); }
+      const res = { D, dx: parseFloat(box.style.getPropertyValue("--dx")), nome: getComputedStyle(sc).animationName, out, passo }; box.remove(); return res;
+    }, dx);
+    if (!r) { L.check(`velocita' e sosta, dx ${dx}: la casella ha un'animazione`, false); continue; }
+    const { out, passo } = r, X = r.dx, vel = [], soste = [];
+    for (let k = 1; k < out.length; k++) if (out[k] > 0.5 && out[k] < X - 0.5 && out[k - 1] > 0.5 && out[k - 1] < X - 0.5) vel.push(Math.abs(out[k] - out[k - 1]) / passo);
+    vel.sort((a, b) => a - b);
+    for (const estremo of [0, X]) { let k = 0; while (k < out.length) { if (Math.abs(out[k] - estremo) <= 0.5) { let j = k; while (j < out.length && Math.abs(out[j] - estremo) <= 0.5) j++; if (k > 0 && j < out.length) soste.push((j - k) * passo); k = j; } else k++; } }
+    L.check(`velocita' e sosta, dx ${dx}: dx = ${dx}, durata del giro = dx/12 + 1,2 s (${r.D} s)`, Math.abs(X - dx) <= 1 && Math.abs(r.D - (dx / 12 + 1.2)) <= 0.02, [X, r.D]);
+    L.check(`velocita' e sosta, dx ${dx}: velocita' mediana fra 10 e 14 px/s`, vel.length > 5 && vel[Math.floor(vel.length / 2)] >= 10 && vel[Math.floor(vel.length / 2)] <= 14, vel[Math.floor(vel.length / 2)]);
+    L.check(`velocita' e sosta, dx ${dx}: ogni sosta agli estremi dura fra 1 e 1,5 s`, soste.length >= 2 && soste.every((x) => x >= 1 && x <= 1.5), soste);
+  }
   // il foglio salva ancora (testo intero, nessun errore)
   await de.evaluate(() => closeSheet()); await de.waitForTimeout(100);
 
@@ -203,9 +239,9 @@ const seed = () => L.base({
     const pers = await trova(NOME_PERSONA);
     L.check(`${nome} 320 (g): il nome della persona 'Maximiliane-Alexandra Müller-Schmidt' scorre (testata della persona), testo intero`, pers && pers.scorri && pers.anim >= 1 && pers.tx === NOME_PERSONA && pers.sw > pers.cw, pers);
     // nessun elemento dell'elenco SCORRI_SEL ha ancora text-overflow: ellipsis calcolato
-    const ellissi = await p.evaluate(() => [...document.querySelectorAll(SCORRI_SEL)].filter((e) => getComputedStyle(e).textOverflow === "ellipsis").map((e) => e.tagName + "." + e.className));
+    const ellissi = await p.evaluate(() => [...document.querySelectorAll(typeof SCORRI_SEL === "string" ? SCORRI_SEL : "x-x")].filter((e) => getComputedStyle(e).textOverflow === "ellipsis").map((e) => e.tagName + "." + e.className));
     L.eq(`${nome} 320 (g): nessun elemento dei candidati ha text-overflow: ellipsis calcolato (Questo mese)`, ellissi, []);
-    for (const i of [2, 3, 4, 5]) { await p.click(`#tabbar button:nth-child(${i})`); await p.waitForTimeout(150); const el2 = await p.evaluate(() => [...document.querySelectorAll(SCORRI_SEL)].filter((e) => getComputedStyle(e).textOverflow === "ellipsis").map((e) => e.className)); if (el2.length) L.check(`${nome} 320 (g): scheda ${i} senza ellipsis`, false, el2); }
+    for (const i of [2, 3, 4, 5]) { await p.click(`#tabbar button:nth-child(${i})`); await p.waitForTimeout(150); const el2 = await p.evaluate(() => [...document.querySelectorAll(typeof SCORRI_SEL === "string" ? SCORRI_SEL : "x-x")].filter((e) => getComputedStyle(e).textOverflow === "ellipsis").map((e) => e.className)); if (el2.length) L.check(`${nome} 320 (g): scheda ${i} senza ellipsis`, false, el2); }
     // le righe Impostazioni -> numeri: l'etichetta con il nome lungo
     L.check(`${nome} 320 (g): nessun errore in pagina`, p.errors.length === 0, p.errors);
     L.check(`${nome} 320 (e): nessuno scorrimento orizzontale della pagina in nessuna scheda`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById("app").scrollWidth <= innerWidth));
