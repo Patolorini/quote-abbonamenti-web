@@ -9,14 +9,14 @@ struct SubsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TopBar("Abbonamenti") {
-                Button { newSub = true } label: { Image(systemName: "plus").fs(24, .medium) }.accessibilityLabel("Nuovo abbonamento")
+            TopBar(T("Abbonamenti")) {
+                Button { newSub = true } label: { Image(systemName: "plus").fs(24, .medium) }.accessibilityLabel(T("Nuovo abbonamento"))
             }
             ScrollView {
                 VStack(spacing: 6) {
                     if store.data.subs.isEmpty {
-                        EmptyState(title: "Nessun abbonamento", text: "Aggiungi Spotify, Netflix o qualsiasi abbonamento che dividi.",
-                                   actions: [("Aggiungi abbonamento", false, { newSub = true }), ("Prova con dati di esempio", true, { store.loadSample() })])
+                        EmptyState(title: T("Nessun abbonamento"), text: T("Aggiungi Spotify, Netflix o qualsiasi abbonamento che dividi."),
+                                   actions: [(T("Aggiungi abbonamento"), false, { newSub = true }), (T("Prova con dati di esempio"), true, { store.loadSample() })])
                     } else { list }
                 }.screen().padding(.bottom, 24).padding(.top, 6)
             }
@@ -39,27 +39,27 @@ struct SubsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(s.name).fontWeight(.semibold).foregroundStyle(pal.fg).lineLimit(1)
-                            if inTrial(s), let e = parseISO(s.trialEnd) { Badge(text: "prova fino \(fmtDM(e))", kind: "mid") }
+                            if inTrial(s), let e = parseISO(s.trialEnd) { Badge(text: T("prova fino {0}", fmtDM(e)), kind: "mid") }
                         }
                         Text(subLine(s, t)).fs(FS.sub).foregroundStyle(pal.ink2).lineLimit(1).truncationMode(.tail)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(chf(t.total)).monospacedDigit().foregroundStyle(pal.fg)
-                        if effSub(s, k).cycle > 1 { Text(PER[effSub(s, k).cycle] ?? "").fs(FS.min).foregroundStyle(pal.ink2) }
+                        if effSub(s, k).cycle > 1 { Text(per(effSub(s, k).cycle, .current)).fs(FS.min).foregroundStyle(pal.ink2) }
                     }
                 }
             }
         }
-        SecFoot("La tua parte ≈ \(chf(mine)) al mese")
+        SecFoot(T("La tua parte ≈ {0} al mese", chf(mine)))
     }
 
     /// Una sola riga sotto il nome: prima la quota (o il rinnovo vicino), poi le persone,
     /// così se non c'è spazio si tagliano i nomi e non l'importo.
     private func subLine(_ s: Sub, _ t: Terms) -> String {
-        let who = t.members.isEmpty ? "Solo tu" : t.members.map(\.name).joined(separator: ", ")
+        let who = t.members.isEmpty ? T("Solo tu") : t.members.map(\.name).joined(separator: ", ")
         let c: Date? = !inTrial(s) && (s.cycle > 1 || s.renewalAlert) ? nextCharge(s) : nil
         let first: String
-        if let c, daysBetween(now(), c) <= 30 { first = "rinnovo \(fmtDM(c))" } else { first = "tua \(chf(myShareOf(t)))" }
+        if let c, daysBetween(now(), c) <= 30 { first = T("rinnovo {0}", fmtDM(c)) } else { first = T("tua {0}", chf(myShareOf(t))) }
         return t.members.isEmpty ? "\(who) · \(first)" : "\(first) · \(who)"
     }
 }

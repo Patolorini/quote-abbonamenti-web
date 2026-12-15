@@ -66,11 +66,11 @@ struct SubEditor: View {
     /// Le quote delle persone superano il costo: non si può salvare (il messaggio rosso sotto l'elenco dice di quanto).
     private var exceeds: Bool { sharesExceedTotal(total: d.total, shares: cleanMembers().map(\.share)) }
     private var canSave: Bool { !d.name.jsTrimmed.isEmpty && d.total > 0 && dup == nil && !exceeds }
-    private var saveHint: String { dup != nil ? "Due persone hanno lo stesso nome" : exceeds ? "Le quote delle persone superano il costo" : d.total <= 0 ? "Inserisci il costo" : "Inserisci il nome" }
+    private var saveHint: String { dup != nil ? T("Due persone hanno lo stesso nome") : exceeds ? T("Le quote delle persone superano il costo") : d.total <= 0 ? T("Inserisci il costo") : T("Inserisci il nome") }
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetBar(title: isNew ? "Nuovo abbonamento" : "Modifica", saveEnabled: canSave, disabledHint: saveHint, onCancel: { dismiss() }, onSave: save)
+            SheetBar(title: isNew ? T("Nuovo abbonamento") : T("Modifica"), saveEnabled: canSave, disabledHint: saveHint, onCancel: { dismiss() }, onSave: save)
             ScrollView {
                 VStack(spacing: 6) {
                     nameCost
@@ -95,12 +95,12 @@ struct SubEditor: View {
         Card {
             Row {
                 Tile(cat: d.cat)
-                TextField("Nome (es. Spotify Family)", text: $d.name)
+                TextField(T("Nome (es. Spotify Family)"), text: $d.name)
                     .onChange(of: d.name) { _, n in if !catTouched { d.cat = guessCat(n) } }
             }
-            Row { Seg(options: [(1, "Mese"), (3, "3 mesi"), (6, "6 mesi"), (12, "Anno")], value: $d.cycle) }
+            Row { Seg(options: [(1, T("Mese")), (3, T("3 mesi")), (6, T("6 mesi")), (12, T("Anno"))], value: $d.cycle) }
             Row(last: true) {
-                Text(COST[d.cycle] ?? "Costo").frame(maxWidth: .infinity, alignment: .leading)
+                Text(COST[d.cycle].map { T($0) } ?? T("Costo")).frame(maxWidth: .infinity, alignment: .leading)
                 AmountField(placeholder: "0.00", value: $d.total).frame(maxWidth: 110)
                 Text("CHF").fs(13).foregroundStyle(pal.ink2)
             }
@@ -108,46 +108,46 @@ struct SubEditor: View {
     }
 
     @ViewBuilder private var renewal: some View {
-        SecHead(text: "Rinnovo")
+        SecHead(text: T("Rinnovo"))
         Card {
             Row {
-                Text("Mese del rinnovo").frame(maxWidth: .infinity, alignment: .leading)
+                Text(T("Mese del rinnovo")).frame(maxWidth: .infinity, alignment: .leading)
                 Picker("", selection: $d.renewal) { ForEach(1...12, id: \.self) { Text(cap(MONTHS[$0 - 1])).tag($0) } }.labelsHidden()
             }
-            Row(last: true) { Seg(options: [("rate", "Una rata al mese"), ("unica", "Tutto al rinnovo")], value: $d.split) }
+            Row(last: true) { Seg(options: [("rate", T("Una rata al mese")), ("unica", T("Tutto al rinnovo"))], value: $d.split) }
         }
-        SecFoot(d.split == "rate" ? "La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza."
-                : "Nel mese del rinnovo (\(MONTHS[((d.renewal - 1) % 12 + 12) % 12])) ognuno paga la quota intera; negli altri mesi niente.")
+        SecFoot(d.split == "rate" ? T("La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.")
+                : T("Nel mese del rinnovo ({0}) ognuno paga la quota intera; negli altri mesi niente.", MONTHS[((d.renewal - 1) % 12 + 12) % 12]))
     }
 
     @ViewBuilder private var startSection: some View {
         let ago = max(0, monthsAgo(startDate))
         let newPast = max(0, ago - (isNew ? 0 : max(0, monthsAgo(origDate))))
-        SecHead(text: "Da quando lo dividete")
+        SecHead(text: T("Da quando lo dividete"))
         Card {
             Row(last: newPast == 0) {
-                Text("Dal giorno").frame(maxWidth: .infinity, alignment: .leading)
+                Text(T("Dal giorno")).frame(maxWidth: .infinity, alignment: .leading)
                 DatePicker("", selection: $startDate, displayedComponents: .date).labelsHidden().environment(\.locale, Locale(identifier: "it_CH"))
             }
             if newPast > 0 {
                 Row(last: true) {
-                    Toggle(newPast == 1 ? "Il mese scorso è già stato pagato" : "I \(newPast) mesi passati sono già stati pagati", isOn: $pastPaid).tint(pal.accent)
+                    Toggle(Tn(newPast, "Il mese scorso è già stato pagato", "I {0} mesi passati sono già stati pagati"), isOn: $pastPaid).tint(pal.accent)
                 }
             }
         }
-        SecFoot("L'addebito è il \(billing > 0 ? billing : startDate.d) di ogni \(d.cycle == 1 ? "mese" : "rinnovo").")
-        if newPast > 0 { SecFoot(pastPaid ? "I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato." : "I mesi passati restano da pagare: in Questo mese li trovi tra gli arretrati.") }
+        SecFoot(d.cycle == 1 ? T("L'addebito è il {0} di ogni mese.", billing > 0 ? billing : startDate.d) : T("L'addebito è il {0} di ogni rinnovo.", billing > 0 ? billing : startDate.d))
+        if newPast > 0 { SecFoot(pastPaid ? T("I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato.") : T("I mesi passati restano da pagare: in Questo mese li trovi tra gli arretrati.")) }
     }
 
     @ViewBuilder private var categories: some View {
-        SecHead(text: "Tipo")
+        SecHead(text: T("Tipo"))
         Card {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 10) {
                 ForEach(CAT_ORDER, id: \.self) { c in
                     Button { d.cat = c; catTouched = true } label: {
                         VStack(spacing: 6) {
                             Tile(cat: c, size: 42)
-                            Text(CATS[c]!.name).fs(12, d.cat == c ? .bold : .regular).multilineTextAlignment(.center).lineLimit(2).foregroundStyle(pal.fg)
+                            Text(T(CATS[c]!.name)).fs(12, d.cat == c ? .bold : .regular).multilineTextAlignment(.center).lineLimit(2).foregroundStyle(pal.fg)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(d.cat == c ? pal.accent : .clear, lineWidth: 2))
@@ -159,28 +159,28 @@ struct SubEditor: View {
 
     @ViewBuilder private var people: some View {
         let others = cleanMembers().reduce(0) { $0 + $1.share }, mine = d.total - others // solo le righe che si salvano (con nome e quota), come il web
-        SecHead(text: d.cycle == 1 ? "Con chi lo dividi" : "Con chi lo dividi (quota \(PER[d.cycle] ?? ""))")
+        SecHead(text: d.cycle == 1 ? T("Con chi lo dividi") : T("Con chi lo dividi (quota {0})", per(d.cycle, .current)))
         Card {
             ForEach(d.members.indices, id: \.self) { i in
                 Row {
-                    TextField("Nome", text: Binding<String>(get: { i < d.members.count ? d.members[i].name : "" }, set: { v in if i < d.members.count { d.members[i].name = v } }))
+                    TextField(T("Nome"), text: Binding<String>(get: { i < d.members.count ? d.members[i].name : "" }, set: { v in if i < d.members.count { d.members[i].name = v } }))
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8))
                     AmountField(placeholder: "0.00", value: Binding<Double>(get: { i < d.members.count ? d.members[i].share : 0 }, set: { v in if i < d.members.count { d.members[i].share = v } }))
                         .padding(.horizontal, 10).padding(.vertical, 8).background(pal.bg, in: RoundedRectangle(cornerRadius: 8)).frame(maxWidth: 96)
-                    Button { if i < d.members.count { d.members.remove(at: i); if i < origKeys.count { origKeys.remove(at: i) } } } label: { Image(systemName: "xmark").foregroundStyle(pal.accentText).frame(minWidth: 32, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(i < d.members.count && !d.members[i].name.jsTrimmed.isEmpty ? "Rimuovi \(d.members[i].name.jsTrimmed)" : "Rimuovi persona")
+                    Button { if i < d.members.count { d.members.remove(at: i); if i < origKeys.count { origKeys.remove(at: i) } } } label: { Image(systemName: "xmark").foregroundStyle(pal.accentText).frame(minWidth: 32, minHeight: 32).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(i < d.members.count && !d.members[i].name.jsTrimmed.isEmpty ? T("Rimuovi {0}", d.members[i].name.jsTrimmed) : T("Rimuovi persona"))
                 }
             }
-            Row(action: { d.members.append(Member(name: "", share: 0)); origKeys.append("") }) { LinkText("+ Aggiungi persona") }
-            Row(last: true, action: divideEqually) { LinkText("Dividi in parti uguali (te incluso)") }
+            Row(action: { d.members.append(Member(name: "", share: 0)); origKeys.append("") }) { LinkText(T("+ Aggiungi persona")) }
+            Row(last: true, action: divideEqually) { LinkText(T("Dividi in parti uguali (te incluso)")) }
         }
-        if let dp = dup { SecFoot("\(dp) compare due volte: usa nomi diversi.", color: pal.late) }
-        else if exceeds { SecFoot("Le quote superano il costo di \(chf(-mine)): riduci le quote per poter salvare.", color: pal.late) }
-        else { SecFoot("La tua quota: \(chf(mine)) \(PER[d.cycle] ?? "").") }
+        if let dp = dup { SecFoot(T("{0} compare due volte: usa nomi diversi.", dp), color: pal.late) }
+        else if exceeds { SecFoot(T("Le quote superano il costo di {0}: riduci le quote per poter salvare.", chf(-mine)), color: pal.late) }
+        else { SecFoot(T("La tua quota: {0} {1}.", chf(mine), per(d.cycle, .current))) }
     }
 
     private func divideEqually() {
         let named = d.members.indices.filter { !d.members[$0].name.jsTrimmed.isEmpty }
-        guard d.total > 0, !named.isEmpty else { store.show("Inserisci prima il costo e almeno un nome"); return }
+        guard d.total > 0, !named.isEmpty else { store.show(T("Inserisci prima il costo e almeno un nome")); return }
         let each = rappen(d.total / Double(named.count + 1))
         for i in named { d.members[i].share = each }
     }
@@ -188,42 +188,42 @@ struct SubEditor: View {
     @ViewBuilder private var effective: some View {
         let from = D(now().y, now().mo + eff, 1)
         let before = original.map { terms($0, keyOf(D(from.y, from.mo - 1, 1))) }
-        SecHead(text: "Da quando vale il cambio")
+        SecHead(text: T("Da quando vale il cambio"))
         Card {
             Row(last: true) {
-                Text("Vale da").frame(maxWidth: .infinity, alignment: .leading)
+                Text(T("Vale da")).frame(maxWidth: .infinity, alignment: .leading)
                 Picker("", selection: $eff) {
                     ForEach(-6...12, id: \.self) { o in
                         let dd = D(now().y, now().mo + o, 1)
-                        Text(o == 0 ? "Questo mese" : o == 1 ? "Il prossimo mese" : "\(cap(MONTHS[dd.mo])) \(dd.y)").tag(o)
+                        Text(o == 0 ? T("Questo mese") : o == 1 ? T("Il prossimo mese") : "\(cap(MONTHS[dd.mo])) \(dd.y)").tag(o)
                     }
                 }.labelsHidden()
             }
         }
-        if let before { SecFoot("Fino a \(MONTHS[(from.mo + 11) % 12]) resta \(chf(before.total)); da \(MONTHS[from.mo]) \(from.y) diventa \(chf(d.total)). I pagamenti già segnati non cambiano.") }
+        if let before { SecFoot(T("Fino a {0} resta {1}; da {2} {3} diventa {4}. I pagamenti già segnati non cambiano.", MONTHS[(from.mo + 11) % 12], chf(before.total), MONTHS[from.mo], from.y, chf(d.total))) }
     }
 
     @ViewBuilder private var reminderSection: some View {
         let sid = original?.id ?? ""
         let shared = store.data.reminders.filter { r in r.on && (r.all || (!sid.isEmpty && r.subs.contains(sid))) && r.id != ownRem?.id }
-        SecHead(text: "Promemoria")
+        SecHead(text: T("Promemoria"))
         Card {
             ForEach(shared) { r in
                 Row {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.label.isEmpty ? whenText(r) : r.label)
-                        Text(r.all ? "Promemoria per tutti gli abbonamenti" : "Promemoria condiviso con altri abbonamenti").fs(13).foregroundStyle(pal.ink2)
+                        Text(r.all ? T("Promemoria per tutti gli abbonamenti") : T("Promemoria condiviso con altri abbonamenti")).fs(13).foregroundStyle(pal.ink2)
                     }
                 }
             }
-            Row(last: !remOn) { Toggle(shared.isEmpty ? "Promemoria ogni mese" : "Aggiungi un promemoria solo per questo", isOn: $remOn).tint(pal.accent) }
+            Row(last: !remOn) { Toggle(shared.isEmpty ? T("Promemoria ogni mese") : T("Aggiungi un promemoria solo per questo"), isOn: $remOn).tint(pal.accent) }
             if remOn {
                 Row {
-                    Text("Giorno del mese").frame(maxWidth: .infinity, alignment: .leading)
-                    Picker("", selection: $remDay) { ForEach(1...31, id: \.self) { Text($0 > 28 ? "Il \($0) (o l'ultimo giorno)" : "Il \($0)").tag($0) } }.labelsHidden()
+                    Text(T("Giorno del mese")).frame(maxWidth: .infinity, alignment: .leading)
+                    Picker("", selection: $remDay) { ForEach(1...31, id: \.self) { Text($0 > 28 ? T("Il {0} (o l'ultimo giorno)", $0) : T("Il {0}", $0)).tag($0) } }.labelsHidden()
                 }
                 Row(last: true) {
-                    Text("Ora").frame(maxWidth: .infinity, alignment: .leading)
+                    Text(T("Ora")).frame(maxWidth: .infinity, alignment: .leading)
                     DatePicker("", selection: $remTime, displayedComponents: .hourAndMinute).labelsHidden()
                 }
             }
@@ -232,42 +232,43 @@ struct SubEditor: View {
     }
 
     private func reminderFoot(shared: [Reminder]) -> String {
-        var t = ""
-        if ownRem?.on == false { t += "Il promemoria di questo abbonamento è in pausa: lo riattivi in Promemoria. " }
+        // frasi intere, unite da uno spazio: in italiano il testo è quello di sempre
+        var frasi: [String] = []
+        if ownRem?.on == false { frasi.append(T("Il promemoria di questo abbonamento è in pausa: lo riattivi in Promemoria.")) }
         if remOn {
-            t += "Ogni mese il \(remDay)" + (remDay > 28 ? " (nei mesi più corti l'ultimo giorno)" : "") + ": è la scadenza per pagare. "
-            if !shared.isEmpty { t += "Con più promemoria vale il primo del mese. " }
-            t += "Lo trovi e lo modifichi anche in Promemoria."
+            frasi.append(remDay > 28 ? T("Ogni mese il {0} (nei mesi più corti l'ultimo giorno): è la scadenza per pagare.", remDay) : T("Ogni mese il {0}: è la scadenza per pagare.", remDay))
+            if !shared.isEmpty { frasi.append(T("Con più promemoria vale il primo del mese.")) }
+            frasi.append(T("Lo trovi e lo modifichi anche in Promemoria."))
         } else {
-            t += shared.isEmpty ? "Senza promemoria la scadenza è il 1° del mese." : "La scadenza per pagare è il giorno del promemoria."
+            frasi.append(shared.isEmpty ? T("Senza promemoria la scadenza è il 1° del mese.") : T("La scadenza per pagare è il giorno del promemoria."))
         }
-        return t
+        return frasi.joined(separator: " ")
     }
 
     @ViewBuilder private var renewalAlerts: some View {
         let trial = d.trialEnd != nil
-        SecHead(text: "Rinnovo e disdetta")
+        SecHead(text: T("Rinnovo e disdetta"))
         Card {
-            Row { Toggle("È una prova gratuita", isOn: Binding(get: { d.trialEnd != nil }, set: { d.trialEnd = $0 ? dayISO(trialEnd) : nil })).tint(pal.accent) }
+            Row { Toggle(T("È una prova gratuita"), isOn: Binding(get: { d.trialEnd != nil }, set: { d.trialEnd = $0 ? dayISO(trialEnd) : nil })).tint(pal.accent) }
             if trial {
                 Row {
-                    Text("La prova finisce il").frame(maxWidth: .infinity, alignment: .leading)
+                    Text(T("La prova finisce il")).frame(maxWidth: .infinity, alignment: .leading)
                     DatePicker("", selection: Binding(get: { trialEnd }, set: { trialEnd = $0; d.trialEnd = dayISO($0) }), displayedComponents: .date).labelsHidden()
                 }
             }
             Row(last: !(d.renewalAlert || trial) && trial) {
-                Toggle(trial ? "Avvisami prima della fine" : "Avvisami prima del rinnovo", isOn: Binding(get: { d.renewalAlert || trial }, set: { d.renewalAlert = $0 })).tint(pal.accent).disabled(trial)
+                Toggle(trial ? T("Avvisami prima della fine") : T("Avvisami prima del rinnovo"), isOn: Binding(get: { d.renewalAlert || trial }, set: { d.renewalAlert = $0 })).tint(pal.accent).disabled(trial)
             }
             if d.renewalAlert || trial {
                 Row(last: trial) {
-                    Text("\(d.alertDays) \(d.alertDays == 1 ? "giorno" : "giorni") prima").frame(maxWidth: .infinity, alignment: .leading)
+                    Text(Tn(d.alertDays, "{0} giorno prima", "{0} giorni prima")).frame(maxWidth: .infinity, alignment: .leading)
                     Stepper("", value: $d.alertDays, in: 1...30).labelsHidden()
                 }
             }
             if !trial {
                 Row(last: true) {
-                    Text("Preavviso di disdetta").frame(maxWidth: .infinity, alignment: .leading)
-                    Picker("", selection: $d.notice) { ForEach([(0, "Nessuno"), (7, "7 giorni"), (14, "14 giorni"), (30, "1 mese"), (60, "2 mesi"), (90, "3 mesi")], id: \.0) { Text($0.1).tag($0.0) } }.labelsHidden()
+                    Text(T("Preavviso di disdetta")).frame(maxWidth: .infinity, alignment: .leading)
+                    Picker("", selection: $d.notice) { ForEach([(0, T("Nessuno")), (7, T("7 giorni")), (14, T("14 giorni")), (30, T("1 mese")), (60, T("2 mesi")), (90, T("3 mesi"))], id: \.0) { Text($0.1).tag($0.0) } }.labelsHidden()
                 }
             }
         }
@@ -277,11 +278,14 @@ struct SubEditor: View {
     private var summary: String {
         if let te = parseISO(d.trialEnd) {
             let al = D(te.y, te.mo, te.d - d.alertDays)
-            return "La prova finisce \(fmtDate(te)). Ti avviso \(fmtDate(al)), così puoi disdire se non ti interessa."
+            return T("La prova finisce {0}. Ti avviso {1}, così puoi disdire se non ti interessa.", fmtDate(te), fmtDate(al))
         }
         var s = d; s.billingDay = billing
         guard let c = nextCharge(s) else { return "" }
-        return "Addebito il \(billing > 0 ? billing : startDate.d) (il giorno d'inizio). Prossimo rinnovo: \(fmtDate(c)). Per disdire: entro \(fmtDate(cancelDeadline(c, d.notice)))." + (d.renewalAlert ? " Ti avviso \(fmtDate(alertDate(c, d.notice, d.alertDays)))." : "")
+        // frasi intere, unite da uno spazio: in italiano il testo è quello di sempre
+        var frasi = [T("Addebito il {0} (il giorno d'inizio). Prossimo rinnovo: {1}. Per disdire: entro {2}.", billing > 0 ? billing : startDate.d, fmtDate(c), fmtDate(cancelDeadline(c, d.notice)))]
+        if d.renewalAlert { frasi.append(T("Ti avviso {0}.", fmtDate(alertDate(c, d.notice, d.alertDays)))) }
+        return frasi.joined(separator: " ")
     }
 
     private var deleteRow: some View {
@@ -294,9 +298,9 @@ struct SubEditor: View {
                 for i in data.reminders.indices { data.reminders[i].subs.removeAll { $0 == o.id } }
                 data.reminders.removeAll { !$0.all && $0.subs.isEmpty && $0.id == ownRem?.id }
                 store.data = data
-                store.show("Abbonamento eliminato")
+                store.show(T("Abbonamento eliminato"))
                 dismiss()
-            }) { LinkText(delConfirm ? "Tocca di nuovo per eliminare" : "Elimina abbonamento", danger: true) }
+            }) { LinkText(delConfirm ? T("Tocca di nuovo per eliminare") : T("Elimina abbonamento"), danger: true) }
         }.padding(.top, 14)
     }
 
@@ -362,7 +366,7 @@ struct SubEditor: View {
             }
         }
         store.data = data
-        store.show(isNew ? (ago > 0 ? "Abbonamento aggiunto dal \(fmtDate(startDate))" : "Abbonamento aggiunto") : "Salvato")
+        store.show(isNew ? (ago > 0 ? T("Abbonamento aggiunto dal {0}", fmtDate(startDate)) : T("Abbonamento aggiunto")) : T("Salvato"))
         dismiss()
     }
 }

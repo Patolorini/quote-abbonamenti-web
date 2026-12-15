@@ -50,7 +50,7 @@ struct StatsView: View {
                     ForEach(byCat, id: \.0) { c in
                         HStack(spacing: 6) {
                             Circle().fill(Color(hex: CATS[c.0]?.color ?? "#8A8A8E")).frame(width: 8, height: 8)
-                            Text(CATS[c.0]?.name ?? c.0).fs(13).foregroundStyle(pal.fg)
+                            Text(CATS[c.0].map { T($0.name) } ?? c.0).fs(13).foregroundStyle(pal.fg)
                             Spacer()
                             Text(chf(c.1)).fs(13).monospacedDigit().foregroundStyle(pal.ink2)
                         }

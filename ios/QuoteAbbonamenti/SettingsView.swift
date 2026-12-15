@@ -29,12 +29,12 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var st = store
         VStack(spacing: 0) {
-            TopBar("Impostazioni")
+            TopBar(T("Impostazioni"))
             ScrollView {
                 VStack(spacing: 6) {
                     themes
                     if store.data.settings.theme == "predefinito" { colors } else {
-                        SecFoot("\(THEMES[store.data.settings.theme]?.name ?? ""): colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato \"Riduci movimento\".")
+                        SecFoot(T("{0}: colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato \"Riduci movimento\".", themeName(store.data.settings.theme)))
                     }
                     appearance
                     access
@@ -47,26 +47,29 @@ struct SettingsView: View {
             }.scrollDismissesKeyboard(.interactively)
         }
         .fileExporter(isPresented: $exporting, document: exportDoc, contentType: exportType, defaultFilename: exportName) { r in
-            if case .success = r { store.show("File salvato") }
+            if case .success = r { store.show(T("File salvato")) }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { r in
             guard case .success(let url) = r else { return }
             let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
             guard let data = try? Data(contentsOf: url), let j = try? JSONDecoder().decode(AppData.self, from: data), j.v == 1 else {
-                store.show("Questo file non è un backup di Remabo"); return
+                store.show(T("Questo file non è un backup di Remabo")); return
             }
             pendingImport = j
         }
-        .alert("Importa backup", isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
-            Button("Sostituisci", role: .destructive) {
-                if var j = pendingImport { j.exportedAt = nil; j.settings.migrate(); j.settings.keepLock(from: store.data.settings); if j.settings.tutorialSeen == nil { j.settings.tutorialSeen = !j.subs.isEmpty }; store.data = j; store.show("Backup importato") }
+        .alert(T("Importa backup"), isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
+            Button(T("Sostituisci"), role: .destructive) {
+                if var j = pendingImport { j.exportedAt = nil; j.settings.migrate(); j.settings.keepLock(from: store.data.settings); if j.settings.tutorialSeen == nil { j.settings.tutorialSeen = !j.subs.isEmpty }; store.data = j; store.show(T("Backup importato")) }
                 pendingImport = nil
             }
-            Button("Annulla", role: .cancel) { pendingImport = nil }
+            Button(T("Annulla"), role: .cancel) { pendingImport = nil }
         } message: {
             if let j = pendingImport {
-                let when = parseISO(j.exportedAt).map(fmtDate) ?? "data sconosciuta"
-                Text("Backup del \(when): \(j.subs.count) abbonamenti, \(j.payments.values.reduce(0) { $0 + $1.count }) pagamenti e \(j.reminders.count) promemoria. Tutti i dati attuali verranno sostituiti.")
+                let when = parseISO(j.exportedAt).map(fmtDate) ?? T("data sconosciuta")
+                let nPay = j.payments.values.reduce(0) { $0 + $1.count }
+                // due frasi intere unite da uno spazio: in italiano il testo è quello di sempre
+                Text(T("Backup del {0}: {1}, {2} e {3}.", when, Tn(j.subs.count, "{0} abbonamento", "{0} abbonamenti"), Tn(nPay, "{0} pagamento", "{0} pagamenti"), Tn(j.reminders.count, "1 promemoria", "{0} promemoria"))
+                     + " " + T("Tutti i dati attuali verranno sostituiti."))
             }
         }
         .sheet(isPresented: Binding(get: { setPin != nil }, set: { if !$0 { setPin = nil } })) {
@@ -81,7 +84,7 @@ struct SettingsView: View {
     // MARK: tema
 
     @ViewBuilder private var themes: some View {
-        SecHead(text: "Tema")
+        SecHead(text: T("Tema"))
         Card {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(THEME_ORDER, id: \.self) { id in
@@ -89,12 +92,12 @@ struct SettingsView: View {
                     Button { withMotion(.easeOut(duration: 0.25)) { store.data.settings.theme = id } } label: {
                         VStack(spacing: 7) {
                             ThemeIcon(id: id, accent: store.data.settings.accent).frame(width: 44, height: 44)
-                            Text(THEMES[id]!.name).fs(13, on ? .bold : .regular).foregroundStyle(pal.fg)
+                            Text(themeName(id)).fs(13, on ? .bold : .regular).foregroundStyle(pal.fg)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(pal.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? pal.accent : .clear, lineWidth: 2))
-                    }.buttonStyle(.plain).accessibilityLabel("Tema \(THEMES[id]!.name)").accessibilityAddTraits(on ? .isSelected : [])
+                    }.buttonStyle(.plain).accessibilityLabel(T("Tema {0}", themeName(id))).accessibilityAddTraits(on ? .isSelected : [])
                 }
             }.padding(12)
             HStack {
@@ -110,27 +113,30 @@ struct SettingsView: View {
     @ViewBuilder private var colors: some View {
         let cur = store.data.settings.accent.uppercased()
         let custom = !ACCENTS.contains { $0.0.uppercased() == cur }
-        SecHead(text: "Colori")
+        SecHead(text: T("Colori"))
         Card {
             Row {
-                Text("Colore principale").frame(maxWidth: .infinity, alignment: .leading)
-                Text(ACCENTS.first { $0.0.uppercased() == cur }?.1 ?? "Su misura").fs(14).foregroundStyle(pal.ink2)
+                Text(T("Colore principale")).frame(maxWidth: .infinity, alignment: .leading)
+                Text(ACCENTS.first { $0.0.uppercased() == cur }.map { T($0.1) } ?? T("Su misura")).fs(14).foregroundStyle(pal.ink2)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                 ForEach(ACCENTS, id: \.0) { a in
-                    Button { store.data.settings.accent = a.0 } label: { swatch(Color(hex: a.0), sel: a.0.uppercased() == cur) }.buttonStyle(.plain).accessibilityLabel(a.1).accessibilityAddTraits(a.0.uppercased() == cur ? .isSelected : [])
+                    Button { store.data.settings.accent = a.0 } label: { swatch(Color(hex: a.0), sel: a.0.uppercased() == cur) }.buttonStyle(.plain).accessibilityLabel(T(a.1)).accessibilityAddTraits(a.0.uppercased() == cur ? .isSelected : [])
                 }
-                ColorPicker("Colore su misura", selection: Binding(get: { Color(hex: store.data.settings.accent) }, set: { c in store.data.settings.accent = c.hexString }), supportsOpacity: false)
+                ColorPicker(T("Colore su misura"), selection: Binding(get: { Color(hex: store.data.settings.accent) }, set: { c in store.data.settings.accent = c.hexString }), supportsOpacity: false)
                     .labelsHidden().overlay { if custom { Circle().strokeBorder(pal.fg, lineWidth: 2).frame(width: 40, height: 40).allowsHitTesting(false) } }
             }.padding(.horizontal, 16).padding(.vertical, 12)
             Rectangle().fill(pal.sep).frame(height: 0.5).padding(.leading, 16)
             Row(last: true) {
-                Text("Sfondo")
-                Seg(options: BACKS.map { ($0.0, $0.1) }, value: Binding(get: { store.data.settings.back }, set: { store.data.settings.back = $0 }))
+                Text(T("Sfondo"))
+                Seg(options: BACKS.map { ($0.0, T($0.1)) }, value: Binding(get: { store.data.settings.back }, set: { store.data.settings.back = $0 }))
             }
         }
-        SecFoot("L'ultimo cerchio colorato apre la tavolozza per un colore tutto tuo.")
+        SecFoot(T("L'ultimo cerchio colorato apre la tavolozza per un colore tutto tuo."))
     }
+
+    /// Nome del tema nella lingua (vuoto se il tema non esiste).
+    private func themeName(_ id: String) -> String { THEMES[id].map { T($0.name) } ?? "" }
 
     private func swatch(_ c: Color, sel: Bool) -> some View {
         ZStack {
@@ -141,39 +147,39 @@ struct SettingsView: View {
 
     @ViewBuilder private var appearance: some View {
         let forced = THEMES[store.data.settings.theme]?.forceDark == true
-        SecHead(text: "Aspetto")
+        SecHead(text: T("Aspetto"))
         Card {
             Row(last: true) {
-                Seg(options: [("chiaro", "Chiaro"), ("scuro", "Scuro")], value: Binding(get: { forced ? "scuro" : store.data.settings.mode }, set: { if !forced { store.data.settings.mode = $0 } }),
+                Seg(options: [("chiaro", T("Chiaro")), ("scuro", T("Scuro"))], value: Binding(get: { forced ? "scuro" : store.data.settings.mode }, set: { if !forced { store.data.settings.mode = $0 } }),
                     disabled: forced ? ["chiaro"] : [])
             }
         }
-        SecFoot(forced ? "Il tema \(THEMES[store.data.settings.theme]?.name ?? "") è sempre scuro." : "Scegli tu se usare l'app chiara o scura.")
+        SecFoot(forced ? T("Il tema {0} è sempre scuro.", themeName(store.data.settings.theme)) : T("Scegli tu se usare l'app chiara o scura."))
     }
 
     // MARK: accesso
 
     @ViewBuilder private var access: some View {
         let s = store.data.settings, mode = lock.mode(s), bio = LockModel.bioName
-        SecHead(text: "Accesso")
+        SecHead(text: T("Accesso"))
         Card {
             Row(last: mode == "nessuno") {
-                Seg(options: [("nessuno", "Nessuno"), ("bio", bio), ("pin", "Codice")], value: Binding(get: { mode }, set: { changeMode($0) }),
+                Seg(options: [("nessuno", T("Nessuno")), ("bio", bio), ("pin", T("Codice"))], value: Binding(get: { mode }, set: { changeMode($0) }),
                     disabled: LockModel.bioAvailable ? [] : ["bio"])
             }
             if mode != "nessuno" {
                 Row(last: !(mode == "pin")) {
-                    Text("Richiedi")
-                    Seg(options: [(0, "Subito"), (60, "1 min"), (300, "5 min")], value: Binding(get: { store.data.settings.lockDelay }, set: { store.data.settings.lockDelay = $0 }))
+                    Text(T("Richiedi"))
+                    Seg(options: [(0, T("Subito")), (60, T("1 min")), (300, T("5 min"))], value: Binding(get: { store.data.settings.lockDelay }, set: { store.data.settings.lockDelay = $0 }))
                 }
                 if mode == "pin" {
-                    Row(last: true, action: { verify { setPin = { store.show("Codice cambiato") } } }) { LinkText("Cambia codice") }
+                    Row(last: true, action: { verify { setPin = { store.show(T("Codice cambiato")) } } }) { LinkText(T("Cambia codice")) }
                 }
             }
         }
-        SecFoot(mode == "nessuno" ? "L'app si apre con la schermata d'entrata, senza chiedere niente."
-                : mode == "bio" ? "All'apertura l'app chiede \(bio) (o il codice del telefono). Per cambiare devi prima sbloccare."
-                : "All'apertura l'app chiede il codice di 4 cifre. Se lo dimentichi non si può recuperare: tieni un backup.")
+        SecFoot(mode == "nessuno" ? T("L'app si apre con la schermata d'entrata, senza chiedere niente.")
+                : mode == "bio" ? T("All'apertura l'app chiede {0} (o il codice del telefono). Per cambiare devi prima sbloccare.", bio)
+                : T("All'apertura l'app chiede il codice di 4 cifre. Se lo dimentichi non si può recuperare: tieni un backup."))
     }
 
     private func verify(_ ok: @escaping () -> Void) {
@@ -181,7 +187,7 @@ struct SettingsView: View {
         if mode == "pin" { verifyPin = ok; return }
         if mode == "bio" {
             let c = LAContextHelper()
-            c.authenticate { r in if r { ok() } else { store.show("Sblocco non riuscito") } }
+            c.authenticate { r in if r { ok() } else { store.show(T("Sblocco non riuscito")) } }
             return
         }
         ok()
@@ -192,11 +198,11 @@ struct SettingsView: View {
         guard to != mode else { return }
         verify {
             switch to {
-            case "nessuno": store.data.settings.lockMode = "nessuno"; store.data.settings.lock = false; store.show("Accesso libero")
-            case "pin": setPin = { store.data.settings.lockMode = "pin"; store.data.settings.lock = true; store.show("Codice attivato") }
+            case "nessuno": store.data.settings.lockMode = "nessuno"; store.data.settings.lock = false; store.show(T("Accesso libero"))
+            case "pin": setPin = { store.data.settings.lockMode = "pin"; store.data.settings.lock = true; store.show(T("Codice attivato")) }
             default:
                 LAContextHelper().authenticate { r in
-                    if r { store.data.settings.lockMode = "bio"; store.data.settings.lock = true; store.show("\(LockModel.bioName) attivato") } else { store.show("Sblocco non riuscito") }
+                    if r { store.data.settings.lockMode = "bio"; store.data.settings.lock = true; store.show(T("{0} attivato", LockModel.bioName)) } else { store.show(T("Sblocco non riuscito")) }
                 }
             }
         }
@@ -206,17 +212,17 @@ struct SettingsView: View {
 
     @ViewBuilder private func messages(_ st: AppStore) -> some View {
         @Bindable var st = st
-        SecHead(text: "Messaggi")
+        SecHead(text: T("Messaggi"))
         Card {
             Row {
-                Text("Dove ricevere i soldi")
-                TextField("Es. numero di telefono, IBAN o link di pagamento", text: $st.data.settings.twint).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
+                Text(T("Dove ricevere i soldi"))
+                TextField(T("Es. numero di telefono, IBAN o link di pagamento"), text: $st.data.settings.twint).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
                     .onChange(of: st.data.settings.twint) { _, v in if v.count > 120 { st.data.settings.twint = String(v.prefix(120)) } }
             }
             let people = knownPeople()
             Row(last: people.isEmpty) {
-                Text("Firma")
-                TextField("Il tuo nome", text: $st.data.settings.sign).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
+                Text(T("Firma"))
+                TextField(T("Il tuo nome"), text: $st.data.settings.sign).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
             }
             ForEach(Array(people.enumerated()), id: \.element.id) { i, person in
                 Row(last: i == people.count - 1) {
@@ -225,7 +231,7 @@ struct SettingsView: View {
                 }
             }
         }
-        SecFoot("Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS.")
+        SecFoot(T("Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS."))
     }
 
     /// Tutte le persone note: quelle degli abbonamenti (anche nei cambi di prezzo) e quelle con un numero salvato.
@@ -247,26 +253,33 @@ struct SettingsView: View {
 
     @ViewBuilder private var followUp: some View {
         let fu = store.data.settings.fu
-        SecHead(text: "Sollecito automatico")
-        Card { Row(last: true) { Seg(options: [(0, "No"), (3, "3 g"), (5, "5 g"), (7, "7 g"), (14, "14 g")], value: Binding(get: { fu }, set: { store.data.settings.fu = $0 })) } }
-        SecFoot(fu > 0 ? "\(fu) giorni dopo il promemoria, se qualcuno non ha ancora pagato, ricevi una notifica con chi manca. Se hanno pagato tutti, non arriva." : "Nessun sollecito: ricevi solo il promemoria.")
+        SecHead(text: T("Sollecito automatico"))
+        Card { Row(last: true) { Seg(options: [(0, T("No")), (3, T("3 g")), (5, T("5 g")), (7, T("7 g")), (14, T("14 g"))], value: Binding(get: { fu }, set: { store.data.settings.fu = $0 })) } }
+        SecFoot(fu > 0 ? T("{0} giorni dopo il promemoria, se qualcuno non ha ancora pagato, ricevi una notifica con chi manca. Se hanno pagato tutti, non arriva.", fu) : T("Nessun sollecito: ricevi solo il promemoria."))
     }
 
     @ViewBuilder private var notifPrivacy: some View {
         let hide = store.data.settings.hidesNotifDetails
-        SecHead(text: "Notifiche")
+        SecHead(text: T("Notifiche"))
         Card {
             Row(last: true) {
-                Toggle("Nascondi importi nelle notifiche", isOn: Binding(get: { hide }, set: { store.data.settings.hideNotif = $0 })).tint(pal.accent)
+                Toggle(T("Nascondi importi nelle notifiche"), isOn: Binding(get: { hide }, set: { store.data.settings.hideNotif = $0 })).tint(pal.accent)
             }
         }
-        SecFoot(hide ? "Le notifiche non mostrano nomi né importi: si leggono anche a telefono bloccato. Dettagli e pulsanti restano dentro l'app."
-                : "Le notifiche mostrano chi deve pagare e quanto, anche sulla schermata di blocco del telefono." + (store.data.settings.hideNotif == nil ? " Se attivi il blocco dell'app, vengono nascosti." : ""))
+        SecFoot(notifFoot(hide))
+    }
+
+    /// Frasi intere unite da uno spazio: in italiano il testo è quello di sempre.
+    private func notifFoot(_ hide: Bool) -> String {
+        var frasi = [hide ? T("Le notifiche non mostrano nomi né importi: si leggono anche a telefono bloccato. Dettagli e pulsanti restano dentro l'app.")
+                     : T("Le notifiche mostrano chi deve pagare e quanto, anche sulla schermata di blocco del telefono.")]
+        if !hide && store.data.settings.hideNotif == nil { frasi.append(T("Se attivi il blocco dell'app, vengono nascosti.")) }
+        return frasi.joined(separator: " ")
     }
 
     @ViewBuilder private var backup: some View {
         let day = "\(keyOf(now()))-\(two(now().d))"
-        SecHead(text: "Backup")
+        SecHead(text: T("Backup"))
         Card {
             Row(action: {
                 var d = store.data.withStartDays(); d.exportedAt = isoString(Date()); d.settings = d.settings.withoutLock() // startDay + createdAt, come il web
@@ -274,27 +287,34 @@ struct SettingsView: View {
                 exportDoc = TextFile(text: String(decoding: (try? enc.encode(d)) ?? Data(), as: UTF8.self))
                 exportName = "Remabo-backup-\(day).json"; exportType = .json; exporting = true
                 store.data.settings.lastBackup = isoString(Date())
-            }) { LinkText("Esporta backup") }
-            Row(action: { importing = true }) { LinkText("Importa backup") }
+            }) { LinkText(T("Esporta backup")) }
+            Row(action: { importing = true }) { LinkText(T("Importa backup")) }
             Row(last: true, action: {
                 exportDoc = TextFile(text: store.data.paymentsCSV()); exportName = "Remabo-pagamenti-\(day).csv"; exportType = .commaSeparatedText; exporting = true
-            }) { LinkText("Esporta pagamenti per Excel (CSV)") }
+            }) { LinkText(T("Esporta pagamenti per Excel (CSV)")) }
         }
-        SecFoot("I dati restano solo su questo iPhone, in un archivio SQLite dentro l'app. Esporta ogni tanto un backup (per esempio su iCloud Drive) per non perderli se cambi telefono. Il backup è lo stesso della versione web e Android." + (parseISO(store.data.settings.lastBackup).map { " Ultimo backup: \(fmtDate($0))." } ?? ""))
+        SecFoot(backupFoot)
+    }
+
+    /// Frasi intere unite da uno spazio: in italiano il testo è quello di sempre.
+    private var backupFoot: String {
+        var frasi = [T("I dati restano solo su questo iPhone, in un archivio SQLite dentro l'app. Esporta ogni tanto un backup (per esempio su iCloud Drive) per non perderli se cambi telefono. Il backup è lo stesso della versione web e Android.")]
+        if let lb = parseISO(store.data.settings.lastBackup) { frasi.append(T("Ultimo backup: {0}.", fmtDate(lb))) }
+        return frasi.joined(separator: " ")
     }
 
     @ViewBuilder private var dataSection: some View {
-        SecHead(text: "Aiuto")
-        Card { Row(last: true, action: { store.tutorialAgain = true }) { LinkText("Guarda il video tutorial") } }
-        SecFoot("Un video di meno di due minuti che spiega come usare l'app.")
-        SecHead(text: "Dati")
+        SecHead(text: T("Aiuto"))
+        Card { Row(last: true, action: { store.tutorialAgain = true }) { LinkText(T("Guarda il video tutorial")) } }
+        SecFoot(T("Un video di meno di due minuti che spiega come usare l'app."))
+        SecHead(text: T("Dati"))
         Card {
-            Row(action: { store.loadSample() }) { LinkText("Carica dati di esempio") }
+            Row(action: { store.loadSample() }) { LinkText(T("Carica dati di esempio")) }
             Row(last: true, action: { if wipeConfirm { store.wipe(); wipeConfirm = false } else { wipeConfirm = true } }) {
-                LinkText(wipeConfirm ? "Tocca di nuovo per cancellare tutto" : "Cancella tutti i dati", danger: true)
+                LinkText(wipeConfirm ? T("Tocca di nuovo per cancellare tutto") : T("Cancella tutti i dati"), danger: true)
             }
         }
-        SecFoot("Remabo per iPhone · versione \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.9")")
+        SecFoot(T("Remabo per iPhone · versione {0}", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.9"))
     }
 }
 
@@ -326,7 +346,7 @@ struct ThemeIcon: View {
 final class LAContextHelper {
     func authenticate(_ done: @escaping (Bool) -> Void) {
         let c = LAContext()
-        c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Conferma per cambiare l'accesso") { ok, _ in DispatchQueue.main.async { done(ok) } }
+        c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: T("Conferma per cambiare l'accesso")) { ok, _ in DispatchQueue.main.async { done(ok) } }
     }
 }
 
