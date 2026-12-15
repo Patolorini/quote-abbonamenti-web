@@ -45,11 +45,11 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   const g = await p.evaluate(() => { const pe = peopleFor(2026, 5).find((x) => x.key === "giulia"); return `https://wa.me/${intlDigits("")}?text=` + encodeURIComponent(messageFor(pe, pe.items, 2026, 5)).slice(0, 5); });
   L.check("senza numero il link è wa.me/?text= (scelta contatto)", g.startsWith("https://wa.me/?text="), g);
   // iPhone: sms:...&body=
-  const ctx = await b.newContext({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" });
+  const ctx = await b.newContext({ locale: "it-CH", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" });
   const ip = await ctx.newPage(); await ip.goto(url); L.eq("iPhone: separatore SMS '&body='", await ip.evaluate(() => IS_IOS), true); await ctx.close();
 
   // --- ponte Android: link passano da A.openUrl
-  const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" });
+  const ctx2 = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" });
   const ap = await ctx2.newPage(); const aerr = []; ap.on("pageerror", (e) => aerr.push(e.message));
   await ap.addInitScript((s) => {
     const store = { data: JSON.stringify(s) }; window.__calls = [];

@@ -32,7 +32,7 @@ const baseData = (o = {}) => ({ v: 1, subs: [subTemplate()], payments: {}, remin
 
 /** Apre una pagina con localStorage già riempito (seed = oggetto o stringa grezza). */
 async function open(browser, base, { data, rawData, pin, ctxOpts, mockAndroid } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, serviceWorkers: "block", ...(ctxOpts || {}) });
+  const ctx = await browser.newContext({ locale: "it-CH", viewport: { width: 400, height: 800 }, serviceWorkers: "block", ...(ctxOpts || {}) });
   const page = await ctx.newPage();
   const errors = [], dialogs = [];
   page.on("pageerror", (e) => errors.push(String(e)));

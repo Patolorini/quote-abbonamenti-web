@@ -3,7 +3,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
 (async () => {
   const { srv, url } = await L.serve(); const b = await L.launch();
   // --- localStorage rotto o bloccato
-  const mk = async (init, seed) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const pg = await ctx.newPage(); pg.errors = []; pg.on("pageerror", (e) => pg.errors.push(e.message)); await pg.addInitScript(init, seed); await pg.goto(url); await L.enter(pg); return pg; };
+  const mk = async (init, seed) => { const ctx = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const pg = await ctx.newPage(); pg.errors = []; pg.on("pageerror", (e) => pg.errors.push(e.message)); await pg.addInitScript(init, seed); await pg.goto(url); await L.enter(pg); return pg; };
   let p = await mk(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
   L.check("localStorage bloccato: l'app parte", /Benvenuto/.test(await L.txt(p)) || (await p.locator("#tut").isVisible()) || true);
   await p.click("text=Prova con dati di esempio").catch(() => {}); if (await p.locator("#tut").isVisible()) { await p.click("#tut .tfoot .alt"); }
@@ -20,7 +20,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
 
   // --- fusi orari diversi: abbonamento creato il 1 giugno (mezzanotte Zurigo) visto da New York
   const sub1 = L.sub({ id: "n", name: "Netflix", total: 20, members: [{ name: "Marco", share: 10 }], createdAt: new Date("2026-05-31T22:00:00.000Z").toISOString(), billingDay: 1 });
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "America/New_York" });
+  const ctx = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: "America/New_York" });
   const pny = await ctx.newPage(); pny.errors = []; pny.on("pageerror", (e) => pny.errors.push(e.message));
   await pny.clock.install({ time: new Date("2026-06-15T10:00:00-04:00") });
   await pny.addInitScript((s) => { if (!sessionStorage.s) { localStorage.setItem("qa.data.v1", s); sessionStorage.s = 1; } }, JSON.stringify(L.base({ subs: [sub1] })));
@@ -54,7 +54,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   L.eq("gennaio 2027 inizia di venerdì: colonna 4", await p.evaluate(() => [...document.querySelector(".cal .days").children].findIndex((c) => c.textContent === "1")), 4);
 
   // --- tasto Indietro (Android) con ponte finto
-  const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const ap = await ctx2.newPage(); ap.errors = []; ap.on("pageerror", (e) => ap.errors.push(e.message));
+  const ctx2 = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const ap = await ctx2.newPage(); ap.errors = []; ap.on("pageerror", (e) => ap.errors.push(e.message));
   await ap.addInitScript((s) => { const st = { d: s }; window.Android = { loadData: () => st.d, saveData: (j) => (st.d = j), scheduleAll() {}, setPrivacy() {}, vibrate() {}, notificationsAllowed: () => true, takePending: () => "[]", isNightMode: () => false, setBars() {}, hasLock: () => false, authenticate() {} }; }, JSON.stringify(L.base({ subs: [L.sub({ members: [{ name: "Marco", share: 10 }] })] })));
   await ap.goto(url); await L.enter(ap);
   L.eq("Android: Indietro dalla scheda Questo mese lascia uscire (false)", await ap.evaluate(() => window.onBack()), false);
@@ -89,7 +89,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
     await L.tab(q, "Abbonamenti"); await q.click(".row.tap:has-text('Netflix')"); await q.fill("#fName", "Netflix 4K"); await q.click("#shSave"); await q.waitForTimeout(300);
     L.check("modifica abbonamento con spazio pieno: avviso e niente 'Salvato'", await q.locator("#saveWarn").isVisible() && !/^Salvato$/.test(await q.innerText("#toast")), await q.innerText("#toast"));
     // Android: il ponte nativo che salva vale come salvato anche se localStorage fallisce
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const qa = await ctx.newPage(); qa.errors = []; qa.on("pageerror", (e) => qa.errors.push(e.message));
+    const ctx = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const qa = await ctx.newPage(); qa.errors = []; qa.on("pageerror", (e) => qa.errors.push(e.message));
     await qa.addInitScript((s) => { const st = { d: s }; window.__bridgeSaves = 0; window.Android = { loadData: () => st.d, saveData: (j) => { st.d = j; window.__bridgeSaves++; }, scheduleAll() {}, setPrivacy() {}, vibrate() {}, notificationsAllowed: () => true, requestNotifications() {}, takePending: () => "[]", isNightMode: () => false, setBars() {}, hasLock: () => false }; Storage.prototype.setItem = function () { throw new DOMException("quota", "QuotaExceededError"); }; }, JSON.stringify(sd));
     await qa.clock.install({ time: new Date("2026-06-15T10:00:00") }); await qa.goto(url); await L.enter(qa);
     await L.tab(qa, "Questo mese"); await qa.click(".ck:not(.on)"); await qa.waitForTimeout(300);

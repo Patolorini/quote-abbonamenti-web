@@ -119,7 +119,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
     const sd = await pz.evaluate(() => ({ startDay: S.subs[0].startDay, createdAt: S.subs[0].createdAt, bd: S.subs[0].billingDay }));
     L.check("nuovo abbonamento: startDay = 2026-06-01 e createdAt a mezzogiorno locale", sd.startDay === "2026-06-01" && sd.createdAt === "2026-06-01T10:00:00.000Z" && sd.bd === 1, sd);
     for (const tz of ["America/New_York", "Pacific/Honolulu", "Pacific/Auckland", "Asia/Tokyo"]) {
-      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: tz }); const q = await ctx.newPage(); q.errors = []; q.on("pageerror", (e) => q.errors.push(e.message));
+      const ctx = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: tz }); const q = await ctx.newPage(); q.errors = []; q.on("pageerror", (e) => q.errors.push(e.message));
       await q.clock.install({ time: new Date("2026-06-15T12:00:00Z") });
       await q.addInitScript((s) => { if (!sessionStorage.s) { localStorage.setItem("qa.data.v1", s); sessionStorage.s = 1; } }, JSON.stringify(L.base({ subs: [L.sub({ id: "f", name: "Fuso", total: 12, members: [{ name: "Ugo", share: 4 }], ...sd2(sd) })] })));
       await q.goto(url); await L.enter(q);
@@ -129,7 +129,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
     }
     // vecchi dati (solo createdAt = mezzanotte ISO di Zurigo): stesso risultato da altri fusi
     for (const [tz, iso] of [["America/New_York", "2026-05-31T22:00:00.000Z"], ["Asia/Tokyo", "2026-05-31T22:00:00.000Z"], ["Pacific/Honolulu", "2026-05-31T22:00:00.000Z"], ["Europe/Zurich", "2026-05-31T22:00:00.000Z"], ["Europe/Zurich", "2026-01-31T23:00:00.000Z"]]) {
-      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: tz }); const q = await ctx.newPage(); q.errors = [];
+      const ctx = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: tz }); const q = await ctx.newPage(); q.errors = [];
       await q.clock.install({ time: new Date("2026-06-15T12:00:00Z") });
       await q.addInitScript((s) => { if (!sessionStorage.s) { localStorage.setItem("qa.data.v1", s); sessionStorage.s = 1; } }, JSON.stringify(L.base({ subs: [L.sub({ id: "f", name: "Fuso", total: 12, members: [{ name: "Ugo", share: 4 }], createdAt: iso })] })));
       await q.goto(url); await L.enter(q);

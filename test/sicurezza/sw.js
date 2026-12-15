@@ -12,7 +12,7 @@ const fs = require("fs");
     return false;
   } });
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ serviceWorkers: "allow" });
+  const ctx = await browser.newContext({ locale: "it-CH", serviceWorkers: "allow" });
   const page = await ctx.newPage();
   // cache "estranee" e vecchie create PRIMA che il service worker venga installato (pagina senza script dell'app)
   await page.goto(srv.url + "icons/icon-192.png");

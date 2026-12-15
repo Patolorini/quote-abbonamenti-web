@@ -25,7 +25,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   L.check("nomi con HTML: nessuno script eseguito, nessuna immagine iniettata", (await p2.evaluate(() => window.__x)) === undefined && (await p2.locator("#view img, #shBody img").count()) === 0);
   L.check("nomi con HTML mostrati come testo", /<img src=x/.test(await L.txt(p2, "body")));
   // --- due schede aperte: l'ultima scrittura vince?
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" });
+  const ctx = await b.newContext({ locale: "it-CH", viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" });
   const A = await ctx.newPage(), B = await ctx.newPage();
   await A.addInitScript((s) => { if (!localStorage.getItem("qa.data.v1")) localStorage.setItem("qa.data.v1", s); }, JSON.stringify(L.base()));
   await A.goto(url); await L.enter(A); await B.goto(url); await L.enter(B);

@@ -16,7 +16,7 @@ const summary = () => { out(`TOTALE ${nPass} PASS, ${nFail} FAIL`); };
 
 /** Apre una pagina con dati nel localStorage prima dell'avvio. opts: {seed, ctx, now (ms), skipIntro} */
 async function openApp(browser, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', ...(opts.ctx || {}) });
+  const ctx = await browser.newContext({ locale: 'it-CH', viewport: { width: 390, height: 844 }, serviceWorkers: 'block', ...(opts.ctx || {}) });
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

@@ -38,6 +38,9 @@ function maschera(html) {
     // tabelle dei nomi di mesi e giorni per lingua (dati, non testi traducibili): fra /*CAL-START*/ e /*CAL-END*/
     const c0 = html.indexOf("/*CAL-START*/", a), c1 = html.indexOf("/*CAL-END*/", a);
     if (c0 >= 0 && c1 > c0 && c1 < fine) blank(c0, c1 + "/*CAL-END*/".length);
+    // i dizionari tradotti (dati, non testi da avvolgere): fra /*I18N-START*/ e /*I18N-END*/
+    const i0 = html.indexOf("/*I18N-START*/", a), i1 = html.indexOf("/*I18N-END*/", a);
+    if (i0 >= 0 && i1 > i0 && i1 < fine) blank(i0, i1 + "/*I18N-END*/".length);
   }
   blank(pos, html.length);
   return out.join("");

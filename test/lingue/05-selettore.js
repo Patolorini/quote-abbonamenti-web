@@ -163,7 +163,7 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
     L.eq("telefono de-CH: Italiano e poi Automatica -> di nuovo de", [await htmlLang(r), await lingua(r)], ["de", "auto"]);
     await r.ctx.close();
     const j = await nuova("ja-JP", seed()); await impostazioni(j);
-    L.eq("telefono ja-JP (lingua non prevista): automatica = English, 'In uso: English'", [await htmlLang(j), await j.evaluate(() => [...document.querySelectorAll("#view .secfoot")].map((e) => e.textContent).filter((t) => /^In uso/.test(t)))], ["en", ["In uso: English"]]);
+    L.eq("telefono ja-JP (lingua non prevista): automatica = English, 'In use: English' (traduzione vera di In uso: {0})", [await htmlLang(j), await j.evaluate(() => [...document.querySelectorAll("#view .secfoot")].map((e) => e.textContent).filter((t) => /^In (uso|use)/.test(t)))], ["en", ["In use: English"]]);
     await j.ctx.close();
   }
 

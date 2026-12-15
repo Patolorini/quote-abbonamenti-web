@@ -196,7 +196,7 @@ function confrontaRegistri(atteso, ottenuto) {
         "Dati aggiornati da un'altra scheda", "Non riesco a salvare: lo spazio è pieno o l'archivio è bloccato. Le ultime modifiche andranno perse alla chiusura dell'app.", "Esporta backup", "Come funziona · meno di 2 minuti", "Salta", "Chiudi",
         "Aggiungi il primo abbonamento", "Prova con dati di esempio", "Video tutorial di Remabo", "Fatto", "Guarda di nuovo", "Troppi tentativi: aspetta {0}.", "{0} minuto", "{0} minuti", "{0} secondi", "Codice sbagliato", "Scegli un codice di 4 cifre", "Impronta", "Sblocca con {0}",
         "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica", "Per averla come un'app: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.", "I dati salvati non erano leggibili e non sono riuscito a tenerne una copia."];
-      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; render(); }, chiavi);
+      await ev((ks) => { I18N.de = {}; for (const k of ks) I18N.de[k] = "DE:" + k; render(); }, chiavi);
       L.check("de finto: LANG e' de", await ev(() => LANG) === "de");
       L.eq("de finto: barra delle schede (testo)", await ev(() => [...document.querySelectorAll("#tabbar button > span")].map((e) => e.textContent)), ["DE:Questo mese", "Abbonamenti", "Statistiche", "Promemoria", "DE:Impostazioni"]);
       L.eq("de finto: HTML fisso (aria-label delle schede, Annulla, nota, usa il codice, blocco, tutorial)", await ev(() => [$("tabbar").getAttribute("aria-label"), $("shCancel").textContent, $("lockNote").textContent, $("usePinBtn").textContent, $("lock").getAttribute("aria-label"), $("tut").getAttribute("aria-label")]),
@@ -243,6 +243,7 @@ function confrontaRegistri(atteso, ottenuto) {
         out.saluto = greeting();
         return out;
       });
+      await ev(() => { I18N.de = {}; }); // riferimento italiano: il dizionario tedesco e' vuoto, i testi cadono sull'italiano
       const it = await calcola();
       L.check("area b (it): il messaggio agli amici e' quello di sempre", typeof it.msg === "string" && it.msg.startsWith("Ciao Luca! Quote abbonamenti di giugno 2026:\n• ") && /\nTotale: CHF [\d.]+\.\n/.test(it.msg) && it.msg.endsWith("\nPuoi mandarmeli quando riesci? Grazie!\nAnna"), it.msg);
       L.eq("area b (it): messaggio senza mesi passati, con TWINT, senza firma", [it.msgSenzaMesi.split("\n").slice(0, 1)[0], it.msgTwint.split("\n").slice(-2), it.msgSenzaFirma.split("\n").slice(-1)[0]], ["Ciao Marta! Quote abbonamenti di giugno 2026:", ["Puoi mandarmeli qui: 079 111 22 33. Grazie!", "Anna"], "Puoi mandarmeli quando riesci? Grazie!"]);
@@ -254,7 +255,7 @@ function confrontaRegistri(atteso, ottenuto) {
         "Da incassare: {0}", "Tocca per segnare chi ha pagato.", "Quote da incassare", "Apri l'app per vedere chi deve pagare.", "Segna tutto pagato", "{0} ha pagato", "Hanno pagato tutti", "Ancora da incassare: {0}", "Ancora da incassare", "Tocca per mandare un sollecito.", "Apri l'app per mandare un sollecito.",
         "La prova di {0} finisce {1}", "{0} si rinnova {1}", "Un abbonamento si rinnova {0}", "Costo {0}. Se vuoi disdire, fallo entro {1}.", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", "Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", "Buongiorno, {0}", "Buon pomeriggio, {0}", "Buonasera, {0}", "Buongiorno", "Buon pomeriggio", "Buonasera",
         "al mese", "Rinnovo abbonamenti", "Apri l'app per i dettagli.", "È l'ultimo promemoria: l'abbonamento sta per scadere."];
-      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; }, chiavi);
+      await ev((ks) => { I18N.de = {}; for (const k of ks) I18N.de[k] = "DE:" + k; }, chiavi);
       const de = await calcola();
       const nome = (s) => s.replace(/^DE:/, "");
       L.check("area b (de finto): ogni riga con testo del messaggio e' tradotta, i dati (nome, mese, importo, servizio) sono sostituiti", de.msg.split("\n").filter((r) => !r.startsWith("•")).slice(0, 1)[0] === "DE:Ciao Luca! Quote abbonamenti di giugno 2026:"
@@ -275,7 +276,7 @@ function confrontaRegistri(atteso, ottenuto) {
       {
         const k2 = ["Da incassare a {0}", "Incassati {0} su {1}", "{0} persona in ritardo", "{0} persone in ritardo", "{0} mesi arretrati · {1}", "{0} mese arretrato · {1}", "Segna tutto pagato", "WhatsApp a {0}", "SMS a {0}", "Copia", "Copia il messaggio per {0}", "Aggiungi numero", "Numero", "Mese precedente", "Mese successivo", "{0}: {1} pagato", "{0}: {1} di {2} pagato",
           "{0} ha pagato tutto", "Segna tutto pagato · {0}", "Segna tutto pagato · {0} per {1}", "{0} mese passato non pagato", "{0} mesi passati non pagati", "in ritardo di {0} giorni · {1}", "{0} dai mesi passati", "In pari", "Tutti in pari", "Incassati {0}", "Oggi"];
-        await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; tab = "mese"; view.y = 2026; view.m = 5; render(); }, k2);
+        await ev((ks) => { I18N.de = {}; for (const k of ks) I18N.de[k] = "DE:" + k; tab = "mese"; view.y = 2026; view.m = 5; render(); }, k2);
         const scheda = await ev(() => ({ testo: $("view").innerText, aria: [...document.querySelectorAll("#view [aria-label], #top [aria-label]")].map((e) => e.getAttribute("aria-label")), ph: [...document.querySelectorAll("#view input")].map((e) => e.placeholder) }));
         L.check("area b (de finto): scheda Questo mese: riepilogo con valori sostituiti e plurale delle persone in ritardo", /DE:Da incassare a giugno\nCHF 13\.00\n/.test(scheda.testo) && /DE:Incassati CHF 0\.00 su CHF 13\.00/.test(scheda.testo) && /DE:2 persone in ritardo · DE:CHF 53\.00 dai mesi passati/.test(scheda.testo), scheda.testo.split("\n").slice(0, 5));
         L.check("area b (de finto): scheda Questo mese: intestazioni, azioni e aria-label tradotti con il nome della persona", /DE:Segna tutto pagato/.test(scheda.testo) && scheda.aria.includes("DE:WhatsApp a Luca") && scheda.aria.includes("DE:SMS a Luca") && scheda.aria.includes("DE:Copia il messaggio per Luca") && scheda.aria.includes("DE:Mese precedente") && scheda.aria.includes("DE:Mese successivo") && scheda.aria.some((a) => /^DE:Luca: Netflix pagato$/.test(a)) && scheda.ph.every((x) => x === "DE:Aggiungi numero"), scheda);
@@ -296,7 +297,7 @@ function confrontaRegistri(atteso, ottenuto) {
       const p = await L.open(b, url, { time: "2026-06-15T10:00:00+02:00", seed: dati });
       const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
       const { chiavi } = E.chiaviETdinamiche(html);
-      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; tab = "abbonamenti"; render(); }, chiavi);
+      await ev((ks) => { I18N.de = {}; for (const k of ks) I18N.de[k] = "DE:" + k; tab = "abbonamenti"; render(); }, chiavi);
       // i testi del foglio: ogni nodo di testo, placeholder, aria-label, titolo, Salva, Annulla
       const foglio = () => ev(() => { const r = [], w = document.createTreeWalker($("sheet"), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (t) r.push(t); }
         for (const e of $("sheet").querySelectorAll("[placeholder]")) r.push(e.placeholder); for (const e of $("sheet").querySelectorAll("[aria-label]")) r.push(e.getAttribute("aria-label"));
@@ -426,7 +427,7 @@ function confrontaRegistri(atteso, ottenuto) {
       const p = await L.open(b, url, { time: "2026-06-15T10:00:00+02:00", seed: dati });
       const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
       const { chiavi } = E.chiaviETdinamiche(html);
-      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; }, chiavi);
+      await ev((ks) => { I18N.de = {}; for (const k of ks) I18N.de[k] = "DE:" + k; }, chiavi);
       /** Tutti i testi visibili (nodi di testo, segnaposto, aria-label, title, opzioni) di #top, #view, #tabbar e del foglio aperto. */
       const raccogli = (extra = []) => ev((ex) => { const r = []; const roots = ["#top", "#view", "#tabbar", ...ex]; if (!$("sheet").hidden) roots.push("#sheet");
         for (const s of roots) { const root = document.querySelector(s); if (!root) continue; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (t) r.push(t); }
@@ -573,7 +574,7 @@ function confrontaRegistri(atteso, ottenuto) {
       await q.clock.install({ time: new Date("2026-06-15T10:00:00+02:00") });
       await q.goto(url); await q.waitForSelector("#tabbar button");
       const evq = (fn, arg) => q.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
-      await evq((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; setLang("de"); }, chiavi);
+      await evq((ks) => { I18N.de = {}; for (const k of ks) I18N.de[k] = "DE:" + k; setLang("de"); }, chiavi);
       const raccogliQ = () => evq(() => { const r = []; const roots = ["#top", "#view", "#tabbar"]; if (!$("sheet").hidden) roots.push("#sheet");
         for (const s of roots) { const root = document.querySelector(s); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (t) r.push(t); }
           for (const a of ["placeholder", "aria-label", "title"]) for (const e of root.querySelectorAll(`[${a}]`)) r.push(e.getAttribute(a)); } return r; });
@@ -615,7 +616,7 @@ function confrontaRegistri(atteso, ottenuto) {
         L.eq("Importa backup senza data: 'data sconosciuta' tradotta dentro la frase", senzaData, "DE:Backup del DE:data sconosciuta: DE:0 abbonamenti, DE:0 pagamenti e DE:0 promemoria.");
         const dePr = await evq(() => { const r = []; for (const nr of [0, 1, 2]) { tab = "impostazioni"; render(); openBackup(); window.__onFile(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: Array.from({ length: nr }, (_, i) => ({ id: "q" + i })), contacts: {}, settings: {} })); r.push([...document.querySelectorAll("#sheet .secfoot")][0].textContent.replace(/^.* e /, "")); closeSheet(); } return r; });
         L.eq("Importa backup (de finto): 'promemoria' ha due chiavi: 0 e 2 usano '{0} promemoria', 1 usa '1 promemoria'", dePr, ["DE:0 promemoria.", "DE:1 promemoria.", "DE:2 promemoria."]);
-        const frPr = await evq(() => { I18N.fr["1 promemoria"] = "FR:1 promemoria"; I18N.fr["{0} promemoria"] = "FR:{0} promemoria"; setLang("fr"); const r = []; for (const nr of [0, 1, 2]) { tab = "impostazioni"; render(); openBackup(); window.__onFile(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: Array.from({ length: nr }, (_, i) => ({ id: "q" + i })), contacts: {}, settings: {} })); r.push([...document.querySelectorAll("#sheet .secfoot")][0].textContent.replace(/^.* e /, "")); closeSheet(); } delete I18N.fr["1 promemoria"]; delete I18N.fr["{0} promemoria"]; setLang("de"); return r; });
+        const frPr = await evq(() => { const frSalvato = I18N.fr; I18N.fr = { "1 promemoria": "FR:1 promemoria", "{0} promemoria": "FR:{0} promemoria" }; setLang("fr"); const r = []; for (const nr of [0, 1, 2]) { tab = "impostazioni"; render(); openBackup(); window.__onFile(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: Array.from({ length: nr }, (_, i) => ({ id: "q" + i })), contacts: {}, settings: {} })); r.push([...document.querySelectorAll("#sheet .secfoot")][0].textContent.replace(/^.* e /, "")); closeSheet(); } I18N.fr = frSalvato; setLang("de"); return r; });
         L.eq("Importa backup (fr finto): con 0 promemoria usa '{0} promemoria' (non la forma '1 promemoria', senza {0}), con 1 la forma singolare", frPr, ["FR:0 promemoria.", "FR:1 promemoria.", "FR:2 promemoria."]);
         const conta = await evq(() => { setLang("it"); const r = []; for (const [ns, np, nr] of [[0, 0, 0], [1, 1, 1], [2, 2, 2], [1, 2, 0]]) { tab = "impostazioni"; render(); openBackup();
           const pay = {}; for (let i = 0; i < np; i++) { pay["2026-0" + (i + 1)] = { ["x|p" + i]: { on: new Date(2026, 0, 5).toISOString(), amount: 1 } }; }

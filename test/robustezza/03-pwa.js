@@ -45,7 +45,7 @@ const S = require('./server');
   }
 
   // ---------- installabilita (Chrome) ----------
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ locale: 'it-CH', viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const errors = []; page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push('pageerror ' + e.message));
   await page.addInitScript(() => { window.__rej = []; window.addEventListener('unhandledrejection', (e) => window.__rej.push(String(e.reason))); });

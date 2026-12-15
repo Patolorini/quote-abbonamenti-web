@@ -51,6 +51,22 @@ const GIORNI_LUNGHI = {
   es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
 };
 const LINGUE = ["it", "en", "de", "fr", "es"];
+// Testo che l'app mostra sopra il giorno di oggi (data-today): la traduzione vera di T("oggi") in ogni lingua.
+const OGGI = { it: "oggi", en: "today", de: "heute", fr: "auj.", es: "hoy" };
+// Parole che sono un nome di mese/giorno italiano ma anche una parola comune della lingua provata ("set" = "settembre" in italiano, ma "set" e' un verbo inglese: "You set it once...").
+// Valgono solo se NON sono accanto a una cifra: "19 set" o "set 2026" (un vero mese italiano) resta segnalato.
+const PAROLE_COMUNI = { en: ["set"] };
+/** Parole italiane di mesi/giorni (non anche della lingua) presenti nel testo `t` in lingua `lang`; `vietate` = elenco minuscolo di SOLO_DATE(lang). */
+function italianeTrovate(lang, t, vietate) {
+  const comuni = PAROLE_COMUNI[lang] || [], out = [];
+  for (const m of t.matchAll(/[\p{L}]+/gu)) {
+    const w = m[0].toLowerCase();
+    if (!vietate.includes(w)) continue;
+    if (comuni.includes(w) && !/\d\s*$/.test(t.slice(0, m.index)) && !/^\s*\d/.test(t.slice(m.index + m[0].length))) continue;
+    out.push(w);
+  }
+  return out;
+}
 
 (async () => {
   const { srv, url } = await L.serve(), b = await L.launch();
@@ -100,14 +116,15 @@ const LINGUE = ["it", "en", "de", "fr", "es"];
       // testo visibile + aria-label/title di una regione (selettore) come elenco di righe
       const leggi = (sel) => ev((s) => { const out = []; for (const r of document.querySelectorAll(s)) { out.push(r.innerText || r.textContent || ""); for (const e of [r, ...r.querySelectorAll("[aria-label],[title]")]) { const a = e.getAttribute("aria-label"), t = e.getAttribute("title"); if (a) out.push(a); if (t) out.push(t); } if (r.querySelectorAll) for (const t of r.querySelectorAll("svg text")) out.push(t.textContent); } return out.join("\n"); }, sel);
       const vietate = SOLO_DATE(lang).map((x) => x.toLowerCase());
-      const parole = (t) => t.toLowerCase().match(/[\p{L}]+/gu) || [];
       const pulito = (nome, t, attese = []) => {
         L.check(`${lang}: ${nome}: nessun "undefined"/"NaN"/"[object"`, !/undefined|NaN|\[object/.test(t), t.slice(0, 200));
-        const trovate = parole(t).filter((w) => vietate.includes(w));
+        const trovate = italianeTrovate(lang, t, vietate);
         L.check(`${lang}: ${nome}: nessun mese o giorno italiano (se non anche della lingua)`, trovate.length === 0, [...new Set(trovate)]);
         for (const a of attese) L.check(`${lang}: ${nome}: contiene "${a}"`, t.includes(a), t.slice(0, 300));
       };
       L.eq(`${lang}: LANG`, await ev(() => LANG), lang);
+      // la parola comune ("set" in inglese) non e' accettata come mese italiano: accanto a una cifra resta segnalata; "giu" o "ott" restano segnalati sempre
+      if (lang === "en") L.eq("en: 'set' verbo inglese ammesso, '19 set', 'set 2026', 'ott' e 'settembre' no", [italianeTrovate("en", "You set it once", vietate), italianeTrovate("en", "19 set", vietate), italianeTrovate("en", "set 2026", vietate), italianeTrovate("en", "Reminder 19 ott", vietate), italianeTrovate("en", "settembre", vietate)], [[], ["set"], ["set"], ["ott"], ["settembre"]]);
 
       // Questo mese: titolo, mese del rinnovo, date di scadenza
       await ev(() => { tab = "mese"; render(); });
@@ -135,9 +152,9 @@ const LINGUE = ["it", "en", "de", "fr", "es"];
         const titolo = await ev(() => document.querySelector("#view .cal .calhead b").textContent);
         L.eq(`${lang}: Promemoria: titolo del calendario`, titolo, `${MESI[lang][10][0].toUpperCase()}${MESI[lang][10].slice(1)} 2026`);
         L.check(`${lang}: Promemoria: il 19 e' segnato "oggi" in modo tradotto (non in CSS italiano)`, await ev(() => { const e = document.querySelector("#view .cal .d.today"); return !!e && /\b19\b/.test(e.textContent); }));
-        // il testo "oggi" sopra il giorno viene dall'attributo data-today (T("oggi")): finche' i dizionari sono vuoti e' "oggi" in ogni lingua; la traduzione breve si decide nel Task 6
-        L.eq(`${lang}: Promemoria: data-today del giorno di oggi`, await ev(() => { const e = document.querySelector("#view .cal .d.today"); return e && e.getAttribute("data-today"); }), "oggi");
-        L.eq(`${lang}: Promemoria: data-today segue il dizionario`, await ev(() => { I18N[LANG === "it" ? "en" : LANG]["oggi"] = "X:oggi"; const r = (LANG === "it") ? "oggi" : (render(), document.querySelector("#view .cal .d.today").getAttribute("data-today")); if (LANG !== "it") delete I18N[LANG]["oggi"]; render(); return r; }), lang === "it" ? "oggi" : "X:oggi");
+        // il testo "oggi" sopra il giorno viene dall'attributo data-today (T("oggi")): in ogni lingua e' la traduzione vera del dizionario
+        L.eq(`${lang}: Promemoria: data-today del giorno di oggi`, await ev(() => { const e = document.querySelector("#view .cal .d.today"); return e && e.getAttribute("data-today"); }), OGGI[lang]);
+        L.eq(`${lang}: Promemoria: data-today segue il dizionario`, await ev(() => { const d = I18N[LANG === "it" ? "en" : LANG], prima = d["oggi"]; d["oggi"] = "X:oggi"; const r = (LANG === "it") ? "oggi" : (render(), document.querySelector("#view .cal .d.today").getAttribute("data-today")); d["oggi"] = prima; render(); return r; }), lang === "it" ? "oggi" : "X:oggi");
         // un giorno del calendario ha l'aria-label con data lunga nella lingua
         const al = await ev(() => { const e = document.querySelector("#view .cal .d.today"); return e && e.getAttribute("aria-label"); });
         const lungo = { it: "19 novembre", en: "19 November", de: "19. November", fr: "19 novembre", es: "19 de noviembre" }[lang];

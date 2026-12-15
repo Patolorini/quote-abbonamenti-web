@@ -10,7 +10,7 @@ const { chromium } = require("playwright"); const { check, serve, baseData, ROOT
   const oldUrl = "http://localhost:" + srv.address().port + "/index.html";
   const cur = await serve(); const b = await chromium.launch();
   async function run(url) {
-    const p = await (await b.newContext({ serviceWorkers: "block" })).newPage(); const dlg = [];
+    const p = await (await b.newContext({ locale: "it-CH", serviceWorkers: "block" })).newPage(); const dlg = [];
     p.on("dialog", (d) => { dlg.push(1); d.dismiss(); });
     await p.goto(url); const d = baseData(); d.settings.accent = '"><img src=x onerror="window.__x=1">'; d.settings.tutorialSeen = true;
     await p.evaluate((d) => localStorage.setItem("qa.data.v1", JSON.stringify(d)), d); await p.reload(); await p.waitForTimeout(3300);
