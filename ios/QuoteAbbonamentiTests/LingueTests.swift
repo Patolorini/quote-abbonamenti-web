@@ -212,7 +212,7 @@ final class LingueTests: XCTestCase {
         .es: ["Anna ha pagado", "Luca ha pagado", "Todos han pagado"]
     ]
     private let azioneSenzaNomi: [AppLang: String] = [
-        .it: "Segna tutto pagato",
+        .it: "Segna tutti come pagati",
         .en: "Mark all as paid",
         .de: "Alles bezahlt markieren",
         .fr: "Tout marquer comme payé",
