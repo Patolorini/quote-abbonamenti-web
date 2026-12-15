@@ -8,14 +8,14 @@ Una riga per voce: chiave → scelta → motivo.
 - `Da quando lo dividete` → Partagé depuis — L'italiano usa il voi ("dividete"); in fr evitato il "vous" con una forma neutra.
 - `Da quando vale il cambio` → Dès quand s'applique le changement — Titolo di sezione per il cambio di prezzo; non nel glossario.
 - `Vale da` → Valable à partir de — Etichetta della riga con il mese di decorrenza del nuovo prezzo.
-- `Un abbonamento si rinnova {0} / {0} si rinnova {1} / Una prova gratuita finisce {0} / La prova di {0} finisce {1} / La prova finisce {0}. … / La prova finisce il` → … se renouvelle le {0} / … se termine le {0} — Il glossario scrive "se renouvelle {1}" senza articolo, ma {0} è una data breve ("jeu 19 nov"): aggiunto "le" come nelle altre frasi con data ("Je te préviens le {0}"). Da rivedere se si preferisce il glossario alla lettera.
-- `Arriva solo {0}. Scegli mese e giorno nel calendario.` → Il arrive seulement le {0}. … — Soggetto implicito = l'avviso (maschile); {0} è una data lunga con giorno della settimana.
+- `Un abbonamento si rinnova {0} / {0} si rinnova {1} / Una prova gratuita finisce {0} / La prova di {0} finisce {1} / La prova finisce {0}. … / La prova finisce il` → … se renouvelle le {0} / … se termine le {0} — Il glossario scrive "se renouvelle {1}" senza articolo, ma {0} è una data breve ("jeu 19 nov"): aggiunto "le" come nelle altre frasi con data ("Je te préviens le {0}"). Da rivedere se si preferisce il glossario alla lettera. RISOLTO: tenuto 'le' in tutte le chiavi con una data: in fr ogni data dell'app inizia con il giorno della settimana (fmtShort 'jeu 19 nov', fmtDate 'jeudi 19 novembre 2026', fmtDM '19 nov'), quindi 'se renouvelle le {1}', 'se termine le {0}', 'payé le', 'échu le', 'd\'ici le', 'jusqu\'au', 'je te préviens le' sono coerenti. Senza 'le' resterebbe 'se renouvelle jeu 19 nov'. Il glossario va letto come 'senza articolo' solo per il caso senza data.
+- `Arriva solo {0}. Scegli mese e giorno nel calendario.` → Il arrive seulement le {0}. … — Soggetto implicito = l'avviso (maschile); {0} è una data lunga con giorno della settimana. RISOLTO: soggetto reso esplicito: 'Le rappel arrive seulement le {0}.' (il 'Il' da solo era ambiguo).
 - `Cade nel fine settimana: arriva <b>{0}</b>.` → Ça tombe un week-end : il arrive le <b>{0}</b>. — "le" messo fuori dal tag <b>, dentro resta solo la data.
-- `La tua parte è zero: paghi tutto con gli altri.` → Ta part est à zéro : tu paies tout avec les autres. — Il senso dell'italiano è poco chiaro (traduzione letterale); da verificare con l'autore.
-- `In questo mese non c'è niente da chiedere.` → Ce mois-ci, il n'y a rien à demander. — "chiedere" = chiedere i soldi alle persone; alternativa "rien à réclamer".
+- `La tua parte è zero: paghi tutto con gli altri.` → Ta part est à zéro : tu paies tout avec les autres. — Il senso dell'italiano è poco chiaro (traduzione letterale); da verificare con l'autore. RISOLTO: reso col senso deciso: 'Ta part est nulle : les autres paient tout.'
+- `In questo mese non c'è niente da chiedere.` → Ce mois-ci, il n'y a rien à demander. — "chiedere" = chiedere i soldi alle persone; alternativa "rien à réclamer". RISOLTO: scelto 'réclamer': 'Ce mois-ci, il n'y a rien à réclamer.'
 - `Questo mese nessuno deve pagare niente.` → Ce mois-ci, personne ne doit rien payer.
-- `Richiedi` → Exiger — Dal glossario (riga del blocco con Immédiat / 1 min / 5 min); un po' rigido in francese, alternativa "Demander".
-- `Rata (Una rata al mese)` → Une par mois — Dalla tabella 2.1 del glossario; è la forma breve di "une mensualité par mois".
+- `Richiedi` → Exiger — Dal glossario (riga del blocco con Immédiat / 1 min / 5 min); un po' rigido in francese, alternativa "Demander". RISOLTO: lasciato 'Exiger' come da glossario (riga 'Exiger' + Immédiat / 1 min / 5 min); resta un po' rigido, alternativa 'Demander' se il controller preferisce.
+- `Rata (Una rata al mese)` → Une par mois — Dalla tabella 2.1 del glossario; è la forma breve di "une mensualité par mois". RISOLTO: la seconda opzione 'Tutto al rinnovo' (22 car. in fr, +37%) è accorciata a 'En une fois'; il testo sotto ('Le mois du renouvellement (…), chacun paie la part entière') spiega il momento del pagamento. 'Une par mois' resta come da glossario.
 - `rata di {0} {1}` → mensualité de {0} {1} — Dal glossario; {1} è "par mois".
 - `{0} attivata / {0} attivato / {0} non attivato` → {0} activée / {0} activé / {0} n'a pas été activé — {0} è il nome del metodo (Impronta o Face ID): attivata/attivato conservano il genere dell'italiano; per il negativo forma neutra "n'a pas été activé".
 - `{0} non riuscito. Riprova o usa il codice.` → {0} a échoué. Réessaie ou utilise le code. — Forma senza genere perché {0} può essere "Empreinte" o "Face ID".
@@ -31,3 +31,14 @@ Una riga per voce: chiave → scelta → motivo.
 - `Backup … (backup importato, Esporta backup, Ultimo backup…)` → Sauvegarde … — Sempre "sauvegarde" (glossario); "Salva" = Enregistrer.
 - `Il tema {0} è sempre scuro.` → Le thème {0} est toujours sombre. — Se {0} è un nome di tema femminile (p. es. Aurore) resta corretto perché il soggetto è "thème".
 - `1 min / 5 min / Cloud / Fitness / Sakura` → uguali all'italiano — In uguali-fr.json.
+- `Da quando vale il cambio` / `Vale da` → À partir de quand ça change / À partir de — 'Dès quand' non è francese naturale; 'Vale da' accorciato (era 'Valable à partir de', 19 car. in una riga con selettore).
+- `Non spostare` → Ne pas décaler — Il glossario dà 'Ne pas déplacer' (15 car.) ma i pulsanti a 3 vie hanno il limite di 14; 'décaler' è 14 e dice la stessa cosa.
+- `Era da pagare entro {0}.` → Il fallait payer avant le {0}. — 'd'ici le' è futuro: qui il termine è passato.
+- `Sblocco non riuscito / Copia non riuscita` → Échec du déverrouillage / Échec de la copie — 'impossible' dice altro (non si può) rispetto a 'non riuscito'.
+- `Troppi tentativi` → Trop de tentatives — 'essais' era un calco debole.
+- `Ora conferma con {0}: tocca di nuovo «{0}»` e `Confermato: ora tocca di nuovo «{0}»` → Confirme maintenant avec {0} : appuie à nouveau sur « {0} » / Confirmé : appuie maintenant à nouveau sur « {0} » — ordine più naturale. Nota per il controller (non è di traduzione): {0} qui è bioName() ('Empreinte'/'Face ID') ma il pulsante a 3 vie si chiama 'Doigt' (T("Dito")), quindi il messaggio cita un nome diverso da quello del pulsante; vale per tutte le lingue.
+- `{0} giorni dopo il promemoria, … ricevi una notifica con chi manca` → … une notification qui dit qui manque encore — 'avec qui manque' non era naturale.
+- `{0}: colori, sfondo animato e icone degli abbonamenti in tema…` → … icônes des abonnements aux couleurs du thème — 'en thème' è un calco.
+- `Serve il tuo permesso…` → Il faut ton autorisation… — l'italiano è impersonale, il 'J'ai besoin' introduceva un 'je' non presente.
+- `Esporta backup` / `Importa backup` → Exporter une sauvegarde / Importer une sauvegarde — 'una' in entrambe (prima 'la' / 'une' diversi).
+- Tipografia: spazio non separabile U+00A0 prima di ! ? : ; e dentro « », in '10 Mo' e in 'p. ex.'; apostrofi dritti; un solo '…'. Controllato con script su tutte le 473 voci.
