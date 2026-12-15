@@ -11,17 +11,19 @@ async function overflow(page) {
   return page.evaluate(() => {
     const W = innerWidth, res = { page: document.documentElement.scrollWidth - W, views: [], out: [], clipped: [] };
     for (const id of ['view', 'shBody']) { const e = document.getElementById(id); if (e && e.offsetParent !== null) res.views.push(id + ':' + (e.scrollWidth - e.clientWidth)); }
+    const dentroScorri = (e) => { const b = e.parentElement && e.parentElement.closest('.scorri'); return !!b; }; // il testo che scorre dentro la sua casella (.scorri > .sc-in) non esce dallo schermo: la casella e' tagliata, e la casella stessa e' controllata
     const skip = (e) => e.closest('#deco, .tiles, #lock, .toast') || getComputedStyle(e).visibility === 'hidden';
     for (const e of document.querySelectorAll('#app *, #sheet *')) {
       if (skip(e) || e.closest('[hidden]')) continue;
       const r = e.getBoundingClientRect(); if (!r.width) continue;
-      if (r.right > W + 1 && !e.closest('svg')) { res.out.push(e.tagName + '.' + e.className + ' ' + Math.round(r.right)); if (res.out.length > 4) break; }
+      if (r.right > W + 1 && !e.closest('svg') && !dentroScorri(e)) { res.out.push(e.tagName + '.' + e.className + ' ' + Math.round(r.right)); if (res.out.length > 4) break; }
     }
     for (const e of document.querySelectorAll('#app *, #sheet *')) {
       if (skip(e) || e.closest('[hidden]')) continue;
       const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
       if (!own.length) continue;
       const cs = getComputedStyle(e); if (cs.textOverflow === 'ellipsis') continue;
+      { const sc = e.closest('.scorri'); if (sc && (cs.animationName === 'scorri' || getComputedStyle(sc).overflowX === 'auto') && sc.scrollWidth > sc.clientWidth) continue; } // il testo scorre dentro la casella (animato, o a mano con "Riduci movimento"): non e' tagliato
       const rg = document.createRange(); rg.selectNodeContents(e); const tr = rg.getBoundingClientRect();
       let a = e.parentElement; while (a && getComputedStyle(a).overflow === 'visible') a = a.parentElement;
       if (!a) continue; const ar = a.getBoundingClientRect();

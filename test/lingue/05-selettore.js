@@ -70,7 +70,7 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
   L.check("Deutsch: la pagina non e' stata ricaricata", (await p.evaluate(() => window.__nonRicaricata)) === 1);
   L.eq("Deutsch: <html lang> = de, S.settings.lang = de (salvato)", [await htmlLang(p), await lingua(p)], ["de", "de"]);
   L.eq("Deutsch: i testi di Impostazioni cambiano (titoli di sezione)", await titoli(p), prima.map((t) => "DE:" + t));
-  L.eq("Deutsch: titolo e barra delle schede cambiano", await p.evaluate(() => [document.querySelector("#top h1").textContent, document.getElementById("tabbar").getAttribute("aria-label"), [...document.querySelectorAll("#tabbar span")].map((e) => e.textContent)]),
+  L.eq("Deutsch: titolo e barra delle schede cambiano", await p.evaluate(() => [document.querySelector("#top h1").textContent, document.getElementById("tabbar").getAttribute("aria-label"), [...document.querySelectorAll("#tabbar button > span")].map((e) => e.textContent)]),
     ["DE:Impostazioni", "DE:Schede", ["DE:Questo mese", "DE:Abbonamenti", "DE:Statistiche", "DE:Promemoria", "DE:Impostazioni"]]);
   L.eq("Deutsch: la riga Lingua cambia scelta (Deutsch selezionato) e i nomi delle lingue NON si traducono", (await radio(p)).map((r) => [r[0], r[1]]), [["DE:Automatica", "false"], ["Italiano", "false"], ["English", "false"], ["Deutsch", "true"], ["Français", "false"], ["Español", "false"]]);
   L.check("Deutsch: scelto esplicitamente, niente 'In uso'", !(await p.evaluate(() => [...document.querySelectorAll("#view .secfoot")].some((e) => /In uso/.test(e.textContent)))));
