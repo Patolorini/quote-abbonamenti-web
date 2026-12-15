@@ -176,10 +176,10 @@ struct Demo: View {
   // ------------------------------------------------------------- (D) coerenza del file nel repository
   const fonte = JSON.parse(repoFonte), web = new Set(JSON.parse(fs.readFileSync(path.join(LING, "fonte-it.json"), "utf8")));
   const FORME = new Set(["literal", "interpolata", "string-non-localizzabile"]);
-  check("ci sono ancora almeno 150 chiavi distinte da avvolgere (negli altri file)", new Set(fonte.map((o) => o.chiave)).size >= 150, new Set(fonte.map((o) => o.chiave)).size);
+  check("ci sono ancora almeno 50 chiavi distinte da avvolgere (negli altri file)", new Set(fonte.map((o) => o.chiave)).size >= 50, new Set(fonte.map((o) => o.chiave)).size);
   // (D2) file completi
   const completi = est.FILE_COMPLETI;
-  eq("i file completi sono i quattro del Task 10c-1 (MonthView, RemindersView, ReminderEditor, StatsView)", [...completi].sort(), ["MonthView.swift", "ReminderEditor.swift", "RemindersView.swift", "StatsView.swift"]);
+  eq("i file completi sono i sette dei Task 10c-1 e 10c-2 (MonthView, RemindersView, ReminderEditor, StatsView, SubEditor, SubsView, SettingsView)", [...completi].sort(), ["MonthView.swift", "ReminderEditor.swift", "RemindersView.swift", "SettingsView.swift", "StatsView.swift", "SubEditor.swift", "SubsView.swift"]);
   for (const f of completi) {
     const rimasti = fonte.flatMap((o) => o.dove.filter((d) => d.startsWith(f + ":")).map((d) => `${d} ${JSON.stringify(o.chiave)}`));
     check(`${f}: nessun testo italiano non avvolto in ios-fonte.json`, rimasti.length === 0, rimasti);
@@ -212,7 +212,17 @@ struct Demo: View {
   check("ogni dove \"File.swift:riga\" punta a una riga che contiene una stringa", righeOk, rotta);
   check("nessuna voce viene da Lingue.swift o LingueTesti.swift", fonte.every((o) => o.dove.every((d) => !/^Lingue(Testi)?\.swift:/.test(d))));
   check("ordine stabile: per chiave, forma, contesto", fonte.every((o, i) => i === 0 || (fonte[i - 1].chiave < o.chiave || (fonte[i - 1].chiave === o.chiave && (fonte[i - 1].forma + "|" + fonte[i - 1].contesto) <= (o.forma + "|" + o.contesto)))));
-  check("le chiavi di una voce \"string-non-localizzabile\" nei componenti noti sono tutte presenti (SecFoot, SecHead, TopBar)", ["SecFoot", "SecHead", "TopBar"].every((c) => fonte.some((o) => o.contesto === c && o.forma === "string-non-localizzabile")));
+  eq("le tabelle di testi (PER, COST, CATS, THEMES, ACCENTS, BACKS) sono avvolte in T nei file completi", est.verificaTabelle(IOS), []);
+  {
+    // verificaTabelle: riconosce le tabelle non avvolte e accetta quelle avvolte
+    const t = mk();
+    fs.writeFileSync(path.join(t, "V.swift"), [
+      'Text(PER[x] ?? "")', 'Text(COST[d.cycle] ?? "Costo")', 'Text(CATS[c]!.name)', 'Text(THEMES[id]!.name)', 'Text(CATS[c.0].map { $0.name } ?? c.0)', "Seg(options: BACKS.map { ($0.0, $0.1) })",
+      'Text(COST[d.cycle].map { T($0) } ?? T("Costo"))', 'Text(per(d.cycle, .current))', 'Text(T(CATS[c]!.name))', 'Text(CATS[c.0].map { T($0.name) } ?? c.0)', "Seg(options: BACKS.map { ($0.0, T($0.1)) })", ".accessibilityLabel(T(a.1))", 'let x = PER[1] // PER[1] in un commento',
+    ].join("\n") + "\n");
+    const v = est.verificaTabelle(t, ["V.swift"]);
+    eq("verificaTabelle: segnala le righe non avvolte (1-6 e 13) e nessuna delle avvolte", v.map((x) => +x.split(":")[1].split(" ")[0]), [1, 2, 3, 4, 5, 6, 13]);
+  }
 })();
 
 for (const d of tmps) fs.rmSync(d, { recursive: true, force: true });

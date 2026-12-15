@@ -105,9 +105,17 @@ function chiaviInTesto(src) {
     if (!s.startsWith("web:", w)) throw new Error("Tx( senza web:");
     out.push(letterale(s, saltaSpazi(s, w + 4)).valore);
   }
-  // PER ("al mese", …): passano da per(), che li traduce con una variabile
-  const per = /let PER: \[Int: String\] = \[([^\n]*)\]/.exec(s);
-  if (per) { let k = 0; const t = per[1]; while (k < t.length) { if (t[k] === '"') { const l = letterale(t, k); out.push(l.valore); k = l.fine; } else k++; } }
+  // PER ("al mese", …) e COST ("Costo mensile", …): passano da per() / T($0), che li traducono con una variabile
+  for (const nome of ["PER", "COST"]) {
+    const tab = new RegExp(`let ${nome}: \\[Int: String\\] = \\[([^\\n]*)\\]`).exec(s);
+    if (tab) { let k = 0; const t = tab[1]; while (k < t.length) { if (t[k] === '"') { const l = letterale(t, k); out.push(l.valore); k = l.fine; } else k++; } }
+  }
+  // Tabelle di Theme.swift: nomi di CATS (CatInfo), THEMES (ThemeDef), ACCENTS e BACKS; le viste li avvolgono al punto d'uso con T(CATS[c]!.name)
+  for (const m of s.matchAll(/\b(?:CatInfo|ThemeDef)\(name:\s*"((?:[^"\\\n]|\\.)*)"/g)) out.push(m[1]);
+  const accenti = /let ACCENTS: \[\(String, String\)\] = \[([\s\S]*?)\]\n/.exec(s);
+  if (accenti) for (const m of accenti[1].matchAll(/\(\s*"#[0-9A-Fa-f]{6}"\s*,\s*"([^"#][^"]*)"\s*\)/g)) out.push(m[1]);
+  const sfondi = /let BACKS: \[\(String, String\)\] = \[([^\n]*)\]/.exec(s);
+  if (sfondi) for (const m of sfondi[1].matchAll(/\(\s*"[^"]*"\s*,\s*"([^"]+)"\s*\)/g)) out.push(m[1]);
   return out;
 }
 /** I file .swift dell'app (ricorsivo, in ordine), senza Lingue.swift e LingueTesti.swift. */

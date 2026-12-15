@@ -54,7 +54,21 @@ const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort()
     "Mese precedente", "{0} ha pagato tutto", "{0} mese passato non pagato", "{0} mesi passati non pagati", "in ritardo di {0} giorno · {1}", "in ritardo di {0} giorni · {1}",
     "{0} giorno di ritardo", "{0} giorni di ritardo", "{0} di {1}{2}, {3}, da pagare, {4}", "Cade nel fine settimana: arriva {0}.", "Ne resta {0}, poi si ferma da solo.", "Ne restano {0}, poi si ferma da solo.",
     "{0} pagamento", "{0} pagamenti", "in media {0} giorno dopo", "in media {0} giorni dopo", "Tocca due volte per segnare come pagato", "A {0} l'ultimo giorno è il {1} ({2})."];
+  // viste (Task 10c-2): frasi intere al posto dei frammenti, tabelle di testi (COST, CatInfo, ThemeDef, ACCENTS, BACKS), nomi con Tn
+  attese.push("Il promemoria di questo abbonamento è in pausa: lo riattivi in Promemoria.", "Ogni mese il {0}: è la scadenza per pagare.", "Ogni mese il {0} (nei mesi più corti l'ultimo giorno): è la scadenza per pagare.",
+    "Se attivi il blocco dell'app, vengono nascosti.", "Ultimo backup: {0}.", "Ti avviso {0}.", "Tutti i dati attuali verranno sostituiti.", "Backup del {0}: {1}, {2} e {3}.", "1 promemoria", "{0} promemoria",
+    "{0} giorno prima", "{0} giorni prima", "L'addebito è il {0} di ogni mese.", "L'addebito è il {0} di ogni rinnovo.", "Il mese scorso è già stato pagato", "I {0} mesi passati sono già stati pagati",
+    "Costo mensile", "Costo trimestrale", "Costo semestrale", "Costo annuale", "Musica", "Internet e telefono", "Predefinito", "Neve", "Alpino", "Grafite", "Del colore", "Caldo");
   for (const k of attese) check(`la logica usa la chiave ${JSON.stringify(k)}`, chiavi.includes(k));
+  {
+    // le tabelle di testi: PER, COST, CatInfo(name:), ThemeDef(name:), ACCENTS (solo il nome, non il colore #RRGGBB) e BACKS (solo il nome, non l'identificatore)
+    const k = ios.chiaviInTesto([
+      'let PER: [Int: String] = [1: "al mese", 12: "all\'anno"]', 'let COST: [Int: String] = [1: "Costo mensile", 3: "Costo trimestrale"]',
+      '"musica": CatInfo(name: "Musica", color: "#E0457B", keys: ["spotify"]),', '"mare": ThemeDef(name: "Mare", light: ("#0E7C9E", "#E4F3F8"), dark: ("#4FC3E0", "#06141B")),',
+      'let ACCENTS: [(String, String)] = [("#0F8A7A", "Alpino"), ("#007AFF", "Blu"),', '                                   ("#D7372F", "Rosso")]',
+      'let BACKS: [(String, String)] = [("tinta", "Del colore"), ("neutro", "Neutro")]'].join("\n") + "\n");
+    eq("chiaviInTesto legge i testi di PER, COST, CatInfo, ThemeDef, ACCENTS e BACKS (e solo quelli)", k.sort(), ["Alpino", "Blu", "Costo mensile", "Costo trimestrale", "Del colore", "Mare", "Musica", "Neutro", "Rosso", "al mese", "all'anno"].sort());
+  }
   const android = ios.ANDROID;
   const RE_TAG = /<\/?[a-z][a-z0-9]*\s*\/?>/i;
   for (const k of chiavi) {

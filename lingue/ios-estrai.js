@@ -58,7 +58,7 @@ const CHIAMATE_T = new Set(["T", "Tn", "Tx"]);
 /** Il testo e' una chiave di T/Tn/Tx (e non un valore passato dopo)? `posizione` conta solo gli argomenti senza etichetta (T(key, lang: l, valori...): key = 0; Tn(n, uno, molti): 1 e 2). */
 const eChiaveT = (chiamata, etichetta, posizione) => (chiamata === "T" ? etichetta === null && posizione === 0 : chiamata === "Tn" ? etichetta === null && (posizione === 1 || posizione === 2) : etichetta === "web" || (etichetta === null && posizione === 0));
 /** File delle viste in cui ogni testo italiano visibile e' gia' avvolto in T/Tn: se qui ne resta uno non avvolto lo script lo segnala ed esce con errore. Ogni giro di lavoro aggiunge i suoi file. */
-const FILE_COMPLETI = ["MonthView.swift", "RemindersView.swift", "ReminderEditor.swift", "StatsView.swift"];
+const FILE_COMPLETI = ["MonthView.swift", "RemindersView.swift", "ReminderEditor.swift", "StatsView.swift", "SubEditor.swift", "SubsView.swift", "SettingsView.swift"];
 /** Testi italiani che restano senza T() in un file completo, con il motivo. {file, chiave}: la chiave e' quella di ios-fonte.json / il testo di ios-non-estratti.txt. */
 const ECCEZIONI = [];
 /** Testi del file CSV esportato (Logic.swift): per decisione il CSV resta italiano in ogni lingua (formato dati per Excel), quindi NON si avvolgono. */
@@ -440,6 +440,21 @@ function verificaCompleti(r, completi = FILE_COMPLETI, eccezioni = ECCEZIONI) {
   for (const n of r.non) { const f = n.dove.split(":")[0]; if (completi.includes(f) && !ok(f, n.testo)) out.push(`${n.dove}  ${JSON.stringify(n.testo)} (non classificato: ${n.motivo})`); }
   return out;
 }
+/** Le tabelle di testi (PER, COST, nomi di CATS/THEMES, secondo elemento di ACCENTS/BACKS) usate senza traduzione nei file completi: righe "File.swift:riga  testo". Le chiavi delle tabelle le legge ios-logica.js;
+ *  qui si controlla che la vista le avvolga al punto d'uso (per(cycle, .current), COST[c].map { T($0) }, T(CATS[c]!.name), T(a.1)). Euristica per riga: non e' un controllo del compilatore. */
+function verificaTabelle(iosSrc, completi = FILE_COMPLETI) {
+  const out = [];
+  for (const f of completi) {
+    const p = path.join(iosSrc, f); if (!fs.existsSync(p)) continue;
+    fs.readFileSync(p, "utf8").split("\n").forEach((riga, i) => {
+      const r = riga.replace(/\/\/.*$/, ""), segna = (m) => out.push(`${f}:${i + 1}  ${m}: ${riga.trim()}`);
+      for (const m of r.matchAll(/\b(PER|COST)\[[^\]]*\]/g)) if (!r.startsWith(".map { T($0) }", m.index + m[0].length)) segna(`${m[1]} senza T`);
+      for (const m of r.matchAll(/\b(CATS|THEMES)\[[^\]]*\][!?]?(\.map \{ \$0\.name|\.name)/g)) { if (!(r.slice(0, m.index).endsWith("T(") || m[2].startsWith(".map"))) segna(`nome di ${m[1]} senza T`); else if (m[2].startsWith(".map") && !r.startsWith(".map { T($0.name) }", m.index + m[0].length - m[2].length)) segna(`nome di ${m[1]} senza T`); }
+      if (/\b(ACCENTS|BACKS)\b/.test(r)) for (const m of r.matchAll(/(?<!T\()(?<![\w.])(a|\$0)\.1\b/g)) segna("nome di ACCENTS/BACKS senza T");
+    });
+  }
+  return out;
+}
 /** Numeri per il rapporto, per chiave distinta (una chiave puo' comparire in piu' forme/contesti). */
 function statistiche(fonte) {
   const chiavi = new Map();
@@ -475,7 +490,9 @@ function main() {
   console.log("avvolti per file: " + Object.entries(r.avvolti).filter(([, n]) => n).map(([f, n]) => `${f.replace(".swift", "")} ${n}`).join(", "));
   const rimasti = verificaCompleti(r);
   if (rimasti.length) { console.error(`Testi italiani NON avvolti in T/Tn nei file completi (${FILE_COMPLETI.join(", ")}):\n  ` + rimasti.join("\n  ")); process.exit(1); }
+  const tab = verificaTabelle(IOS);
+  if (tab.length) { console.error("Tabelle di testi (PER, COST, CATS, THEMES, ACCENTS, BACKS) non avvolte in T nei file completi:\n  " + tab.join("\n  ")); process.exit(1); }
   console.log(`file completi (nessun testo non avvolto): ${FILE_COMPLETI.join(", ")}`);
 }
-module.exports = { estrai, analizzaFile, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, verificaCompleti, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI, FILE_COMPLETI, ECCEZIONI, ETICHETTE_NOTE, eChiaveT };
+module.exports = { estrai, analizzaFile, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, verificaCompleti, verificaTabelle, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI, FILE_COMPLETI, ECCEZIONI, ETICHETTE_NOTE, eChiaveT };
 if (require.main === module) main();
