@@ -870,6 +870,7 @@ en:{
 "Remabo per Android · versione {0}":"Remabo for Android · version {0}",
 "Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · web version {0} · works offline too · screen {1}",
 "Richiedi":"Require",
+"Ricordamelo domani":"Remind me tomorrow",
 "Rimuovi persona":"Remove person",
 "Rinnovo":"Renewal",
 "Rinnovo abbonamenti":"Subscription renewals",
@@ -1345,6 +1346,7 @@ de:{
 "Remabo per Android · versione {0}":"Remabo für Android · Version {0}",
 "Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · Web-Version {0} · funktioniert auch ohne Internet · Bildschirm {1}",
 "Richiedi":"Verlangen",
+"Ricordamelo domani":"Morgen erinnern",
 "Rimuovi persona":"Person entfernen",
 "Rinnovo":"Verlängerung",
 "Rinnovo abbonamenti":"Abo-Verlängerungen",
@@ -1820,6 +1822,7 @@ fr:{
 "Remabo per Android · versione {0}":"Remabo pour Android · version {0}",
 "Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · version web {0} · fonctionne aussi sans internet · écran {1}",
 "Richiedi":"Exiger",
+"Ricordamelo domani":"Me le rappeler demain",
 "Rimuovi persona":"Retirer la personne",
 "Rinnovo":"Renouvellement",
 "Rinnovo abbonamenti":"Renouvellement des abonnements",
@@ -2295,6 +2298,7 @@ es:{
 "Remabo per Android · versione {0}":"Remabo para Android · versión {0}",
 "Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · versión web {0} · también funciona sin internet · pantalla {1}",
 "Richiedi":"Pedir",
+"Ricordamelo domani":"Recuérdamelo mañana",
 "Rimuovi persona":"Quitar persona",
 "Rinnovo":"Renovación",
 "Rinnovo abbonamenti":"Renovaciones de suscripciones",
@@ -3243,7 +3247,7 @@ function buildScheduleRaw() {
       let body = t.body;
       const last = lastOcc(r);
       if (r.rep === "mese" && last && sameDay(last, o.date)) body += "\n" + T("È l'ultimo promemoria: l'abbonamento sta per scadere.");
-      list.push({ at: +o.date, title: hide ? t.title : r.label || t.title, body, actions: notifActions(subs, o.y, o.m, hide) });
+      list.push({ at: +o.date, title: hide ? t.title : r.label || t.title, body, actions: notifActions(subs, o.y, o.m, hide), snooze: T("Ricordamelo domani") });
     }
   }
   // solleciti: un mese alla volta, solo chi non ha ancora pagato
@@ -3263,7 +3267,7 @@ function buildScheduleRaw() {
       const tot = unpaid.reduce((a, x) => a + x.items.reduce((b, i) => b + i.share, 0), 0);
       list.push({ at: +e.at, title: hide ? T("Ancora da incassare") : T("Ancora da incassare: {0}", chf(tot)),
         body: hide ? T("Apri l'app per mandare un sollecito.") : unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\n" + T("Tocca per mandare un sollecito."),
-        actions: notifActions([...e.subs], e.y, e.m, hide) });
+        actions: notifActions([...e.subs], e.y, e.m, hide), snooze: T("Ricordamelo domani") });
     }
   }
   // rinnovi e prove gratuite

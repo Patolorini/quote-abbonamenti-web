@@ -5,7 +5,7 @@
 // e, se ci sono aapt e android.jar, che le risorse compilino con tutte le lingue (ANDROID_HOME o ANDROID_JAR/AAPT).
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const ROOT = path.resolve(__dirname, "../..");
-const PROG = path.join(ROOT, "android/progetto");
+const PROG = process.env.LINGUE_ANDROID_DIR ? path.resolve(process.env.LINGUE_ANDROID_DIR) : path.join(ROOT, "android/progetto"); // LINGUE_ANDROID_DIR: una copia (per provare le mutazioni senza toccare il repository)
 const RES = path.join(PROG, "res");
 const SRC = path.join(PROG, "src/ch/quoteabbonamenti/app");
 let fails = 0;
@@ -20,6 +20,7 @@ for (const l of Object.keys(LANGS)) ck(`${LANGS[l]}/strings.xml esiste`, fs.exis
 const unescape = (v) => v.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
   .replace(/\\n/g, "\n").replace(/\\(['"@?\\])/g, "$1")
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+const rawApos = (l) => !fs.existsSync(xmlPath(l)) ? [] : [...fs.readFileSync(xmlPath(l), "utf8").matchAll(/<string\s+name="([^"]+)"[^>]*>([\s\S]*?)<\/string>/g)].filter((m) => /(?<!\\)['"]/.test(m[2])).map((m) => m[1]);
 function parse(l) {
   if (!fs.existsSync(xmlPath(l))) return null;
   const xml = fs.readFileSync(xmlPath(l), "utf8"), out = [];
@@ -61,6 +62,7 @@ for (const l of have) {
   const same = T[l].filter(([n, v]) => n !== "app_name" && (T.it.find((e) => e[0] === n) || [, null])[1] === v).map((e) => e[0]);
   ck(`${LANGS[l]}: nessun testo rimasto uguale all'italiano`, !same.length, same);
 }
+for (const l of have) ck(`${LANGS[l]}: apostrofi e virgolette dritti scritti con \\ (aapt rifiuta ' e " nudi)`, !rawApos(l).length, rawApos(l));
 for (const l of have) ck(`${LANGS[l]}: nessun apostrofo curvo (solo ' dritto, come nel glossario)`, !T[l].some((e) => e[1].includes("’")), T[l].filter((e) => e[1].includes("’")).map((e) => e[0]));
 
 // ---------- 5. il manifest usa @string/app_name e il codice usa le risorse
@@ -89,17 +91,21 @@ ck("Java: ogni testo di strings.xml (tranne app_name) è usato dal codice", itNa
 // ---------- 6. nessun letterale italiano nei .java
 // Letterali ammessi: nomi tecnici e il marchio. Tutto il resto con parole o lettere accentate è un testo da portare in strings.xml.
 const ALLOWED_BRAND = new Set(["Remabo", "Android"]);
+const ITA = new Set(("scadenza scade scadute pagare pagato pagata pagati pagamento pagamenti promemoria sblocca sblocco importazione annullata annullato consentito " +
+  "impossibile leggere troppo grande ricordamelo domani oggi hai tuoi tuo tua abbonamento abbonamenti notifica notifiche rinnovo disdetta sollecito incassare " +
+  "controllare vedere segna apri nessuna nessuno aprire questo questa mese giorno giorni ancora tutti tutto sono anche della dello nella nelle degli").split(" "));
 const literals = (src) => [...src.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => m[1]);
 const looksHuman = (s) => {
   if (ALLOWED_BRAND.has(s)) return false;
   if (/window\.|^file:|^https?:|^sms:|^android\.|^ch\.|^\^|^application\/|^text\/|^\.\w+$|^\[\^/.test(s)) return false; // JS, URL, azioni, regex, mime
   if (/[À-ÿ…’“”«»]/.test(s)) return true;                              // lettere accentate o punteggiatura da testo
-  if (/[A-Za-z]{3,}\s+[A-Za-z]{2,}/.test(s)) return true;               // due o più parole
+  if (/[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(s)) return true;               // due o più parole (anche "da pagare")
+  if (s.toLowerCase().split(/[^a-zà-ÿ]+/).some((w) => ITA.has(w))) return true; // parola italiana anche tutta minuscola ("scadenza")
   if (/^[A-Z][a-z]{3,}$/.test(s)) return true;                          // una parola con la maiuscola ("Pagato")
   return false;
 };
 // prova del rilevatore: deve riconoscere i testi italiani di prima
-for (const s of ["Pagato", "Ricordamelo domani", "Hai pagamenti da controllare", "Promemoria quote", "Sblocca per vedere i tuoi abbonamenti e i pagamenti", "Nessuna app può aprire questo link"])
+for (const s of ["scadenza", "da pagare", "paga entro domani", "Pagato", "Ricordamelo domani", "Hai pagamenti da controllare", "Promemoria quote", "Sblocca per vedere i tuoi abbonamenti e i pagamenti", "Nessuna app può aprire questo link"])
   ck(`rilevatore: riconosce "${s}" come testo umano`, looksHuman(s));
 for (const s of ["Remabo", "quote", "n_", "window.onBack ? window.onBack() : false", "ch.quoteabbonamenti.app.NOTIFY", "UTF-8", "import-backup", "[]", "\\n"])
   ck(`rilevatore: lascia stare "${s}"`, !looksHuman(s));
@@ -132,7 +138,64 @@ for (const f of javaFiles) {
   ck(`${f}: nessun letterale italiano (testi in strings.xml)`, !bad.length, bad);
 }
 // i letterali dentro window.toast(...) sono dentro una stringa JS: li controllo a parte (sono già nell'elenco consentito)
-ck("Notifier/MainActivity: i testi nativi passano da Texts/getString", /Texts\.get\(|getString\(/.test(allJava));
+// tutti i testi passano da Texts.get(contesto, R.string.xxx): nessun getString diretto (aggirerebbe la scelta della lingua)
+const outside = javaFiles.filter((f) => f !== "Texts.java");
+const direct = outside.filter((f) => /\bget(String|Text|Quantity\w*)\s*\(\s*R\.|\bgetResources\s*\(\s*\)\s*\.get(String|Text)/.test(SRCS[f]));
+ck("Java: nessun getString/getText diretto fuori da Texts.java", !direct.length, direct);
+const rUses = outside.reduce((a, f) => a + (SRCS[f].match(/R\.string\.\w+/g) || []).length, 0);
+const viaTexts = outside.reduce((a, f) => a + (SRCS[f].match(/Texts\.get\(\s*[\w.]+\s*,\s*R\.string\.\w+\s*\)/g) || []).length, 0);
+ck("Java: ogni R.string.xxx è argomento di Texts.get(contesto, R.string.xxx)", rUses > 0 && rUses === viaTexts, { usi: rUses, viaTexts });
+
+// ---------- 6b. scelta della lingua: Texts.java (statica + prova JVM sugli stessi casi di pickLang in index.html)
+const textsSrc = fs.existsSync(path.join(SRC, "Texts.java")) ? fs.readFileSync(path.join(SRC, "Texts.java"), "utf8") : "";
+const textsCode = strip(textsSrc);
+ck("Texts.java: esiste", textsSrc !== "");
+ck("Texts.java: le 5 lingue it, en, de, fr, es", ["it", "en", "de", "fr", "es"].every((l) => new RegExp(`equals\\("${l}"\\)`).test(textsCode)));
+ck('Texts.java: lingua non prevista -> "en" (return "en")', /return\s+"en"\s*;/.test(textsCode));
+ck("Texts.java: per le lingue non previste le risorse vengono lette in inglese (createConfigurationContext + Locale.ENGLISH)", /createConfigurationContext\(/.test(textsCode) && /setLocale\(\s*Locale\.ENGLISH\s*\)/.test(textsCode) && /pick\(\s*phone\s*\)\.equals\(\s*phone\s*\)/.test(textsCode));
+const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const CASES = ["it", "it-CH", "it-IT", "de", "de-AT", "de-CH", "fr", "fr-CA", "es", "es-MX", "en", "en-US", "en-GB", "pt-BR", "ja", "zh-Hant-TW", "", "und", "DE-at"];
+function javaPick() {
+  const m = textsSrc.match(/\/\/ PICK-START[^\n]*\n([\s\S]*?)\/\/ PICK-END/);
+  ck("Texts.java: blocco PICK-START/PICK-END (la scelta della lingua, senza Android) presente", !!m);
+  if (!m) return null;
+  let javac = null;
+  try { javac = cp.execSync("command -v javac", { encoding: "utf8" }).trim(); } catch (e) { }
+  if (!javac) { console.log("SKIP  javac non trovato: prova JVM della scelta lingua saltata"); return null; }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lingue-pick-"));
+  try {
+    const cases = CASES.map((c) => JSON.stringify(c)).join(", ");
+    fs.writeFileSync(path.join(tmp, "PickProva.java"), `import java.util.Locale;\npublic class PickProva {\n${m[1]}\n  public static void main(String[] a) { String[] cs = {${cases}}; for (String c : cs) System.out.println(c + "\\t" + pick(c)); System.out.println("null\\t" + pick(null)); }\n}\n`);
+    const c = cp.spawnSync(javac, ["-nowarn", "-d", tmp, path.join(tmp, "PickProva.java")], { encoding: "utf8" });
+    if (c.status !== 0) { ck("Texts.pick: compila con javac", false, c.stderr); return null; }
+    const r = cp.spawnSync("java", ["-cp", tmp, "PickProva"], { encoding: "utf8" });
+    if (r.status !== 0) { ck("Texts.pick: gira con java", false, r.stderr); return null; }
+    const out = {}; for (const line of r.stdout.split("\n")) { const i = line.indexOf("\t"); if (i >= 0) out[line.slice(0, i)] = line.slice(i + 1).trim(); }
+    return out;
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+const jp = javaPick();
+if (jp) {
+  const LANGSEL = (html.match(/const LANGS\s*=\s*(\[[^\]]*\])/) || [])[1], pl = (html.match(/function pickLang\(setting, navLang\) \{[\s\S]*?\n\}/) || [])[0];
+  ck("index.html: trovati LANGS e pickLang", !!LANGSEL && !!pl);
+  if (LANGSEL && pl) {
+    const pickLang = new Function(`const LANGS = ${LANGSEL}; ${pl}; return pickLang;`)();
+    const diff = CASES.filter((c) => jp[c] !== pickLang("auto", c)).map((c) => `${JSON.stringify(c)}: Java ${jp[c]} / pagina ${pickLang("auto", c)}`);
+    ck("Texts.pick = pickLang('auto', …) di index.html su it-CH, de-AT, fr-CA, es-MX, en-US, pt-BR, ja, vuota…", !diff.length, diff);
+    ck("Texts.pick: it-CH -> it, de-AT -> de, fr-CA -> fr, es-MX -> es, en-US -> en", jp["it-CH"] === "it" && jp["de-AT"] === "de" && jp["fr-CA"] === "fr" && jp["es-MX"] === "es" && jp["en-US"] === "en", jp);
+    ck("Texts.pick: pt-BR, ja, vuota, und, null -> en", ["pt-BR", "ja", "", "und", "null"].every((c) => jp[c] === "en"), jp);
+  }
+}
+
+// ---------- 6c. le etichette delle notifiche seguono la lingua dell'app: la pagina manda "snooze", Notifier lo usa
+ck('index.html: buildScheduleRaw manda snooze: T("Ricordamelo domani") (promemoria e solleciti)', (html.match(/snooze: T\("Ricordamelo domani"\)/g) || []).length === 2, (html.match(/snooze: T\("Ricordamelo domani"\)/g) || []).length);
+ck('lingue/fonte-it.json: chiave "Ricordamelo domani" presente', fonteKeys.has("Ricordamelo domani"));
+const notifierSrc = SRCS["Notifier.java"] || "";
+ck('Notifier.java: legge "snooze" e se manca, è null o è vuoto ripiega su Texts.get (mai "null")', /isNull\("snooze"\)/.test(notifierSrc) && /optString\("snooze",\s*""\)\.trim\(\)/.test(notifierSrc) && /snoozeLabel\.isEmpty\(\)/.test(notifierSrc) && /notif_action_snooze/.test(notifierSrc));
+for (const l of ["en", "de", "fr", "es"]) if (T[l]) {
+  const v = (n) => (T[l].find((e) => e[0] === n) || [])[1];
+  ck(`${LANGS[l]}: "Ricordamelo domani" e "Pagato" uguali alle traduzioni della pagina (lingue/${l}.json)`, v("notif_action_snooze") === dict[l]["Ricordamelo domani"] && v("notif_action_paid") === dict[l]["Pagato"], { snooze: [v("notif_action_snooze"), dict[l]["Ricordamelo domani"]], paid: [v("notif_action_paid"), dict[l]["Pagato"]] });
+}
 
 // ---------- 7. le risorse compilano con tutte le lingue (aapt + android.jar, se ci sono)
 function findTool() {

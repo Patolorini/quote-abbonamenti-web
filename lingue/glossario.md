@@ -2,7 +2,7 @@
 
 Remabo è un'app per dividere gli abbonamenti condivisi con gli amici (Netflix, Spotify…) e tenere traccia di chi ha pagato la sua quota. Manda promemoria agli amici su WhatsApp o SMS. Valuta: CHF. Utente tipo: in Svizzera.
 
-Fonte: le 473 frasi italiane di `lingue/fonte-it.json` (l'italiano stesso è la chiave: `T("Segna tutto pagato")`). Mesi e giorni della settimana NON si traducono qui: stanno nella tabella `CAL` di `index.html` (tra `/*CAL-START*/` e `/*CAL-END*/`), già nelle 5 lingue.
+Fonte: le 474 frasi italiane di `lingue/fonte-it.json` (l'italiano stesso è la chiave: `T("Segna tutto pagato")`). Mesi e giorni della settimana NON si traducono qui: stanno nella tabella `CAL` di `index.html` (tra `/*CAL-START*/` e `/*CAL-END*/`), già nelle 5 lingue.
 
 Questo file è la fonte unica per i traduttori: un solo termine fisso per concetto, in ogni lingua. Se una frase nuova ha bisogno di una parola che non c'è, si aggiunge qui prima di tradurre.
 

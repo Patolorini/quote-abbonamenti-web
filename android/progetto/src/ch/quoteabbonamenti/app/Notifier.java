@@ -214,8 +214,11 @@ public final class Notifier {
             snooze.putExtra("json", n.toString());
             snooze.putExtra("nid", id);
             PendingIntent spi = PendingIntent.getBroadcast(c, id * 10 + 9, snooze, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
-            // L'etichetta può arrivare dalla pagina (lingua scelta nell'app); altrimenti quella del telefono.
-            b.addAction(action(c, n.optString("snooze", Texts.get(c, R.string.notif_action_snooze)), spi, false));
+            // L'etichetta arriva dalla pagina (lingua scelta nell'app). Se manca, è null o è vuota (notifiche già in coda
+            // da una versione precedente) si usa quella del telefono: mai "null" né un pulsante senza testo.
+            String snoozeLabel = n.isNull("snooze") ? "" : n.optString("snooze", "").trim();
+            if (snoozeLabel.isEmpty()) snoozeLabel = Texts.get(c, R.string.notif_action_snooze);
+            b.addAction(action(c, snoozeLabel, spi, false));
         }
 
         if (prefs(c).getBoolean(PREF_PRIVACY, false)) {

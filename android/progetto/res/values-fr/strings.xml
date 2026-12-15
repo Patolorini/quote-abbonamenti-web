@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Remabo</string>
-    <string name="notif_channel_name">Rappels de parts</string>
+    <string name="notif_channel_name">Rappels de paiement</string>
     <string name="notif_channel_desc">Rappels, relances et alertes de renouvellement</string>
     <string name="notif_action_paid">Payé</string>
     <string name="notif_action_snooze">Me le rappeler demain</string>
