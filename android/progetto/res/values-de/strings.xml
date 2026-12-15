@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remabo</string>
+    <string name="notif_channel_name">Anteil-Erinnerungen</string>
+    <string name="notif_channel_desc">Erinnerungen, Nachfragen und Verlängerungshinweise</string>
+    <string name="notif_action_paid">Bezahlt</string>
+    <string name="notif_action_snooze">Morgen erinnern</string>
+    <string name="notif_private_text">Du hast Zahlungen zu prüfen</string>
+    <string name="auth_prompt">Entsperre, um deine Abos und Zahlungen zu sehen</string>
+</resources>

@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Remabo</string>
+    <string name="notif_channel_name">Promemoria quote</string>
+    <string name="notif_channel_desc">Promemoria, solleciti e avvisi di rinnovo</string>
+    <string name="notif_action_paid">Pagato</string>
+    <string name="notif_action_snooze">Ricordamelo domani</string>
+    <string name="notif_private_text">Hai pagamenti da controllare</string>
+    <string name="auth_prompt">Sblocca per vedere i tuoi abbonamenti e i pagamenti</string>
 </resources>

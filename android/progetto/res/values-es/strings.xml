@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remabo</string>
+    <string name="notif_channel_name">Recordatorios de partes</string>
+    <string name="notif_channel_desc">Recordatorios, seguimientos y avisos de renovación</string>
+    <string name="notif_action_paid">Pagado</string>
+    <string name="notif_action_snooze">Recuérdamelo mañana</string>
+    <string name="notif_private_text">Tienes pagos que revisar</string>
+    <string name="auth_prompt">Desbloquea para ver tus suscripciones y tus pagos</string>
+</resources>

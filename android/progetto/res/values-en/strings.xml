@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remabo</string>
+    <string name="notif_channel_name">Share reminders</string>
+    <string name="notif_channel_desc">Reminders, nudges and renewal alerts</string>
+    <string name="notif_action_paid">Paid</string>
+    <string name="notif_action_snooze">Remind me tomorrow</string>
+    <string name="notif_private_text">You have payments to check</string>
+    <string name="auth_prompt">Unlock to see your subscriptions and payments</string>
+</resources>

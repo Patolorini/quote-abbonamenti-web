@@ -46,8 +46,8 @@ public final class Notifier {
         try {
             Class<?> chCls = Class.forName("android.app.NotificationChannel");
             Object ch = chCls.getConstructor(String.class, CharSequence.class, int.class)
-                    .newInstance(CHANNEL, "Promemoria quote", 4 /* IMPORTANCE_HIGH */);
-            chCls.getMethod("setDescription", String.class).invoke(ch, "Promemoria, solleciti e avvisi di rinnovo");
+                    .newInstance(CHANNEL, Texts.get(c, R.string.notif_channel_name), 4 /* IMPORTANCE_HIGH */);
+            chCls.getMethod("setDescription", String.class).invoke(ch, Texts.get(c, R.string.notif_channel_desc));
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             NotificationManager.class.getMethod("createNotificationChannel", chCls).invoke(nm, ch);
         } catch (Exception ignored) { }
@@ -205,7 +205,7 @@ public final class Notifier {
                 paid.putExtra("items", a.getJSONArray("items").toString());
                 paid.putExtra("nid", id);
                 PendingIntent pi = PendingIntent.getBroadcast(c, id * 10 + k, paid, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
-                b.addAction(action(c, a.optString("title", "Pagato"), pi, true));
+                b.addAction(action(c, a.optString("title", Texts.get(c, R.string.notif_action_paid)), pi, true));
             }
         }
         // "Ricordamelo domani" solo per promemoria e solleciti (quelli con chi deve pagare).
@@ -214,7 +214,8 @@ public final class Notifier {
             snooze.putExtra("json", n.toString());
             snooze.putExtra("nid", id);
             PendingIntent spi = PendingIntent.getBroadcast(c, id * 10 + 9, snooze, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
-            b.addAction(action(c, "Ricordamelo domani", spi, false));
+            // L'etichetta può arrivare dalla pagina (lingua scelta nell'app); altrimenti quella del telefono.
+            b.addAction(action(c, n.optString("snooze", Texts.get(c, R.string.notif_action_snooze)), spi, false));
         }
 
         if (prefs(c).getBoolean(PREF_PRIVACY, false)) {
@@ -223,7 +224,7 @@ public final class Notifier {
                     .setSmallIcon(R.drawable.ic_stat)
                     .setColor(0xFF0F8A7A)
                     .setContentTitle("Remabo")
-                    .setContentText("Hai pagamenti da controllare")
+                    .setContentText(Texts.get(c, R.string.notif_private_text))
                     .build();
             b.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(pub);
         }

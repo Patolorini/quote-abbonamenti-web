@@ -309,8 +309,8 @@ public class MainActivity extends Activity {
             public void run() {
                 KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
                 if (km == null || !km.isDeviceSecure()) { authResult(true); return; }
-                Intent i = km.createConfirmDeviceCredentialIntent("Remabo",
-                        "Sblocca per vedere i tuoi abbonamenti e i pagamenti");
+                Intent i = km.createConfirmDeviceCredentialIntent(Texts.get(MainActivity.this, R.string.app_name),
+                        Texts.get(MainActivity.this, R.string.auth_prompt));
                 if (i == null) { authResult(true); return; }
                 markInternalLeave();
                 startActivityForResult(i, REQ_AUTH);
