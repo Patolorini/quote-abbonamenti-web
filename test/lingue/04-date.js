@@ -135,6 +135,9 @@ const LINGUE = ["it", "en", "de", "fr", "es"];
         const titolo = await ev(() => document.querySelector("#view .cal .calhead b").textContent);
         L.eq(`${lang}: Promemoria: titolo del calendario`, titolo, `${MESI[lang][10][0].toUpperCase()}${MESI[lang][10].slice(1)} 2026`);
         L.check(`${lang}: Promemoria: il 19 e' segnato "oggi" in modo tradotto (non in CSS italiano)`, await ev(() => { const e = document.querySelector("#view .cal .d.today"); return !!e && /\b19\b/.test(e.textContent); }));
+        // il testo "oggi" sopra il giorno viene dall'attributo data-today (T("oggi")): finche' i dizionari sono vuoti e' "oggi" in ogni lingua; la traduzione breve si decide nel Task 6
+        L.eq(`${lang}: Promemoria: data-today del giorno di oggi`, await ev(() => { const e = document.querySelector("#view .cal .d.today"); return e && e.getAttribute("data-today"); }), "oggi");
+        L.eq(`${lang}: Promemoria: data-today segue il dizionario`, await ev(() => { I18N[LANG === "it" ? "en" : LANG]["oggi"] = "X:oggi"; const r = (LANG === "it") ? "oggi" : (render(), document.querySelector("#view .cal .d.today").getAttribute("data-today")); if (LANG !== "it") delete I18N[LANG]["oggi"]; render(); return r; }), lang === "it" ? "oggi" : "X:oggi");
         // un giorno del calendario ha l'aria-label con data lunga nella lingua
         const al = await ev(() => { const e = document.querySelector("#view .cal .d.today"); return e && e.getAttribute("aria-label"); });
         const lungo = { it: "19 novembre", en: "19 November", de: "19. November", fr: "19 novembre", es: "19 de noviembre" }[lang];

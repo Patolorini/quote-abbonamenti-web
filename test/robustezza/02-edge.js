@@ -163,6 +163,15 @@ const okOverflow = (o) => o.page <= 0 && o.views.every((v) => +v.split(':')[1] <
 
   // ---------- 5. fusi orari, lingue, giorni del cambio ora, date lontane ----------
   {
+    // Con la lingua "auto" i nomi di mesi e giorni seguono la lingua del telefono (pickLang): attese scritte qui per ogni lingua (titolo del mese: iniziale maiuscola;
+    // giorno breve di "Pagato il": domenica = 0; `punto` = punto dopo il giorno, solo in tedesco: "So 29. Mär").
+    const LANG_DEL_TELEFONO = { it: 'it', de: 'de', fr: 'fr', es: 'es', en: 'en' };
+    const NOMI = {
+      it: { mesi: ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'], giorni: ['dom','lun','mar','mer','gio','ven','sab'], punto: '' },
+      en: { mesi: ['January','February','March','April','May','June','July','August','September','October','November','December'], giorni: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], punto: '' },
+      de: { mesi: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'], giorni: ['So','Mo','Di','Mi','Do','Fr','Sa'], punto: '.' },
+      fr: { mesi: ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'], giorni: ['dim','lun','mar','mer','jeu','ven','sam'], punto: '' },
+    };
     const small = (nowDate) => D.stress({ nSubs: 6, nPeople: 4, years: 1, membersPer: 3, now: nowDate });
     const cases = [
       ['Europe/Zurich', 'de-CH', '2026-03-29T12:00:00+02:00', 'passa all\'ora legale'],
@@ -191,7 +200,8 @@ const okOverflow = (o) => o.page <= 0 && o.views.every((v) => +v.split(':')[1] <
       const r = await L.openApp(browser, { seed: small(seedNow), now: ms, ctx: { timezoneId: tz, locale: loc } });
       const { page } = r;
       const res = await page.evaluate(() => ({ title: document.querySelector('#top h1').textContent, y: now().getFullYear(), m: now().getMonth(), d: now().getDate() }));
-      const expTitle = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'][ymd[1]] + ' ' + ymd[0];
+      const lg = LANG_DEL_TELEFONO[loc.split('-')[0]] || 'en'; // la lingua scelta dall'app in "auto" per il locale del telefono (it, de, fr, en; ar e le altre -> en)
+      const expTitle = NOMI[lg].mesi[ymd[1]] + ' ' + ymd[0];
       L.check(`${tz} ${loc} ${label}: il titolo e il mese giusto`, res.title === expTitle, `${res.title} (atteso ${expTitle})`);
       for (let t = 0; t < 5; t++) { await L.goTab(page, t); const bt = await badText(page); if (bt) L.fail(`${tz} ${label} ${TABS[t]}: testo anomalo`, bt); }
       await L.goTab(page, 3);
@@ -200,7 +210,7 @@ const okOverflow = (o) => o.page <= 0 && o.views.every((v) => +v.split(':')[1] <
       // segna un pagamento e controlla "Pagato il"
       await L.goTab(page, 0);
       const paidInfo = await page.evaluate(() => { const b = document.querySelector('.ck:not(.on)'); if (!b) return null; b.click(); const c = document.querySelector('.ck.on'); return c ? c.title : 'nessuna spunta'; });
-      if (paidInfo) { const expD = `${['dom','lun','mar','mer','gio','ven','sab'][new Date(ymd[0], ymd[1], ymd[2]).getDay()]} ${ymd[2]}`; L.check(`${tz} ${label}: "Pagato il" mostra il giorno locale`, paidInfo.includes(expD), `${paidInfo} (atteso ...${expD})`); }
+      if (paidInfo) { const expD = `${NOMI[lg].giorni[new Date(ymd[0], ymd[1], ymd[2]).getDay()]} ${ymd[2]}${NOMI[lg].punto}`; L.check(`${tz} ${label}: "Pagato il" mostra il giorno locale`, paidInfo.includes(expD), `${paidInfo} (atteso ...${expD})`); }
       // promemoria alle 02:30 nel giorno del cambio ora
       const rem = await page.evaluate(() => { const r = { day: now().getDate(), h: 2, m: 30, we: 'no', rep: 'mese', onceY: now().getFullYear(), onceM: now().getMonth(), endMode: 'mai', endCount: 12, endDate: null, start: new Date(now().getFullYear(), now().getMonth() - 2, 1).toISOString(), label: '', all: true, subs: [], on: true }; const d = occurrence(r, now().getFullYear(), now().getMonth()); return { d: d.getDate(), h: d.getHours(), valid: !isNaN(d) }; });
       L.check(`${tz} ${label}: promemoria alle 02:30 ha una data valida`, rem.valid, JSON.stringify(rem));
