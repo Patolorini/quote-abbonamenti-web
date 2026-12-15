@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+// Genera ios/QuoteAbbonamenti/LingueTesti.swift: i testi della LOGICA dell'app iPhone (messaggio per gli amici, notifiche, date) nelle lingue en, de, fr, es
+// e la tabella dei mesi e dei giorni (la stessa di index.html). Le schermate dell'iPhone usano invece il catalogo di Xcode (non passano di qui).
+//   node lingue/ios-logica.js            scrive ios/QuoteAbbonamenti/LingueTesti.swift
+//   env OUT=<file>                       scrive altrove (la prova test/lingue/08-ios-logica.js lo fa in una cartella temporanea e confronta)
+//   env LINGUE_DIR, INDEX_HTML, IOS_SRC, ANDROID_RES   cartelle/file di partenza (per le prove)
+// Quali chiavi: i testi italiani passati a T("…"), Tn(n, "…", "…") e Tx("…", web: "…") (la chiave del web) in Logic.swift, Notifications.swift e Util.swift,
+// piu' i testi di PER (al mese, al trimestre…). Ogni chiave deve stare in lingue/fonte-it.json (traduzioni in lingue/<lingua>.json) oppure, per
+// "Ricordamelo domani", nelle stringhe native di Android (notif_action_snooze): cosi' non c'e' nessun testo scritto a mano due volte.
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const ROOT = path.resolve(__dirname, "..");
+const LANGS = ["en", "de", "fr", "es"];
+const LOGIC_FILES = ["Logic.swift", "Notifications.swift", "Util.swift"];
+/** Testi italiani che non sono in fonte-it.json ma nelle stringhe native di Android: chiave -> nome della stringa. */
+const ANDROID = { "Ricordamelo domani": "notif_action_snooze" };
+const ord = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// ------------------------------------------------------------------ lettura di Swift
+/** Fine di un letterale Swift che inizia con la virgoletta in src[i] (gestisce \\ e le interpolazioni \( … ) con altre stringhe dentro). Ritorna l'indice dopo la virgoletta finale. */
+function fineStringa(src, i) {
+  let k = i + 1;
+  while (k < src.length) {
+    const c = src[k];
+    if (c === "\\") {
+      if (src[k + 1] === "(") { k = fineInterpolazione(src, k + 2); continue; }
+      k += 2; continue;
+    }
+    if (c === '"') return k + 1;
+    if (c === "\n") throw new Error("letterale Swift non chiuso (a capo)");
+    k++;
+  }
+  throw new Error("letterale Swift non chiuso");
+}
+/** src[i] e' dopo "\(": ritorna l'indice dopo la ")" che chiude l'interpolazione. */
+function fineInterpolazione(src, i) {
+  let depth = 1, k = i;
+  while (k < src.length) {
+    const c = src[k];
+    if (c === '"') { k = fineStringa(src, k); continue; }
+    if (c === "(") depth++;
+    else if (c === ")") { depth--; if (depth === 0) return k + 1; }
+    k++;
+  }
+  throw new Error("interpolazione Swift non chiusa");
+}
+// Il testo con i commenti (di riga e di blocco) sostituiti da spazi, a capo e stringhe conservati.
+function senzaCommenti(src) {
+  const out = src.split("");
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '"') { i = fineStringa(src, i); continue; }
+    if (c === "/" && src[i + 1] === "/") { let j = src.indexOf("\n", i); if (j < 0) j = src.length; for (let k = i; k < j; k++) out[k] = " "; i = j; continue; }
+    if (c === "/" && src[i + 1] === "*") { let j = src.indexOf("*/", i + 2); j = j < 0 ? src.length : j + 2; for (let k = i; k < j; k++) if (out[k] !== "\n") out[k] = " "; i = j; continue; }
+    i++;
+  }
+  return out.join("");
+}
+/** Il valore di un letterale Swift semplice (senza interpolazioni): src[i] e' la virgoletta iniziale. Ritorna { valore, fine }. */
+function letterale(src, i) {
+  if (src[i] !== '"') throw new Error(`atteso un letterale alla posizione ${i}: ${JSON.stringify(src.slice(i, i + 30))}`);
+  const fine = fineStringa(src, i), raw = src.slice(i + 1, fine - 1);
+  if (raw.includes("\\(")) throw new Error(`una chiave non puo' avere interpolazioni: ${JSON.stringify(raw)}`);
+  const valore = raw.replace(/\\(u\{([0-9a-fA-F]+)\}|[\s\S])/g, (m, g, u) => (u ? String.fromCodePoint(parseInt(u, 16)) : { n: "\n", t: "\t", r: "\r", 0: "\0", '"': '"', "'": "'", "\\": "\\" }[g] ?? (() => { throw new Error(`escape sconosciuto \\${g} in ${JSON.stringify(raw)}`); })()));
+  return { valore, fine };
+}
+const saltaSpazi = (src, i) => { while (i < src.length && /\s/.test(src[i])) i++; return i; };
+/** Indice della virgola di primo livello dopo src[i] (salta parentesi e stringhe). */
+function virgola(src, i) {
+  let depth = 0;
+  for (let k = i; k < src.length; k++) {
+    const c = src[k];
+    if (c === '"') { k = fineStringa(src, k) - 1; continue; }
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") { if (depth === 0) return -1; depth--; }
+    else if (c === "," && depth === 0) return k;
+  }
+  return -1;
+}
+
+/** Le chiavi italiane usate in un testo Swift: T("k"), Tn(n, "uno", "molti"), Tx("it", web: "k"). */
+function chiaviInTesto(src) {
+  const s = senzaCommenti(src), out = [];
+  for (const m of s.matchAll(/(?<![\w.])T\(/g)) {
+    const i = saltaSpazi(s, m.index + m[0].length);
+    if (s[i] === '"') out.push(letterale(s, i).valore); // T($0, …) con una variabile (per(): sono i testi di PER) non e' un letterale
+  }
+  for (const m of s.matchAll(/(?<![\w.])Tn\(/g)) {
+    const v = virgola(s, m.index + m[0].length); if (v < 0) throw new Error("Tn( senza virgola");
+    const a = letterale(s, saltaSpazi(s, v + 1)), c = saltaSpazi(s, a.fine);
+    if (s[c] !== ",") throw new Error("Tn( con un solo testo");
+    out.push(a.valore, letterale(s, saltaSpazi(s, c + 1)).valore);
+  }
+  for (const m of s.matchAll(/(?<![\w.])Tx\(/g)) {
+    const a = letterale(s, saltaSpazi(s, m.index + m[0].length)), c = saltaSpazi(s, a.fine);
+    if (s[c] !== ",") throw new Error("Tx( senza web:");
+    const w = saltaSpazi(s, c + 1);
+    if (!s.startsWith("web:", w)) throw new Error("Tx( senza web:");
+    out.push(letterale(s, saltaSpazi(s, w + 4)).valore);
+  }
+  // PER ("al mese", …): passano da per(), che li traduce con una variabile
+  const per = /let PER: \[Int: String\] = \[([^\n]*)\]/.exec(s);
+  if (per) { let k = 0; const t = per[1]; while (k < t.length) { if (t[k] === '"') { const l = letterale(t, k); out.push(l.valore); k = l.fine; } else k++; } }
+  return out;
+}
+/** Le chiavi della logica iPhone (senza doppioni, in ordine). */
+function chiaviLogica(iosSrc) {
+  const tutte = [];
+  for (const f of LOGIC_FILES) tutte.push(...chiaviInTesto(fs.readFileSync(path.join(iosSrc, f), "utf8")));
+  return [...new Set(tutte)].sort(ord);
+}
+
+// ------------------------------------------------------------------ fonti
+function leggiCal(indexHtml) {
+  const html = fs.readFileSync(indexHtml, "utf8");
+  const a = html.indexOf("/*CAL-START*/"), b = html.indexOf("/*CAL-END*/");
+  if (a < 0 || b < a) throw new Error("index.html: marcatori CAL-START/CAL-END non trovati");
+  return vm.runInNewContext(html.slice(a, b) + "\nCAL");
+}
+const xmlTesto = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/\\(.)/g, (m, c) => (c === "n" ? "\n" : c));
+function stringaAndroid(res, lingua, nome) {
+  const dir = lingua === "it" ? "values" : "values-" + lingua, file = path.join(res, dir, "strings.xml");
+  const xml = fs.readFileSync(file, "utf8"), m = new RegExp(`<string\\s+name="${nome}"[^>]*>([\\s\\S]*?)</string>`).exec(xml);
+  if (!m) throw new Error(`${file}: stringa ${nome} non trovata`);
+  return xmlTesto(m[1].trim());
+}
+
+// ------------------------------------------------------------------ scrittura di Swift
+const esInvisibile = (cp) => cp === 0xa0 || cp === 0x1680 || (cp >= 0x2000 && cp <= 0x200f) || (cp >= 0x2028 && cp <= 0x202f) || (cp >= 0x205f && cp <= 0x206f) || cp === 0x3000 || cp === 0xfeff;
+function sw(s) {
+  let o = '"';
+  for (const ch of s) {
+    const cp = ch.codePointAt(0);
+    if (ch === "\\") o += "\\\\";
+    else if (ch === '"') o += '\\"';
+    else if (ch === "\n") o += "\\n";
+    else if (ch === "\r") o += "\\r";
+    else if (ch === "\t") o += "\\t";
+    else if (cp < 0x20 || cp === 0x7f || esInvisibile(cp)) o += `\\u{${cp.toString(16).toUpperCase()}}`;
+    else o += ch;
+  }
+  return o + '"';
+}
+const swArr = (a) => "[" + a.map(sw).join(", ") + "]";
+
+/** Costruisce il testo di LingueTesti.swift. Ritorna { testo, chiavi }. */
+function genera(opt = {}) {
+  const lingueDir = opt.lingueDir || process.env.LINGUE_DIR || __dirname;
+  const indexHtml = opt.indexHtml || process.env.INDEX_HTML || path.join(ROOT, "index.html");
+  const iosSrc = opt.iosSrc || process.env.IOS_SRC || path.join(ROOT, "ios", "QuoteAbbonamenti");
+  const androidRes = opt.androidRes || process.env.ANDROID_RES || path.join(ROOT, "android", "progetto", "res");
+  const fonte = new Set(JSON.parse(fs.readFileSync(path.join(lingueDir, "fonte-it.json"), "utf8")));
+  const dizionari = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(fs.readFileSync(path.join(lingueDir, l + ".json"), "utf8"))]));
+  const chiavi = chiaviLogica(iosSrc), errori = [];
+  const valore = (l, k) => {
+    if (fonte.has(k)) {
+      const v = dizionari[l][k];
+      if (typeof v !== "string" || !v) { errori.push(`${l}.json: manca la traduzione di ${JSON.stringify(k)}`); return k; }
+      return v;
+    }
+    if (ANDROID[k]) {
+      const it = stringaAndroid(androidRes, "it", ANDROID[k]);
+      if (it !== k) errori.push(`Android (it) ${ANDROID[k]} = ${JSON.stringify(it)}, ma il codice Swift usa ${JSON.stringify(k)}`);
+      return stringaAndroid(androidRes, l, ANDROID[k]);
+    }
+    errori.push(`la chiave ${JSON.stringify(k)} (usata nel codice Swift) non e' in fonte-it.json ne' tra le stringhe di Android`);
+    return k;
+  };
+  const cal = leggiCal(indexHtml);
+  let out = "";
+  out += "// GENERATO da lingue/ios-logica.js: non modificare a mano.\n";
+  out += "// Si rigenera con: node lingue/ios-logica.js   (la prova test/lingue/08-ios-logica.js controlla che questo file sia aggiornato).\n";
+  out += "// Fonti: lingue/{en,de,fr,es}.json, la tabella CAL di index.html e le stringhe native di Android (notif_action_snooze).\n";
+  out += `// ${chiavi.length} chiavi: i testi italiani di T(…), Tn(…), Tx(…, web:) e PER in Logic.swift, Notifications.swift e Util.swift.\n`;
+  out += "import Foundation\n\n";
+  out += "/// Mesi e giorni per lingua: la tabella CAL del web.\n";
+  out += "let CAL_TABELLE: [String: CalLingua] = [\n";
+  for (const l of ["it", ...LANGS]) {
+    const c = cal[l]; if (!c) throw new Error("CAL senza la lingua " + l);
+    out += `    ${sw(l)}: CalLingua(m: ${swArr(c.m)}, ms: ${swArr(c.ms)},\n        wd: ${swArr(c.wd)}, wdl: ${swArr(c.wdl)},\n        dot: ${sw(c.dot)}, sep: ${sw(c.sep)}, di: ${sw(c.di)}),\n`;
+  }
+  out += "]\n\n";
+  for (const l of LANGS) {
+    out += `private let LT_${l.toUpperCase()}: [String: String] = [\n`;
+    for (const k of chiavi) out += `    ${sw(k)}: ${sw(valore(l, k))},\n`;
+    out += "]\n\n";
+  }
+  out += "/// Traduzioni della logica: lingua -> (testo italiano -> testo nella lingua). L'italiano non c'e': e' la chiave.\n";
+  out += "let LINGUE_TESTI: [String: [String: String]] = [\n" + LANGS.map((l) => `    ${sw(l)}: LT_${l.toUpperCase()},`).join("\n") + "\n]\n";
+  if (errori.length) { const e = new Error(errori.join("\n")); e.problemi = errori; throw e; }
+  return { testo: out, chiavi };
+}
+
+module.exports = { genera, chiaviLogica, chiaviInTesto, leggiCal, stringaAndroid, LANGS, ANDROID, LOGIC_FILES };
+
+if (require.main === module) {
+  try {
+    const dest = process.env.OUT ? path.resolve(process.env.OUT) : path.join(ROOT, "ios", "QuoteAbbonamenti", "LingueTesti.swift");
+    const { testo, chiavi } = genera();
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, testo);
+    console.log(`Scritto ${dest}: ${chiavi.length} chiavi in ${LANGS.length} lingue.`);
+  } catch (e) { console.error("ERRORE  " + e.message); process.exit(1); }
+}

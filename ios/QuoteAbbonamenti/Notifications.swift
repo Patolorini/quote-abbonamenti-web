@@ -12,7 +12,7 @@ struct PayItem: Codable { var s: String; var m: String; var p: String; var a: Do
 
 extension AppData {
     /// Con `hide` (notifiche senza nomi) c'è una sola azione generica: i nomi sulla schermata di blocco sarebbero visibili.
-    func notifActions(_ subList: [Sub], _ y: Int, _ m: Int, hide: Bool = false) -> [(title: String, items: [PayItem])] {
+    func notifActions(_ subList: [Sub], _ y: Int, _ m: Int, hide: Bool = false, lang: AppLang = .current) -> [(title: String, items: [PayItem])] {
         let ids = Set(subList.map(\.id)), key = mkey(y, m)
         var owed: [(name: String, sum: Double, items: [PayItem])] = []
         for p in peopleFor(y, m) {
@@ -21,13 +21,14 @@ extension AppData {
             owed.append((p.name, its.reduce(0) { $0 + $1.share }, its.map { PayItem(s: $0.sub.id, m: key, p: p.key, a: $0.share) }))
         }
         let ranked = owed.sorted { $0.sum > $1.sum }
-        if hide { return ranked.isEmpty ? [] : [(title: "Segna tutti come pagati", items: ranked.flatMap(\.items))] }
-        var actions = ranked.prefix(2).map { (title: "\($0.name) ha pagato", items: $0.items) }
-        if ranked.count > 1 { actions.append((title: "Hanno pagato tutti", items: ranked.flatMap(\.items))) }
+        if hide { return ranked.isEmpty ? [] : [(title: Tx("Segna tutti come pagati", web: "Segna tutto pagato", lang: lang), items: ranked.flatMap(\.items))] }
+        var actions = ranked.prefix(2).map { (title: T("{0} ha pagato", lang: lang, $0.name), items: $0.items) }
+        if ranked.count > 1 { actions.append((title: T("Hanno pagato tutti", lang: lang), items: ranked.flatMap(\.items))) }
         return actions
     }
 
-    func buildSchedule() -> [PlannedNote] {
+    /// Le notifiche da programmare, scritte nella lingua dell'app (`lang`).
+    func buildSchedule(lang: AppLang = .current) -> [PlannedNote] {
         var list: [PlannedNote] = []
         let n = now(), fu = settings.fu
         let hide = settings.hidesNotifDetails   // senza nomi né importi: la notifica si legge anche a telefono bloccato
@@ -36,16 +37,16 @@ extension AppData {
         for r in reminders where r.on {
             let sl = subsOf(r); if sl.isEmpty { continue }
             for o in nextWithMonth(r, 3) {
-                guard let t = notificationText(sl, o.y, o.m) else { continue }
+                guard let t = notificationText(sl, o.y, o.m, lang: lang) else { continue }
                 var body = t.body
-                if r.rep == "mese", let last = lastOcc(r), sameDay(last, o.date) { body += "\nÈ l'ultimo promemoria: l'abbonamento sta per scadere." }
+                if r.rep == "mese", let last = lastOcc(r), sameDay(last, o.date) { body += "\n" + T("È l'ultimo promemoria: l'abbonamento sta per scadere.", lang: lang) }
                 if hide {
-                    var hb = "Controlla chi deve ancora pagare."
-                    if r.rep == "mese", let last = lastOcc(r), sameDay(last, o.date) { hb += "\nÈ l'ultimo promemoria." }
-                    list.append(PlannedNote(at: o.date, title: appName, body: hb, actions: notifActions(sl, o.y, o.m, hide: true)))
+                    var hb = Tx("Controlla chi deve ancora pagare.", web: "Apri l'app per vedere chi deve pagare.", lang: lang)
+                    if r.rep == "mese", let last = lastOcc(r), sameDay(last, o.date) { hb += "\n" + Tx("È l'ultimo promemoria.", web: "È l'ultimo promemoria: l'abbonamento sta per scadere.", lang: lang) }
+                    list.append(PlannedNote(at: o.date, title: appName, body: hb, actions: notifActions(sl, o.y, o.m, hide: true, lang: lang)))
                     continue
                 }
-                list.append(PlannedNote(at: o.date, title: r.label.isEmpty ? t.title : r.label, body: body, actions: notifActions(sl, o.y, o.m)))
+                list.append(PlannedNote(at: o.date, title: r.label.isEmpty ? t.title : r.label, body: body, actions: notifActions(sl, o.y, o.m, lang: lang)))
             }
         }
         // solleciti: un mese alla volta, solo chi non ha ancora pagato
@@ -67,21 +68,21 @@ extension AppData {
                 if unpaid.isEmpty { continue }
                 let tot = unpaid.reduce(0) { $0 + $1.items.reduce(0) { $0 + $1.share } }
                 if hide {
-                    list.append(PlannedNote(at: e.at, title: appName, body: "Qualcuno non ha ancora pagato. Tocca per mandare un sollecito.", actions: notifActions(Array(e.subs.values), e.y, e.m, hide: true)))
+                    list.append(PlannedNote(at: e.at, title: appName, body: Tx("Qualcuno non ha ancora pagato. Tocca per mandare un sollecito.", web: "Apri l'app per mandare un sollecito.", lang: lang), actions: notifActions(Array(e.subs.values), e.y, e.m, hide: true, lang: lang)))
                     continue
                 }
-                list.append(PlannedNote(at: e.at, title: "Ancora da incassare: \(chf(tot))",
-                                        body: unpaid.map { "\($0.p.name): \(chf($0.items.reduce(0) { $0 + $1.share })) (\($0.items.map(\.sub.name).joined(separator: ", ")))" }.joined(separator: "\n") + "\nTocca per mandare un sollecito.",
-                                        actions: notifActions(Array(e.subs.values), e.y, e.m)))
+                list.append(PlannedNote(at: e.at, title: T("Ancora da incassare: {0}", lang: lang, chf(tot)),
+                                        body: unpaid.map { "\($0.p.name): \(chf($0.items.reduce(0) { $0 + $1.share })) (\($0.items.map(\.sub.name).joined(separator: ", ")))" }.joined(separator: "\n") + "\n" + T("Tocca per mandare un sollecito.", lang: lang),
+                                        actions: notifActions(Array(e.subs.values), e.y, e.m, lang: lang)))
             }
         }
         // rinnovi e prove gratuite
         for s in subs {
-            let price = "\(chf(terms(s, keyOf(n)).total)) \(PER[s.cycle] ?? "")"
+            let price = "\(chf(terms(s, keyOf(n)).total)) \(per(s.cycle, lang))"
             if inTrial(s), let end = parseISO(s.trialEnd) {
                 let at = D(end.y, end.mo, end.d - max(1, s.alertDays), 9)
-                if at > n && hide { list.append(PlannedNote(at: at, title: "Una prova gratuita finisce \(fmtShort(end))", body: "Se non ti interessa, disdici prima di quella data.", actions: [])) }
-                else if at > n { list.append(PlannedNote(at: at, title: "La prova di \(s.name) finisce \(fmtShort(end))", body: "Dopo costerà \(price). Se non ti interessa, disdici prima di quella data.", actions: [])) }
+                if at > n && hide { list.append(PlannedNote(at: at, title: T("Una prova gratuita finisce {0}", lang: lang, fmtShort(end, lang: lang)), body: Tx("Se non ti interessa, disdici prima di quella data.", web: "Apri l'app per i dettagli e per disdire in tempo.", lang: lang), actions: [])) }
+                else if at > n { list.append(PlannedNote(at: at, title: T("La prova di {0} finisce {1}", lang: lang, s.name, fmtShort(end, lang: lang)), body: T("Dopo costerà {0}. Se non ti interessa, disdici prima di quella data.", lang: lang, price), actions: [])) }
                 continue
             }
             if !s.renewalAlert { continue }
@@ -91,10 +92,12 @@ extension AppData {
                 from = D(c.y, c.mo, c.d + 1)
                 let at = alertDate(c, s.notice, s.alertDays), dl = cancelDeadline(c, s.notice)
                 if at > n && hide {
-                    list.append(PlannedNote(at: at, title: "Un abbonamento si rinnova \(fmtShort(c))", body: "Per disdire hai tempo fino a \(fmtDate(dl)).", actions: []))
+                    list.append(PlannedNote(at: at, title: T("Un abbonamento si rinnova {0}", lang: lang, fmtShort(c, lang: lang)), body: Tx("Per disdire hai tempo fino a {0}.", web: "Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", lang: lang, fmtDate(dl, lang: lang)), actions: []))
                 } else if at > n {
-                    list.append(PlannedNote(at: at, title: "\(s.name) si rinnova \(fmtShort(c))",
-                                            body: s.notice > 0 ? "Costo \(price). Per disdire hai tempo fino a \(fmtDate(dl)) (preavviso di \(s.notice) giorni)." : "Costo \(price). Se vuoi disdire, fallo entro \(fmtDate(dl)).", actions: []))
+                    list.append(PlannedNote(at: at, title: T("{0} si rinnova {1}", lang: lang, s.name, fmtShort(c, lang: lang)),
+                                            body: s.notice > 0
+                                                ? Tn(s.notice, "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", lang: lang, price, fmtDate(dl, lang: lang))
+                                                : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", lang: lang, price, fmtDate(dl, lang: lang)), actions: []))
                 }
             }
         }
@@ -116,6 +119,15 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().getNotificationSettings { s in DispatchQueue.main.async { done(s.authorizationStatus) } }
     }
 
+    /// Le notifiche già programmate restano nella lingua di prima: se la lingua del telefono è cambiata dall'ultima volta
+    /// (il sistema riavvia l'app), si riprogrammano subito nella lingua nuova.
+    static func rescheduleIfLanguageChanged() {
+        let key = "qa-notif-lang", cur = AppLang.current.rawValue, d = UserDefaults.standard
+        if d.string(forKey: key) == cur { return }
+        d.set(cur, forKey: key)
+        reschedule(AppStore.shared.data)
+    }
+
     static func reschedule(_ data: AppData) {
         let plan = data.buildSchedule()
         let center = UNUserNotificationCenter.current()
@@ -133,7 +145,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
                     var acts = n.actions.enumerated().map { j, a in
                         UNNotificationAction(identifier: "pay\(j)", title: a.title, options: [.authenticationRequired])
                     }
-                    acts.append(UNNotificationAction(identifier: "snooze", title: "Ricordamelo domani", options: []))
+                    acts.append(UNNotificationAction(identifier: "snooze", title: T("Ricordamelo domani"), options: []))
                     cats[catId] = UNNotificationCategory(identifier: catId, actions: acts, intentIdentifiers: [], options: [])
                     content.categoryIdentifier = catId
                     let payload = n.actions.map { $0.items }
@@ -172,7 +184,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
                 }
                 store.data = d
                 store.saveNow()
-                if count > 0 { store.show(count == 1 ? "Pagamento segnato dalla notifica" : "\(count) pagamenti segnati dalla notifica") }
+                if count > 0 { store.show(Tn(count, "Pagamento segnato dalla notifica", "{0} pagamenti segnati dalla notifica")) }
                 completionHandler()
             }
             return

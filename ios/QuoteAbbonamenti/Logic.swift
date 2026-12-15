@@ -117,9 +117,13 @@ func shownIn(_ r: Reminder, _ y: Int, _ m: Int) -> [Date] {
     let d = occurrence(r, y, m), last = lastOcc(r)
     return d < n && (last == nil || d <= last!) ? [d] : []
 }
-func dayText(_ r: Reminder) -> String { r.day == 0 ? "L'ultimo giorno del mese" : r.day > 28 ? "Il \(r.day) (o l'ultimo giorno)" : "Il \(r.day) del mese" }
-func whenText(_ r: Reminder) -> String {
-    r.rep == "una" ? "Una volta: \(withYear(occurrence(r, r.onceY, r.onceM))) alle \(two(r.h)):\(two(r.m))" : "\(dayText(r)) alle \(two(r.h)):\(two(r.m))"
+/// Quando arriva un promemoria, in una frase sola (giorno e ora): una chiave per ogni forma, mai pezzi da incollare (come sul web).
+func whenText(_ r: Reminder, lang: AppLang = .current) -> String {
+    let hm = "\(two(r.h)):\(two(r.m))"
+    if r.rep == "una" { return T("Una volta: {0} alle {1}", lang: lang, withYear(occurrence(r, r.onceY, r.onceM), lang: lang), hm) }
+    if r.day == 0 { return T("L'ultimo giorno del mese alle {0}", lang: lang, hm) }
+    if r.day > 28 { return T("Il {0} (o l'ultimo giorno) alle {1}", lang: lang, r.day, hm) }
+    return T("Il {0} del mese alle {1}", lang: lang, r.day, hm)
 }
 
 // MARK: chi deve pagare
@@ -204,23 +208,25 @@ extension AppData {
         return out
     }
 
-    func messageFor(_ p: Person, _ owed: [Item], _ y: Int, _ m: Int, past: [Item] = []) -> String {
-        var lines = ["Ciao \(p.name)! Quote abbonamenti di \(MONTHS[m]) \(y):"] + owed.map { "• \($0.sub.name): \(chf($0.share))" }
-        if owed.isEmpty { lines[0] = "Ciao \(p.name)! Quote abbonamenti ancora da pagare:" }
+    /// Il messaggio per gli amici (WhatsApp, SMS, Copia), nella lingua dell'app: stessi testi e stesse chiavi del web.
+    func messageFor(_ p: Person, _ owed: [Item], _ y: Int, _ m: Int, past: [Item] = [], lang: AppLang = .current) -> String {
+        let mesi = months(lang)
+        var lines = [T("Ciao {0}! Quote abbonamenti di {1} {2}:", lang: lang, p.name, mesi[m], y)] + owed.map { "• \($0.sub.name): \(chf($0.share))" }
+        if owed.isEmpty { lines[0] = T("Ciao {0}! Quote abbonamenti ancora da pagare:", lang: lang, p.name) }
         if !past.isEmpty {
-            if !owed.isEmpty { lines.append("Mesi passati ancora da pagare:") }
-            for i in past { lines.append("• \(i.sub.name) (\(MONTHS[i.m])\(i.y != y ? " \(i.y)" : "")): \(chf(i.share))") }
+            if !owed.isEmpty { lines.append(T("Mesi passati ancora da pagare:", lang: lang)) }
+            for i in past { lines.append("• \(i.sub.name) (\(mesi[i.m])\(i.y != y ? " \(i.y)" : "")): \(chf(i.share))") }
         }
-        lines.append("Totale: \(chf((owed + past).reduce(0) { $0 + $1.share })).")
-        if owed.contains(where: { $0.late > 0 }), let first = owed.map(\.due).min() { lines.append("Era da pagare entro \(fmtShort(first)).") }
+        lines.append(T("Totale: {0}.", lang: lang, chf((owed + past).reduce(0) { $0 + $1.share })))
+        if owed.contains(where: { $0.late > 0 }), let first = owed.map(\.due).min() { lines.append(T("Era da pagare entro {0}.", lang: lang, fmtShort(first, lang: lang))) }
         let t = settings.twint.jsTrimmed
-        lines.append(t.isEmpty ? "Puoi mandarmeli quando riesci? Grazie!" : "Puoi mandarmeli qui: \(t). Grazie!")
+        lines.append(t.isEmpty ? T("Puoi mandarmeli quando riesci? Grazie!", lang: lang) : T("Puoi mandarmeli qui: {0}. Grazie!", lang: lang, t))
         let sg = settings.sign.jsTrimmed
         if !sg.isEmpty { lines.append(sg) }
         return lines.joined(separator: "\n")
     }
 
-    func notificationText(_ subList: [Sub], _ y: Int, _ m: Int) -> (title: String, body: String)? {
+    func notificationText(_ subList: [Sub], _ y: Int, _ m: Int, lang: AppLang = .current) -> (title: String, body: String)? {
         let ids = Set(subList.map(\.id))
         var owed: [(key: String, name: String, total: Double, subs: [String])] = []
         for p in peopleFor(y, m) {
@@ -231,10 +237,10 @@ extension AppData {
         if owed.isEmpty {
             let ren = subList.filter { isRenewal(effSub($0, mkey(y, m)), m + 1) }
             if ren.isEmpty { return nil }
-            return (title: "Rinnovo abbonamenti", body: ren.map(\.name).joined(separator: ", "))
+            return (title: T("Rinnovo abbonamenti", lang: lang), body: ren.map(\.name).joined(separator: ", "))
         }
         let total = owed.reduce(0) { $0 + $1.total }
-        return (title: "Da incassare: \(chf(total))", body: owed.map { "\($0.name): \(chf($0.total)) (\($0.subs.joined(separator: ", ")))" }.joined(separator: "\n") + "\nTocca per segnare chi ha pagato.")
+        return (title: T("Da incassare: {0}", lang: lang, chf(total)), body: owed.map { "\($0.name): \(chf($0.total)) (\($0.subs.joined(separator: ", ")))" }.joined(separator: "\n") + "\n" + T("Tocca per segnare chi ha pagato.", lang: lang))
     }
 
     func paymentsCSV() -> String {

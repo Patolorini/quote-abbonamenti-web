@@ -3,11 +3,21 @@ import SwiftUI
 
 // Date sul calendario gregoriano, mesi da 0 a 11 come nella versione web.
 
-let MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
-let WD = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"]
-let WDL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"]
+// Mesi e giorni per lingua: stesse tabelle del web (CAL in index.html), generate in LingueTesti.swift (CAL_TABELLE).
+func calL(_ l: AppLang) -> CalLingua { CAL_TABELLE[l.rawValue] ?? CAL_TABELLE["it"]! }
+/// Nomi dei mesi (12), dei mesi in breve (12), dei giorni brevi e lunghi (7, dalla domenica) nella lingua `l`.
+func months(_ l: AppLang) -> [String] { calL(l).m }
+func monthsShort(_ l: AppLang) -> [String] { calL(l).ms }
+func wd(_ l: AppLang) -> [String] { calL(l).wd }
+func wdl(_ l: AppLang) -> [String] { calL(l).wdl }
+/// Gli stessi nomi nella lingua del telefono (le viste li usano così).
+var MONTHS: [String] { months(.current) }
+var WD: [String] { wd(.current) }
+var WDL: [String] { wdl(.current) }
 let PER: [Int: String] = [1: "al mese", 3: "al trimestre", 6: "al semestre", 12: "all'anno"]
 let COST: [Int: String] = [1: "Costo mensile", 3: "Costo trimestrale", 6: "Costo semestrale", 12: "Costo annuale"]
+/// "al mese", "al trimestre"… nella lingua (PER contiene i testi italiani, che sono le chiavi); vuoto se la periodicità non esiste.
+func per(_ cycle: Int, _ l: AppLang) -> String { PER[cycle].map { T($0, lang: l) } ?? "" }
 
 let cal: Calendar = {
     var c = Calendar(identifier: .gregorian)
@@ -43,9 +53,17 @@ func mkey(_ y: Int, _ m: Int) -> String { String(format: "%04d-%02d", y, m + 1) 
 func keyOf(_ d: Date) -> String { mkey(d.y, d.mo) }
 func two(_ n: Int) -> String { String(format: "%02d", n) }
 func cap(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
-func fmtShort(_ d: Date) -> String { "\(WD[d.wd]) \(d.d) \(MONTHS[d.mo].prefix(3))" }
-func fmtDate(_ d: Date) -> String { "\(WDL[d.wd]) \(d.d) \(MONTHS[d.mo]) \(d.y)" }
-func withYear(_ d: Date) -> String { "\(fmtShort(d)) \(d.y)" }
+/// Le date nella lingua: fmtShort "gio 19 nov" / "Thu 19 Nov" / "Do 19. Nov"; fmtDM "19 nov"; fmtLong "19 novembre" / "19. November" / "19 de noviembre";
+/// fmtDate con giorno della settimana e anno. Senza `lang` valgono nella lingua del telefono.
+func dayNum(_ d: Date, _ l: AppLang) -> String { "\(d.d)" + calL(l).dot }
+func fmtShort(_ d: Date, lang l: AppLang) -> String { "\(wd(l)[d.wd]) \(dayNum(d, l)) \(monthsShort(l)[d.mo])" }
+func fmtShort(_ d: Date) -> String { fmtShort(d, lang: .current) }
+func fmtLong(_ d: Date, lang l: AppLang) -> String { "\(dayNum(d, l)) \(calL(l).di)\(months(l)[d.mo])" }
+func fmtLong(_ d: Date) -> String { fmtLong(d, lang: .current) }
+func fmtDate(_ d: Date, lang l: AppLang) -> String { "\(wdl(l)[d.wd])\(calL(l).sep) \(fmtLong(d, lang: l)) \(calL(l).di)\(d.y)" }
+func fmtDate(_ d: Date) -> String { fmtDate(d, lang: .current) }
+func withYear(_ d: Date, lang l: AppLang) -> String { "\(fmtShort(d, lang: l)) \(d.y)" }
+func withYear(_ d: Date) -> String { withYear(d, lang: .current) }
 func daysBetween(_ a: Date, _ b: Date) -> Int { cal.dateComponents([.day], from: startOfDay(a), to: startOfDay(b)).day ?? 0 }
 
 func round2(_ x: Double) -> Double { (x * 100).rounded() / 100 }
@@ -186,4 +204,5 @@ func intlDigits(_ phone: String) -> String {
     return r.count >= 8 && r.count <= MAX_PHONE_DIGITS ? r : ""
 }
 /// "3 gen": giorno e mese abbreviato, senza giorno della settimana.
-func fmtDM(_ d: Date) -> String { "\(d.d) \(MONTHS[d.mo].prefix(3))" }
+func fmtDM(_ d: Date, lang l: AppLang) -> String { "\(dayNum(d, l)) \(monthsShort(l)[d.mo])" }
+func fmtDM(_ d: Date) -> String { fmtDM(d, lang: .current) }
