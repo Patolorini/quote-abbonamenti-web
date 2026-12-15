@@ -1,4 +1,2 @@
 // Stringhe italiane trovate da lingue/ios-estrai.js che non sa classificare (ne' testo visibile sicuro ne' tecnica sicura): leggerle a mano.
 // Formato: File.swift:riga<TAB>motivo<TAB>stringa. Rigenerare con: node lingue/ios-estrai.js
-App.swift:22	parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)	"creditcard"
-App.swift:23	parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)	"bell"

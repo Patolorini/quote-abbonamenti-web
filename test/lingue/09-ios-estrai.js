@@ -93,7 +93,7 @@ struct Demo: View {
   fs.writeFileSync(path.join(ios, "Lingue.swift"), 'Text("Questo file e\' escluso")\n');
   fs.writeFileSync(path.join(ios, "LingueTesti.swift"), 'Text("Anche questo e\' escluso")\n');
   fs.writeFileSync(path.join(ling, "fonte-it.json"), JSON.stringify(["Ciao mondo", "Annulla", "Titolo sezione", "Hai {0} messaggi da {1}", "Mese precedente"]));
-  const r = run({ IOS_SRC: ios, LINGUE_DIR: ling, OUT: out });
+  const r = run({ IOS_SRC: ios, LINGUE_DIR: ling, OUT: out, COMPLETI: "" });
   check("lo script gira sull'input sintetico (exit 0)", r.code === 0, r.out);
   const fonte = JSON.parse(fs.readFileSync(path.join(out, "ios-fonte.json"), "utf8"));
   const non = fs.readFileSync(path.join(out, "ios-non-estratti.txt"), "utf8");
@@ -151,14 +151,14 @@ struct Demo: View {
   check("statistiche: chiavi distinte = voci con chiavi diverse e web+soloIphone = chiavi", st.web + st.soloIphone === st.chiavi && st.web >= 4, st);
 
   // ordine e rigenerazione
-  const out2 = path.join(dir, "out2"); run({ IOS_SRC: ios, LINGUE_DIR: ling, OUT: out2 });
+  const out2 = path.join(dir, "out2"); run({ IOS_SRC: ios, LINGUE_DIR: ling, OUT: out2, COMPLETI: "" });
   check("rigenerato due volte e' identico (deterministico)", fs.readFileSync(path.join(out2, "ios-fonte.json"), "utf8") === fs.readFileSync(path.join(out, "ios-fonte.json"), "utf8") && fs.readFileSync(path.join(out2, "ios-non-estratti.txt"), "utf8") === non);
 
   // ---------------------------------------------------------------- (B) un componente nuovo non classificato e' segnalato
   fs.appendFileSync(path.join(ios, "Components.swift"), "struct Nuovo: View {\n    let titolo: String\n    var body: some View { Text(titolo) }\n}\n");
   const manca = est.verificaComponenti(ios);
   check("verificaComponenti: Nuovo.titolo (String) non classificato e' segnalato", manca.length === 1 && /Nuovo\.titolo/.test(manca[0]) && !manca.some((m) => /Badge\.kind|SecFoot|SecHead/.test(m)), manca);
-  const r3 = run({ IOS_SRC: ios, LINGUE_DIR: ling, OUT: path.join(dir, "out3") });
+  const r3 = run({ IOS_SRC: ios, LINGUE_DIR: ling, OUT: path.join(dir, "out3"), COMPLETI: "" });
   check("la riga di comando esce con errore e nomina il parametro", r3.code === 1 && /Nuovo\.titolo/.test(r3.out) && !fs.existsSync(path.join(dir, "out3", "ios-fonte.json")), r3);
 })();
 
@@ -176,16 +176,27 @@ struct Demo: View {
   // ------------------------------------------------------------- (D) coerenza del file nel repository
   const fonte = JSON.parse(repoFonte), web = new Set(JSON.parse(fs.readFileSync(path.join(LING, "fonte-it.json"), "utf8")));
   const FORME = new Set(["literal", "interpolata", "string-non-localizzabile"]);
-  check("ci sono ancora almeno 50 chiavi distinte da avvolgere (negli altri file)", new Set(fonte.map((o) => o.chiave)).size >= 50, new Set(fonte.map((o) => o.chiave)).size);
+  check("non resta nessun testo italiano da avvolgere: ios-fonte.json e' vuoto (le tabelle di testi sono avvolte al punto d'uso: verificaTabelle)", fonte.length === 0, fonte.map((o) => o.chiave));
   // (D2) file completi
   const completi = est.FILE_COMPLETI;
-  eq("i file completi sono i sette dei Task 10c-1 e 10c-2 (MonthView, RemindersView, ReminderEditor, StatsView, SubEditor, SubsView, SettingsView)", [...completi].sort(), ["MonthView.swift", "ReminderEditor.swift", "RemindersView.swift", "SettingsView.swift", "StatsView.swift", "SubEditor.swift", "SubsView.swift"]);
+  const TUTTI = fs.readdirSync(IOS).filter((f) => f.endsWith(".swift") && f !== "Lingue.swift" && f !== "LingueTesti.swift").sort();
+  eq("i file completi sono TUTTI i .swift dell'app (tranne Lingue.swift e LingueTesti.swift)", [...completi].sort(), TUTTI);
+  eq("verificaElenco: nessun .swift fuori da FILE_COMPLETI", est.verificaElenco(IOS), []);
+  {
+    const copia = mk(); for (const f of fs.readdirSync(IOS)) if (f.endsWith(".swift")) fs.copyFileSync(path.join(IOS, f), path.join(copia, f));
+    fs.writeFileSync(path.join(copia, "Nuova.swift"), 'Text("Ciao")\n');
+    eq("verificaElenco: un file nuovo non elencato viene segnalato", est.verificaElenco(copia), ["Nuova.swift"]);
+    const rr = run({ IOS_SRC: copia, OUT: path.join(mk(), "o") });
+    check("un file .swift nuovo fa uscire la riga di comando con errore (anche se non ha testi)", rr.code === 1 && /Nuova\.swift/.test(rr.out), rr);
+  }
+  // file senza testi visibili propri: SQL e dati (Database, Model, Logo, Deco), componenti che ricevono il testo già tradotto (Components), tabelle avvolte al punto d'uso (Theme)
+  const SENZA_T = new Set(["Components.swift", "Database.swift", "Deco.swift", "Logo.swift", "Model.swift", "Theme.swift"]);
   for (const f of completi) {
     const rimasti = fonte.flatMap((o) => o.dove.filter((d) => d.startsWith(f + ":")).map((d) => `${d} ${JSON.stringify(o.chiave)}`));
     check(`${f}: nessun testo italiano non avvolto in ios-fonte.json`, rimasti.length === 0, rimasti);
     check(`${f}: nessuna riga in ios-non-estratti.txt`, !repoNon.split("\n").some((r) => r.startsWith(f + ":")), repoNon.split("\n").filter((r) => r.startsWith(f + ":")));
     const sorgente = fs.readFileSync(path.join(IOS, f), "utf8");
-    check(`${f}: usa T/Tn (testi avvolti)`, /(?<![\w.])Tn?\(/.test(sorgente));
+    if (!SENZA_T.has(f)) check(`${f}: usa T/Tn (testi avvolti)`, /(?<![\w.])Tn?\(/.test(sorgente));
   }
   check("nessuna ECCEZIONE dichiarata nei file completi (tutto avvolto)", est.ECCEZIONI.length === 0, est.ECCEZIONI);
   check("la riga di comando sui sorgenti reali esce con 0 (i file completi sono completi)", r.code === 0, r.out);
@@ -196,7 +207,7 @@ struct Demo: View {
     const rr = run({ IOS_SRC: copia, OUT: path.join(mk(), "o") });
     check("un testo non avvolto in un file completo (StatsView) fa uscire la riga di comando con errore e lo elenca", rr.code === 1 && /NON avvolti/.test(rr.out) && /StatsView\.swift:\d+ +"Statistiche"/.test(rr.out), rr);
   }
-  check("la riga di comando elenca i file completi", /file completi \(nessun testo non avvolto\): MonthView\.swift/.test(r.out), r.out);
+  check("la riga di comando elenca i file completi", /file completi \(nessun testo non avvolto\): App\.swift/.test(r.out), r.out);
   check("ogni voce ha chiave, forma prevista, dove non vuoto, web booleano, contesto", fonte.every((o) => typeof o.chiave === "string" && o.chiave && FORME.has(o.forma) && Array.isArray(o.dove) && o.dove.length && typeof o.web === "boolean" && typeof o.contesto === "string" && o.contesto));
   check("web e' vero esattamente quando la chiave sta in fonte-it.json", fonte.every((o) => o.web === web.has(o.chiave)), fonte.filter((o) => o.web !== web.has(o.chiave)).map((o) => o.chiave));
   const triple = fonte.map((o) => [o.chiave, o.forma, o.contesto].join("|"));
@@ -212,6 +223,16 @@ struct Demo: View {
   check("ogni dove \"File.swift:riga\" punta a una riga che contiene una stringa", righeOk, rotta);
   check("nessuna voce viene da Lingue.swift o LingueTesti.swift", fonte.every((o) => o.dove.every((d) => !/^Lingue(Testi)?\.swift:/.test(d))));
   check("ordine stabile: per chiave, forma, contesto", fonte.every((o, i) => i === 0 || (fonte[i - 1].chiave < o.chiave || (fonte[i - 1].chiave === o.chiave && (fonte[i - 1].forma + "|" + fonte[i - 1].contesto) <= (o.forma + "|" + o.contesto)))));
+  {
+    // le definizioni delle tabelle di testi non contano come testi non avvolti, tutto il resto sì
+    const src = ['let TABS: [(id: String, title: String, icon: String)] = [', '    ("mese", "Questo mese", "calendar"), ("abbonamenti", "Abbonamenti", "creditcard"),', ']', 'let ACCENTS: [(String, String)] = [("#0F8A7A", "Alpino"),', '    ("#D7372F", "Rosso")]',
+      'let COST: [Int: String] = [1: "Costo mensile"]', '"musica": CatInfo(name: "Musica", color: "#E0457B", keys: []),', 'Text("Testo vero non avvolto")'].join("\n");
+    eq("righeDelleTabelle: TABS (3 righe), ACCENTS (2), COST e CatInfo; non il Text finale", [...est.righeDelleTabelle(src.split("\n"))].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7]);
+    const a = est.analizzaFile(src, "X.swift");
+    eq("analizzaFile: dalle tabelle non esce nessun testo, dal Text finale sì", a.voci.map((v) => v.chiave), ["Testo vero non avvolto"]);
+    const t = mk(); fs.writeFileSync(path.join(t, "V.swift"), 'Text(t.title)\nText(T(t.title))\nlet TABS: [(id: String, title: String, icon: String)] = []\n');
+    eq("verificaTabelle: t.title di TABS senza T viene segnalato (riga 1), con T no", est.verificaTabelle(t, ["V.swift"]).map((x) => +x.split(":")[1].split(" ")[0]), [1]);
+  }
   eq("le tabelle di testi (PER, COST, CATS, THEMES, ACCENTS, BACKS) sono avvolte in T nei file completi", est.verificaTabelle(IOS), []);
   {
     // verificaTabelle: riconosce le tabelle non avvolte e accetta quelle avvolte

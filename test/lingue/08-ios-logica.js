@@ -58,7 +58,9 @@ const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort()
   attese.push("Il promemoria di questo abbonamento è in pausa: lo riattivi in Promemoria.", "Ogni mese il {0}: è la scadenza per pagare.", "Ogni mese il {0} (nei mesi più corti l'ultimo giorno): è la scadenza per pagare.",
     "Se attivi il blocco dell'app, vengono nascosti.", "Ultimo backup: {0}.", "Ti avviso {0}.", "Tutti i dati attuali verranno sostituiti.", "Backup del {0}: {1}, {2} e {3}.", "1 promemoria", "{0} promemoria",
     "{0} giorno prima", "{0} giorni prima", "L'addebito è il {0} di ogni mese.", "L'addebito è il {0} di ogni rinnovo.", "Il mese scorso è già stato pagato", "I {0} mesi passati sono già stati pagati",
-    "Costo mensile", "Costo trimestrale", "Costo semestrale", "Costo annuale", "Musica", "Internet e telefono", "Predefinito", "Neve", "Alpino", "Grafite", "Del colore", "Caldo");
+    "Costo mensile", "Costo trimestrale", "Costo semestrale", "Costo annuale", "Questo mese", "Statistiche", "Impostazioni",
+    // blocco, tutorial e messaggi del salvataggio (Task 10c-3)
+    "{0} secondo", "{0} secondi", "{0} minuto", "{0} minuti", "Troppi tentativi: aspetta {0}.", "Codice sbagliato", "Buongiorno", "Sblocca con {0}", "Scegli un codice di 4 cifre", "Salva", "Annulla", "Come funziona · meno di 2 minuti", "Dati cancellati", "Impossibile salvare i dati. Riprova o esporta un backup.", "Musica", "Internet e telefono", "Predefinito", "Neve", "Alpino", "Grafite", "Del colore", "Caldo");
   for (const k of attese) check(`la logica usa la chiave ${JSON.stringify(k)}`, chiavi.includes(k));
   {
     // le tabelle di testi: PER, COST, CatInfo(name:), ThemeDef(name:), ACCENTS (solo il nome, non il colore #RRGGBB) e BACKS (solo il nome, non l'identificatore)
@@ -66,8 +68,9 @@ const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort()
       'let PER: [Int: String] = [1: "al mese", 12: "all\'anno"]', 'let COST: [Int: String] = [1: "Costo mensile", 3: "Costo trimestrale"]',
       '"musica": CatInfo(name: "Musica", color: "#E0457B", keys: ["spotify"]),', '"mare": ThemeDef(name: "Mare", light: ("#0E7C9E", "#E4F3F8"), dark: ("#4FC3E0", "#06141B")),',
       'let ACCENTS: [(String, String)] = [("#0F8A7A", "Alpino"), ("#007AFF", "Blu"),', '                                   ("#D7372F", "Rosso")]',
-      'let BACKS: [(String, String)] = [("tinta", "Del colore"), ("neutro", "Neutro")]'].join("\n") + "\n");
-    eq("chiaviInTesto legge i testi di PER, COST, CatInfo, ThemeDef, ACCENTS e BACKS (e solo quelli)", k.sort(), ["Alpino", "Blu", "Costo mensile", "Costo trimestrale", "Del colore", "Mare", "Musica", "Neutro", "Rosso", "al mese", "all'anno"].sort());
+      'let BACKS: [(String, String)] = [("tinta", "Del colore"), ("neutro", "Neutro")]',
+      'let TABS: [(id: String, title: String, icon: String)] = [', '    ("mese", "Questo mese", "calendar"), ("promemoria", "Promemoria", "bell"),', ']'].join("\n") + "\n");
+    eq("chiaviInTesto legge i testi di PER, COST, TABS, CatInfo, ThemeDef, ACCENTS e BACKS (e solo quelli)", k.sort(), ["Alpino", "Blu", "Costo mensile", "Costo trimestrale", "Del colore", "Mare", "Musica", "Neutro", "Promemoria", "Questo mese", "Rosso", "al mese", "all'anno"].sort());
   }
   const android = ios.ANDROID;
   const RE_TAG = /<\/?[a-z][a-z0-9]*\s*\/?>/i;
