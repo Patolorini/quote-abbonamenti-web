@@ -2,10 +2,12 @@
 // Uso: node test/lingue/09-ios-estrai.js   (solo Node, niente Playwright, non compila Swift)
 //
 //  (A) input sintetico: literal, interpolata (segnaposto e tipi), componente personalizzato (String), ramo di ?:, store.show, placeholder, accessibilityLabel,
-//      singolare/plurale; commenti, simboli SF, chiavi UserDefaults, colori, URL, "Remabo"/"CHF", Text(verbatim:) e testi gia' passati da T() sono ignorati;
+//      singolare/plurale; i testi gia' avvolti in T/Tn/Tx (le chiavi) non compaiono piu', ma un letterale passato come VALORE a T() si; il CSV resta italiano; commenti, simboli SF, chiavi UserDefaults, colori, URL, "Remabo"/"CHF", Text(verbatim:) e testi gia' passati da T() sono ignorati;
 //      una stringa che lo script non sa classificare finisce in ios-non-estratti.txt;
 //  (B) verificaComponenti(): un parametro String di un componente non classificato e' segnalato (e la riga di comando esce con errore);
 //  (C) i file nel repository (lingue/ios-fonte.json, lingue/ios-non-estratti.txt) sono identici a quelli rigenerati adesso dai sorgenti Swift e da fonte-it.json;
+//  (D2) file completi: in MonthView, RemindersView, ReminderEditor, StatsView non resta nessun testo italiano non avvolto in T/Tn (ne' in ios-fonte.json ne' in ios-non-estratti.txt); la chiave di ogni T/Tn
+//      di quei file e' tradotta in en, de, fr, es (lo prova 08-ios-logica.js);
 //  (D) coerenza del file del repository: forme e contesti previsti, righe che esistono davvero, chiave "web" coerente con fonte-it.json, niente doppioni, ordine stabile.
 "use strict";
 const fs = require("fs"), os = require("os"), path = require("path");
@@ -74,6 +76,12 @@ struct Demo: View {
         let t = Tx("Altro già tradotto", web: "Con web")
         let frase = "Questa è una frase che passa da una variabile"
         registra(["xyzabc"])
+        let avvolta = Text(T("Frase avvolta con \\(x)"))
+        let conValore = T("Con valore {0}", flag ? "parola" : "altra")
+        let plurale = Tn(n, "{0} cosa avvolta", "{0} cose avvolte")
+        label(Tx("Altro avvolto", web: "Chiave avvolta del web"))
+        let csv = "Mese;Persona;Abbonamento;Importo CHF;Pagato il"
+        let marche: Set<String> = flag ? ["on"] : ["past"]
     }
 }
 `;
@@ -127,8 +135,18 @@ struct Demo: View {
     ["etichetta di stato (kind == \"mese\")", "mese"], ["testo gia' passato da T()", "Già tradotto da T"], ["testo gia' passato da Tx()", "Altro già tradotto"], ["file Lingue.swift (escluso)", "escluso"]])
     check(`ignorato: ${nome}`, !tutte.includes(JSON.stringify(frag).slice(1, -1)) || (frag === "mese" && !voce("mese")), frag);
   check("web: \"Con web\" (secondo argomento di Tx) non e' una chiave", !voce("Con web"));
+  check("T(\"…\"), Tn(n, \"…\", \"…\"), Tx(\"…\", web: \"…\"): le chiavi sono avvolte, non compaiono (nemmeno la chiave web)",
+    !tutte.includes("Frase avvolta") && !tutte.includes("cosa avvolta") && !tutte.includes("cose avvolte") && !tutte.includes("Altro avvolto") && !tutte.includes("Chiave avvolta del web") && !tutte.includes("Con valore"));
+  check("T(\"Con valore {0}\", flag ? \"parola\" : \"altra\"): i letterali passati come VALORE non sono chiavi: restano da classificare (non estratti)", /"parola"/.test(non) && /"altra"/.test(non), non);
+  check("il testo del CSV (intestazione) resta italiano e non compare", !tutte.includes("Mese;Persona") && !/Mese;Persona/.test(non));
+  check("marcature del calendario (on, past) ignorate, non finiscono tra i non estratti", !/"on"|"past"/.test(non), non);
   check("ios-non-estratti.txt elenca quello che non sa classificare (xyzabc, con file:riga)", /Demo\.swift:\d+\t[^\t]+\t"xyzabc"/.test(non), non);
   check("ios-non-estratti.txt non elenca le stringhe ignorate o classificate", !/Ciao mondo|pinFails|checkmark/.test(non), non);
+  const res = est.estrai({ iosSrc: ios, fonteIt: JSON.parse(fs.readFileSync(path.join(ling, "fonte-it.json"), "utf8")) });
+  check("estrai conta le chiavi avvolte per file (Demo.swift: almeno 5; Components.swift: 0)", res.avvolti["Demo.swift"] >= 5 && res.avvolti["Components.swift"] === 0, res.avvolti);
+  check("verificaCompleti: un file con testi non avvolti e' segnalato (con file:riga)", est.verificaCompleti(res, ["Demo.swift"], []).some((x) => /^Demo\.swift:\d+ +"Ciao mondo"/.test(x)));
+  check("verificaCompleti: un file senza testi non avvolti non e' segnalato", est.verificaCompleti(res, ["Components.swift"], []).length === 0);
+  check("verificaCompleti: le ECCEZIONI motivate sono ammesse", est.verificaCompleti(res, ["Demo.swift"], res.fonte.flatMap((o) => o.dove.filter((d) => d.startsWith("Demo.swift")).map(() => ({ file: "Demo.swift", chiave: o.chiave }))).concat(res.non.map((n) => ({ file: "Demo.swift", chiave: n.testo })))).length === 0);
   const st = est.statistiche(fonte);
   check("statistiche: chiavi distinte = voci con chiavi diverse e web+soloIphone = chiavi", st.web + st.soloIphone === st.chiavi && st.web >= 4, st);
 
@@ -158,7 +176,27 @@ struct Demo: View {
   // ------------------------------------------------------------- (D) coerenza del file nel repository
   const fonte = JSON.parse(repoFonte), web = new Set(JSON.parse(fs.readFileSync(path.join(LING, "fonte-it.json"), "utf8")));
   const FORME = new Set(["literal", "interpolata", "string-non-localizzabile"]);
-  check("ci sono almeno 300 chiavi distinte", new Set(fonte.map((o) => o.chiave)).size >= 300, new Set(fonte.map((o) => o.chiave)).size);
+  check("ci sono ancora almeno 150 chiavi distinte da avvolgere (negli altri file)", new Set(fonte.map((o) => o.chiave)).size >= 150, new Set(fonte.map((o) => o.chiave)).size);
+  // (D2) file completi
+  const completi = est.FILE_COMPLETI;
+  eq("i file completi sono i quattro del Task 10c-1 (MonthView, RemindersView, ReminderEditor, StatsView)", [...completi].sort(), ["MonthView.swift", "ReminderEditor.swift", "RemindersView.swift", "StatsView.swift"]);
+  for (const f of completi) {
+    const rimasti = fonte.flatMap((o) => o.dove.filter((d) => d.startsWith(f + ":")).map((d) => `${d} ${JSON.stringify(o.chiave)}`));
+    check(`${f}: nessun testo italiano non avvolto in ios-fonte.json`, rimasti.length === 0, rimasti);
+    check(`${f}: nessuna riga in ios-non-estratti.txt`, !repoNon.split("\n").some((r) => r.startsWith(f + ":")), repoNon.split("\n").filter((r) => r.startsWith(f + ":")));
+    const sorgente = fs.readFileSync(path.join(IOS, f), "utf8");
+    check(`${f}: usa T/Tn (testi avvolti)`, /(?<![\w.])Tn?\(/.test(sorgente));
+  }
+  check("nessuna ECCEZIONE dichiarata nei file completi (tutto avvolto)", est.ECCEZIONI.length === 0, est.ECCEZIONI);
+  check("la riga di comando sui sorgenti reali esce con 0 (i file completi sono completi)", r.code === 0, r.out);
+  {
+    // un testo non avvolto in un file completo fa fallire la riga di comando e viene elencato
+    const copia = mk(); for (const f of fs.readdirSync(IOS)) if (f.endsWith(".swift")) fs.copyFileSync(path.join(IOS, f), path.join(copia, f));
+    fs.writeFileSync(path.join(copia, "StatsView.swift"), fs.readFileSync(path.join(copia, "StatsView.swift"), "utf8").replace('TopBar(T("Statistiche"))', 'TopBar("Statistiche")'));
+    const rr = run({ IOS_SRC: copia, OUT: path.join(mk(), "o") });
+    check("un testo non avvolto in un file completo (StatsView) fa uscire la riga di comando con errore e lo elenca", rr.code === 1 && /NON avvolti/.test(rr.out) && /StatsView\.swift:\d+ +"Statistiche"/.test(rr.out), rr);
+  }
+  check("la riga di comando elenca i file completi", /file completi \(nessun testo non avvolto\): MonthView\.swift/.test(r.out), r.out);
   check("ogni voce ha chiave, forma prevista, dove non vuoto, web booleano, contesto", fonte.every((o) => typeof o.chiave === "string" && o.chiave && FORME.has(o.forma) && Array.isArray(o.dove) && o.dove.length && typeof o.web === "boolean" && typeof o.contesto === "string" && o.contesto));
   check("web e' vero esattamente quando la chiave sta in fonte-it.json", fonte.every((o) => o.web === web.has(o.chiave)), fonte.filter((o) => o.web !== web.has(o.chiave)).map((o) => o.chiave));
   const triple = fonte.map((o) => [o.chiave, o.forma, o.contesto].join("|"));

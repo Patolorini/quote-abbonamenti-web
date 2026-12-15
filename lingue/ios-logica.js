@@ -1,24 +1,30 @@
 #!/usr/bin/env node
-// Genera ios/QuoteAbbonamenti/LingueTesti.swift: i testi della LOGICA dell'app iPhone (messaggio per gli amici, notifiche, date) nelle lingue en, de, fr, es
-// e la tabella dei mesi e dei giorni (la stessa di index.html). Le schermate dell'iPhone usano invece il catalogo di Xcode (non passano di qui).
+// Genera ios/QuoteAbbonamenti/LingueTesti.swift: tutti i testi tradotti dell'app iPhone (logica e schermate) nelle lingue en, de, fr, es
+// e la tabella dei mesi e dei giorni (la stessa di index.html). Le viste NON usano il catalogo di Xcode: ogni testo visibile passa da T("frase italiana", valori...) / Tn(n, "singolare", "plurale", valori...)
+// (ios/QuoteAbbonamenti/Lingue.swift); la chiave e' la frase italiana con {0}, {1}... e in italiano T la restituisce com'e'.
 //   node lingue/ios-logica.js            scrive ios/QuoteAbbonamenti/LingueTesti.swift
 //   env OUT=<file>                       scrive altrove (la prova test/lingue/08-ios-logica.js lo fa in una cartella temporanea e confronta)
 //   env LINGUE_DIR, INDEX_HTML, IOS_SRC, ANDROID_RES   cartelle/file di partenza (per le prove)
-// Quali chiavi: i testi italiani passati a T("…"), Tn(n, "…", "…") e Tx("…", web: "…") (la chiave del web) in Logic.swift, Notifications.swift e Util.swift,
-// piu' i testi di PER (al mese, al trimestre…). Ogni chiave deve stare in lingue/fonte-it.json (traduzioni in lingue/<lingua>.json) oppure, per
-// "Ricordamelo domani", nelle stringhe native di Android (notif_action_snooze): cosi' non c'e' nessun testo scritto a mano due volte.
+// Quali chiavi: i testi italiani passati a T("..."), Tn(n, "...", "...") e Tx("...", web: "...") (la chiave del web) in TUTTI i .swift di ios/QuoteAbbonamenti (tranne Lingue.swift e
+// LingueTesti.swift), piu' i testi di PER (al mese, al trimestre...). Le traduzioni di ogni chiave vengono, in questo ordine, da lingue/<lingua>.json (le frasi condivise col web, elencate in
+// lingue/fonte-it.json), da lingue/ios-<lingua>.json (le frasi solo dell'iPhone) oppure, per "Ricordamelo domani", dalle stringhe native di Android (notif_action_snooze): cosi' non c'e' nessun testo
+// scritto a mano due volte. Se una chiave manca in una lingua, non sta in nessuna fonte, e' in due fonti insieme, ha segnaposto {n} diversi dall'italiano o una traduzione con tag HTML, lo script
+// esce con un errore che dice quale (e non scrive il file).
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const LANGS = ["en", "de", "fr", "es"];
-const LOGIC_FILES = ["Logic.swift", "Notifications.swift", "Util.swift"];
+const ESCLUSI = new Set(["Lingue.swift", "LingueTesti.swift"]);
 /** Testi italiani che non sono in fonte-it.json ma nelle stringhe native di Android: chiave -> nome della stringa. */
 const ANDROID = { "Ricordamelo domani": "notif_action_snooze" };
 const ord = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort().join(" ");
+const RE_TAG = /<\/?[a-z][a-z0-9]*\s*\/?>/i;
 
 // ------------------------------------------------------------------ lettura di Swift
 /** Fine di un letterale Swift che inizia con la virgoletta in src[i] (gestisce \\ e le interpolazioni \( … ) con altre stringhe dentro). Ritorna l'indice dopo la virgoletta finale. */
 function fineStringa(src, i) {
+  if (src.startsWith('"""', i)) { const e = src.indexOf('"""', i + 3); if (e < 0) throw new Error("letterale Swift su piu' righe non chiuso"); return e + 3; } // SQL e testi su piu' righe: non sono chiavi
   let k = i + 1;
   while (k < src.length) {
     const c = src[k];
@@ -104,10 +110,21 @@ function chiaviInTesto(src) {
   if (per) { let k = 0; const t = per[1]; while (k < t.length) { if (t[k] === '"') { const l = letterale(t, k); out.push(l.valore); k = l.fine; } else k++; } }
   return out;
 }
-/** Le chiavi della logica iPhone (senza doppioni, in ordine). */
+/** I file .swift dell'app (ricorsivo, in ordine), senza Lingue.swift e LingueTesti.swift. */
+function fileSwift(iosSrc) {
+  const out = [];
+  (function giro(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => ord(a.name, b.name))) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) giro(p); else if (e.name.endsWith(".swift") && !ESCLUSI.has(e.name)) out.push(p);
+    }
+  })(iosSrc);
+  return out;
+}
+/** Le chiavi dei testi tradotti dell'iPhone, in tutti i .swift (senza doppioni, in ordine). */
 function chiaviLogica(iosSrc) {
   const tutte = [];
-  for (const f of LOGIC_FILES) tutte.push(...chiaviInTesto(fs.readFileSync(path.join(iosSrc, f), "utf8")));
+  for (const f of fileSwift(iosSrc)) tutte.push(...chiaviInTesto(fs.readFileSync(f, "utf8")));
   return [...new Set(tutte)].sort(ord);
 }
 
@@ -152,27 +169,40 @@ function genera(opt = {}) {
   const androidRes = opt.androidRes || process.env.ANDROID_RES || path.join(ROOT, "android", "progetto", "res");
   const fonte = new Set(JSON.parse(fs.readFileSync(path.join(lingueDir, "fonte-it.json"), "utf8")));
   const dizionari = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(fs.readFileSync(path.join(lingueDir, l + ".json"), "utf8"))]));
+  // le frasi solo dell'iPhone (lingue/ios-<lingua>.json): se il file manca vale come vuoto, e la chiave risulta mancante
+  const iosDiz = Object.fromEntries(LANGS.map((l) => { const f = path.join(lingueDir, "ios-" + l + ".json"); return [l, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {}]; }));
   const chiavi = chiaviLogica(iosSrc), errori = [];
+  const ha = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const err = (m) => { if (!errori.includes(m)) errori.push(m); };
   const valore = (l, k) => {
-    if (fonte.has(k)) {
-      const v = dizionari[l][k];
-      if (typeof v !== "string" || !v) { errori.push(`${l}.json: manca la traduzione di ${JSON.stringify(k)}`); return k; }
-      return v;
-    }
-    if (ANDROID[k]) {
+    const inFonte = fonte.has(k), inIos = ha(iosDiz[l], k);
+    if (inFonte && inIos) err(`la chiave ${JSON.stringify(k)} e' sia in fonte-it.json sia in ios-${l}.json: tenerla in un posto solo`);
+    let v, dove;
+    if (inFonte) { v = dizionari[l][k]; dove = `${l}.json`; }
+    else if (inIos) { v = iosDiz[l][k]; dove = `ios-${l}.json`; }
+    else if (!ANDROID[k] && LANGS.some((x) => ha(iosDiz[x], k))) { err(`ios-${l}.json: manca la traduzione di ${JSON.stringify(k)} (c'e' nelle altre lingue)`); return k; }
+    else if (ANDROID[k]) {
       const it = stringaAndroid(androidRes, "it", ANDROID[k]);
-      if (it !== k) errori.push(`Android (it) ${ANDROID[k]} = ${JSON.stringify(it)}, ma il codice Swift usa ${JSON.stringify(k)}`);
+      if (it !== k) err(`Android (it) ${ANDROID[k]} = ${JSON.stringify(it)}, ma il codice Swift usa ${JSON.stringify(k)}`);
       return stringaAndroid(androidRes, l, ANDROID[k]);
+    } else {
+      err(`la chiave ${JSON.stringify(k)} (usata nel codice Swift) non e' in fonte-it.json, ne' in ios-<lingua>.json, ne' tra le stringhe di Android`);
+      return k;
     }
-    errori.push(`la chiave ${JSON.stringify(k)} (usata nel codice Swift) non e' in fonte-it.json ne' tra le stringhe di Android`);
-    return k;
+    if (typeof v !== "string" || !v.trim()) { err(`${dove}: manca la traduzione di ${JSON.stringify(k)}`); return k; }
+    if (segnaposto(v) !== segnaposto(k)) err(`${dove}: ${JSON.stringify(k)} ha i segnaposto [${segnaposto(k)}], la traduzione ${JSON.stringify(v)} ha [${segnaposto(v)}]`);
+    if (RE_TAG.test(k) || RE_TAG.test(v)) err(`${dove}: ${JSON.stringify(k)}: nei testi dell'iPhone non ci sono tag HTML (<b>...): usare una chiave senza tag in ios-${l}.json`);
+    return v;
   };
+  // in Swift due chiavi canonicamente equivalenti (stesso testo con accenti scritti in modo diverso) sono la stessa chiave: in un dizionario letterale fermerebbero l'app
+  const normali = new Map();
+  for (const k of chiavi) { const n = k.normalize("NFC"); if (normali.has(n) && normali.get(n) !== k) err(`le chiavi ${JSON.stringify(normali.get(n))} e ${JSON.stringify(k)} sono lo stesso testo scritto in due modi (Unicode): in Swift sarebbero una chiave sola`); normali.set(n, k); }
   const cal = leggiCal(indexHtml);
   let out = "";
   out += "// GENERATO da lingue/ios-logica.js: non modificare a mano.\n";
   out += "// Si rigenera con: node lingue/ios-logica.js   (la prova test/lingue/08-ios-logica.js controlla che questo file sia aggiornato).\n";
-  out += "// Fonti: lingue/{en,de,fr,es}.json, la tabella CAL di index.html e le stringhe native di Android (notif_action_snooze).\n";
-  out += `// ${chiavi.length} chiavi: i testi italiani di T(…), Tn(…), Tx(…, web:) e PER in Logic.swift, Notifications.swift e Util.swift.\n`;
+  out += "// Fonti: lingue/{en,de,fr,es}.json, lingue/ios-{en,de,fr,es}.json, la tabella CAL di index.html e le stringhe native di Android (notif_action_snooze).\n";
+  out += `// ${chiavi.length} chiavi: i testi italiani di T(…), Tn(…), Tx(…, web:) e PER in tutti i .swift di ios/QuoteAbbonamenti (tranne Lingue.swift).\n`;
   out += "import Foundation\n\n";
   out += "/// Mesi e giorni per lingua: la tabella CAL del web.\n";
   out += "let CAL_TABELLE: [String: CalLingua] = [\n";
@@ -192,7 +222,7 @@ function genera(opt = {}) {
   return { testo: out, chiavi };
 }
 
-module.exports = { genera, chiaviLogica, chiaviInTesto, leggiCal, stringaAndroid, LANGS, ANDROID, LOGIC_FILES };
+module.exports = { genera, chiaviLogica, chiaviInTesto, fileSwift, leggiCal, stringaAndroid, segnaposto, LANGS, ANDROID };
 
 if (require.main === module) {
   try {

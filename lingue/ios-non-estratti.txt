@@ -2,8 +2,3 @@
 // Formato: File.swift:riga<TAB>motivo<TAB>stringa. Rigenerare con: node lingue/ios-estrai.js
 App.swift:22	parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)	"creditcard"
 App.swift:23	parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)	"bell"
-Logic.swift:257	forma non riconosciuta fuori da un componente noto	"(eliminato)"
-RemindersView.swift:26	forma non riconosciuta fuori da un componente noto	"LMMGVSD"
-RemindersView.swift:100	parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)	"on"
-RemindersView.swift:100	parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)	"paused"
-RemindersView.swift:100	parola singola minuscola fuori da un componente noto (etichetta, simbolo o testo?)	"past"

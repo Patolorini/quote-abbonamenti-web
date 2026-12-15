@@ -1,25 +1,29 @@
 #!/usr/bin/env node
 // Estrae i testi italiani visibili all'utente dalle schermate dell'app iPhone (SwiftUI): node lingue/ios-estrai.js
-//  - scrive lingue/ios-fonte.json: array di oggetti {chiave, forma, dove[], web, contesto[, plurale][, formati][, espressioni]}
+// Architettura: le viste NON usano il catalogo di Xcode. Ogni testo visibile passa da T("frase italiana", valori...) / Tn(n, "singolare", "plurale", valori...) (ios/QuoteAbbonamenti/Lingue.swift):
+// un testo gia' avvolto e' tradotto (lo genera lingue/ios-logica.js) e NON compare piu' qui; qui restano i testi italiani ancora da avvolgere, file dopo file.
+//  - scrive lingue/ios-fonte.json: array di oggetti {chiave, forma, dove[], web, contesto[, plurale][, formati][, espressioni]}: i testi ANCORA NON avvolti in T/Tn
 //      chiave    la frase italiana con \(espressione) tradotto in {0},{1}... (nell'ordine in cui compaiono: come le chiavi di lingue/fonte-it.json)
-//      forma     "literal"                  Text("frase")                       -> in SwiftUI e' una LocalizedStringKey: il catalogo la traduce da solo
-//                "interpolata"              Text("a \(x) b")                    -> chiave "a %@ b" / "a %lld b": il catalogo la traduce da solo
+//      forma     "literal"                  Text("frase")                       -> letterale diretto: SwiftUI lo cercherebbe in un catalogo che non c'e', quindi resta italiano: va avvolto in T
+//                "interpolata"              Text("a \(x) b")                    -> come sopra, con valori: T("a {0} b", x)
 //                "string-non-localizzabile" il testo arriva come String (parametro String di un componente, variabile, ritorno di funzione,
-//                                           ramo di un'espressione ?:, store.show("..."), testo dentro un'interpolazione): NON si traduce da solo, va avvolto
+//                                           ramo di un'espressione ?:, store.show("..."), testo dentro un'interpolazione): va avvolto in T/Tn
 //      web       true se la chiave coincide con una di lingue/fonte-it.json (le traduzioni del web si riusano)
 //      contesto  Text|Button|Label|Toggle|Picker|Section|placeholder|navigationTitle|alert|accessibilityLabel|accessibilityHint|help|
 //                SecHead|SecFoot|TopBar|LinkText|ActPill|Badge|EmptyState|ToastView|AmountField|SheetBar|Seg|chip|item|ThemeDef|CatInfo|show|
 //                altro (testo visibile che passa per una variabile, un ritorno di funzione, una tabella, un'assegnazione)
 //      annidata  (solo se true) la stringa sta dentro un'interpolazione di un'altra (`\(n == 1 ? "giorno" : "giorni")`): e' una String, va avvolta
 //      simile    (solo se web=false e c'e') la chiave di fonte-it.json quasi uguale (stesso testo, segnaposto o "1 " al posto di "{0} ": le traduzioni del web si adattano)
-//      plurale   (solo se c'e') la chiave sorella di una coppia singolare/plurale scritta come `n == 1 ? "1 giorno" : "\(n) giorni"`
+//      plurale   (solo se c'e') la chiave sorella di una coppia singolare/plurale scritta come `n == 1 ? "1 giorno" : "\(n) giorni"`: diventa una coppia Tn con {0}
 //      formati   (solo interpolate) i tipi dei segnaposto in ordine: %lld (intero), %@ (testo), %.2f (decimale), "?" = non deducibile
 //      espressioni (solo interpolate) il codice Swift dentro ogni \( ... ), per controllare i formati
 //  - scrive lingue/ios-non-estratti.txt: ogni stringa che lo script non sa classificare (ne' testo visibile ne' tecnica sicura), con file:riga e motivo:
 //    l'elenco e' onesto, va letto a mano.
+// File COMPLETI (FILE_COMPLETI): quelli in cui ogni testo italiano e' gia' avvolto. Se in uno di questi resta un testo non avvolto (in ios-fonte.json o in ios-non-estratti.txt) lo script
+// lo elenca ed esce con errore; ogni giro di lavoro sulle viste aggiunge i suoi file a quell'elenco. Le eccezioni (testi che restano senza T) sono nella tabella ECCEZIONI, con il motivo.
 // Che cosa si ignora (e si conta nel riepilogo): commenti, stringhe vuote o senza lettere ("·", "✓"), simboli SF e immagini, chiavi UserDefaults, colori #hex, URL,
 //   SQL, nomi di file, formati ("%.2f"), identificatori confrontati con == / case, argomenti con etichetta tecnica (keys:, identifier:...), "Remabo", "CHF",
-//   marchi (WhatsApp, SMS, Touch ID, Face ID), i dati di esempio di Store.swift, i testi che passano gia' da T(), Tn(), Tx() (generati da lingue/ios-logica.js).
+//   marchi (WhatsApp, SMS, Touch ID, Face ID), il testo del file CSV (CSV_ITALIANO: resta italiano), i dati di esempio di Store.swift, le marcature interne del calendario (ETICHETTE_NOTE), i testi che sono GIA' la chiave di T(), Tn(), Tx() (tradotti da lingue/ios-logica.js).
 // Quali parametri dei componenti sono testi visibili: tabella COMPONENTI (letta da Components.swift e Lock.swift); verificaComponenti() controlla che ogni
 // parametro String dei componenti sia classificato, cosi' un componente nuovo non passa inosservato.
 // Env: IOS_SRC (predefinito ios/QuoteAbbonamenti), LINGUE_DIR (dove leggere fonte-it.json; predefinito questa cartella), OUT (dove scrivere; predefinito LINGUE_DIR).
@@ -49,8 +53,18 @@ const COMPONENTI = {
 const NON_VISIBILI = { Badge: ["kind"], Tile: ["cat"], Seg: [], PhoneRow: ["name", "phone", "pk"], PhoneField: ["name", "pk"], ThemeIcon: ["id", "accent"] };
 /** `store.show("...")`, `self.show(...)`, `show(...)`: avviso in basso (ToastView, String). */
 const CHIAMATE_SHOW = new Set(["show"]);
-/** Chiamate gia' tradotte dal generatore (lingue/ios-logica.js): non si contano. */
+/** Chiamate che avvolgono un testo italiano: la chiave (T: il primo testo; Tn: singolare e plurale; Tx: il primo testo e web:) e' gia' tradotta da lingue/ios-logica.js e non si conta. */
 const CHIAMATE_T = new Set(["T", "Tn", "Tx"]);
+/** Il testo e' una chiave di T/Tn/Tx (e non un valore passato dopo)? `posizione` conta solo gli argomenti senza etichetta (T(key, lang: l, valori...): key = 0; Tn(n, uno, molti): 1 e 2). */
+const eChiaveT = (chiamata, etichetta, posizione) => (chiamata === "T" ? etichetta === null && posizione === 0 : chiamata === "Tn" ? etichetta === null && (posizione === 1 || posizione === 2) : etichetta === "web" || (etichetta === null && posizione === 0));
+/** File delle viste in cui ogni testo italiano visibile e' gia' avvolto in T/Tn: se qui ne resta uno non avvolto lo script lo segnala ed esce con errore. Ogni giro di lavoro aggiunge i suoi file. */
+const FILE_COMPLETI = ["MonthView.swift", "RemindersView.swift", "ReminderEditor.swift", "StatsView.swift"];
+/** Testi italiani che restano senza T() in un file completo, con il motivo. {file, chiave}: la chiave e' quella di ios-fonte.json / il testo di ios-non-estratti.txt. */
+const ECCEZIONI = [];
+/** Testi del file CSV esportato (Logic.swift): per decisione il CSV resta italiano in ogni lingua (formato dati per Excel), quindi NON si avvolgono. */
+const CSV_ITALIANO = new Set(["Mese;Persona;Abbonamento;Importo CHF;Pagato il", "(eliminato)"]);
+/** Marcature interne del calendario dei promemoria (insiemi di stringhe passati a mark: e ritornati da mark): sono identificatori, non testi. */
+const ETICHETTE_NOTE = new Set(["on", "paused", "past", "fires", "dot"]);
 /** Etichette di argomento che portano dati, non testi. */
 const ETICHETTE_TECNICHE = new Set(["forResource", "forInfoDictionaryKey", "forHTTPHeaderField", "keys", "forKey", "identifier", "systemName", "systemImage", "hex", "id", "of", "separator", "with", "format", "pattern", "named", "prefix", "key", "icon", "web"]);
 /** Chiamate i cui argomenti stringa sono dati/identificatori. */
@@ -307,12 +321,13 @@ function analizzaFile(src, nomeFile = "", etichette = new Set()) {
     corrente = t;
     const { chiave } = chiaveDi(t);
     const pc = percorso(tok, st, i), { chiamata, etichetta, posizione, forma, tupla } = pc;
-    // 1) gia' tradotte dal generatore (lingue/ios-logica.js)
-    if (chiamata && CHIAMATE_T.has(chiamata)) { viaT++; continue; }
+    // 1) la chiave di T/Tn/Tx: gia' tradotta dal generatore (lingue/ios-logica.js); un letterale passato come valore (dopo la chiave) invece si classifica come gli altri
+    if (chiamata && CHIAMATE_T.has(chiamata) && eChiaveT(chiamata, etichetta, posizione)) { viaT++; continue; }
     // 2) tecniche di sicuro
     const mt = motivoTecnico(chiave, t), senzaTesto = !!mt && mt.startsWith("senza lettere");
     if (mt && !senzaTesto) { ign(mt); continue; }
     if (chiamata === "Text" && etichetta === "verbatim") { ign("Text(verbatim:), testo volutamente non tradotto"); continue; }
+    if (CSV_ITALIANO.has(chiave)) { ign("testo del file CSV (resta italiano per decisione)"); continue; }
     if (etichetta && ETICHETTE_TECNICHE.has(etichetta)) { ign("argomento tecnico (" + etichetta + ":)"); continue; }
     if (chiamata && CHIAMATE_TECNICHE.has(chiamata) && !COMPONENTI[chiamata] && !SWIFTUI[chiamata]) { ign("argomento di " + chiamata + "()"); continue; }
     if (confrontata(tok, i)) { ign("etichetta di stato (confronto o case)"); continue; }
@@ -342,6 +357,7 @@ function analizzaFile(src, nomeFile = "", etichette = new Set()) {
     if (visibile(chiave)) { registra(t, "string-non-localizzabile", "altro", gemelle); annidate(t, "altro"); continue; }
     // 7) parola singola: etichetta di stato o testo? senza compilatore non si sa
     if (/^[a-z][A-Za-z0-9_.\-|:$]*$/.test(chiave)) {
+      if (ETICHETTE_NOTE.has(chiave)) { ign("marcatura interna del calendario"); continue; }
       if (etichette.has(chiave)) { ign("etichetta di stato (parola usata altrove in confronti)"); continue; }
       if (etichetta) { ign("argomento con etichetta (" + etichetta + ":) che non e' un testo noto"); continue; }
       if (/^[a-z]+(\.[a-z0-9]+)+$/.test(chiave)) { ign("nome di simbolo SF"); continue; }
@@ -388,11 +404,11 @@ function elencaSwift(dir) {
 const ordDove = (a, b) => { const [fa, la] = a.split(":"), [fb, lb] = b.split(":"); return ord(fa, fb) || (+la - +lb); };
 /** Tutto il lavoro: { fonte (array per ios-fonte.json), nonEstratti (righe di testo), statistiche }. */
 function estrai({ iosSrc, fonteIt }) {
-  const web = new Set(fonteIt), mappa = new Map(), non = [], ignorate = {}, file = elencaSwift(iosSrc); let viaT = 0;
+  const web = new Set(fonteIt), mappa = new Map(), non = [], ignorate = {}, file = elencaSwift(iosSrc), avvolti = {}; let viaT = 0;
   const etichette = new Set(); for (const f of file) for (const e of raccogliEtichette(fs.readFileSync(f, "utf8"))) etichette.add(e);
   for (const f of file) {
     const nome = path.basename(f), r = analizzaFile(fs.readFileSync(f, "utf8"), f, etichette);
-    viaT += r.viaT;
+    viaT += r.viaT; avvolti[nome] = r.viaT;
     for (const [m, n] of Object.entries(r.ignorate)) ignorate[m] = (ignorate[m] || 0) + n;
     for (const v of r.voci) {
       const k = [v.chiave, v.forma, v.contesto].join("\u0001");
@@ -415,7 +431,14 @@ function estrai({ iosSrc, fonteIt }) {
   const nonTesto = "// Stringhe italiane trovate da lingue/ios-estrai.js che non sa classificare (ne' testo visibile sicuro ne' tecnica sicura): leggerle a mano.\n// Formato: File.swift:riga<TAB>motivo<TAB>stringa. Rigenerare con: node lingue/ios-estrai.js\n"
     + non.map((n) => `${n.dove}\t${n.motivo}\t${JSON.stringify(n.testo)}`).join("\n") + (non.length ? "\n" : "");
   const testo = "[\n" + fonte.map((o) => "  " + JSON.stringify(o)).join(",\n") + "\n]\n";
-  return { fonte, testo, nonTesto, non, ignorate, viaT };
+  return { fonte, testo, nonTesto, non, ignorate, viaT, avvolti };
+}
+/** I testi non avvolti rimasti nei file completi (voci di ios-fonte.json e righe di ios-non-estratti.txt, meno le ECCEZIONI): elenco di righe "File.swift:riga  testo", vuoto se tutto e' a posto. */
+function verificaCompleti(r, completi = FILE_COMPLETI, eccezioni = ECCEZIONI) {
+  const out = [], ok = (f, t) => eccezioni.some((e) => e.file === f && e.chiave === t);
+  for (const o of r.fonte) for (const d of o.dove) { const f = d.split(":")[0]; if (completi.includes(f) && !ok(f, o.chiave)) out.push(`${d}  ${JSON.stringify(o.chiave)} (${o.forma}, ${o.contesto})`); }
+  for (const n of r.non) { const f = n.dove.split(":")[0]; if (completi.includes(f) && !ok(f, n.testo)) out.push(`${n.dove}  ${JSON.stringify(n.testo)} (non classificato: ${n.motivo})`); }
+  return out;
 }
 /** Numeri per il rapporto, per chiave distinta (una chiave puo' comparire in piu' forme/contesti). */
 function statistiche(fonte) {
@@ -448,7 +471,11 @@ function main() {
   fs.writeFileSync(path.join(OUT, "ios-non-estratti.txt"), r.nonTesto);
   const s = statistiche(r.fonte);
   console.log(`ios-fonte.json: ${r.fonte.length} voci, ${s.chiavi} chiavi distinte (${s.web} in fonte-it.json, ${s.soloIphone} solo iPhone); non localizzabili come scritte: ${s.nonLocalizzabili}; con interpolazione: ${s.conInterpolazione}`);
-  console.log(`ios-non-estratti.txt: ${r.non.length} stringhe da leggere a mano; ignorate: ${Object.values(r.ignorate).reduce((a, b) => a + b, 0)}; gia' via T(): ${r.viaT}`);
+  console.log(`ios-non-estratti.txt: ${r.non.length} stringhe da leggere a mano; ignorate: ${Object.values(r.ignorate).reduce((a, b) => a + b, 0)}; chiavi gia' avvolte in T/Tn/Tx: ${r.viaT}`);
+  console.log("avvolti per file: " + Object.entries(r.avvolti).filter(([, n]) => n).map(([f, n]) => `${f.replace(".swift", "")} ${n}`).join(", "));
+  const rimasti = verificaCompleti(r);
+  if (rimasti.length) { console.error(`Testi italiani NON avvolti in T/Tn nei file completi (${FILE_COMPLETI.join(", ")}):\n  ` + rimasti.join("\n  ")); process.exit(1); }
+  console.log(`file completi (nessun testo non avvolto): ${FILE_COMPLETI.join(", ")}`);
 }
-module.exports = { estrai, analizzaFile, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI };
+module.exports = { estrai, analizzaFile, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, verificaCompleti, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI, FILE_COMPLETI, ECCEZIONI, ETICHETTE_NOTE, eChiaveT };
 if (require.main === module) main();

@@ -1,9 +1,9 @@
 import Foundation
 
-// Lingue della parte logica (messaggio per gli amici, notifiche, date): italiano (base), English, Deutsch, Français, Español.
-// Le stesse regole e gli stessi testi della versione web (index.html: pickLang, T, Tn, CAL).
-// I testi stanno in LingueTesti.swift, GENERATO da lingue/ios-logica.js a partire da lingue/*.json e dalla tabella CAL di index.html.
-// Le schermate (viste SwiftUI) usano il catalogo di Xcode e NON passano di qui.
+// Lingue dell'app (logica e schermate): italiano (base), English, Deutsch, Français, Español.
+// Le stesse regole della versione web (index.html: pickLang, T, Tn, CAL). Ogni testo visibile passa da T("frase italiana", valori…) o Tn(n, "singolare", "plurale", valori…):
+// la chiave è la frase italiana con {0}, {1}…, e in italiano T la restituisce com'è. Niente catalogo di Xcode.
+// I testi stanno in LingueTesti.swift, GENERATO da lingue/ios-logica.js a partire da lingue/<lingua>.json (frasi del web), lingue/ios-<lingua>.json (frasi solo dell'iPhone) e dalla tabella CAL di index.html.
 
 enum AppLang: String, CaseIterable {
     case it, en, de, fr, es
