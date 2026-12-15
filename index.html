@@ -2199,7 +2199,7 @@ function openBackup() {
     const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : T("data sconosciuta");
     const nPay = Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0);
     openSheet(T("Importa backup"), (body) => {
-      body.append(el("div", "secfoot", T("Backup del {0}: {1}, {2} e {3}.", when, Tn(j.subs.length, "{0} abbonamento", "{0} abbonamenti"), Tn(nPay, "{0} pagamento", "{0} pagamenti"), T("{0} promemoria", (j.reminders || []).length))),
+      body.append(el("div", "secfoot", T("Backup del {0}: {1}, {2} e {3}.", when, Tn(j.subs.length, "{0} abbonamento", "{0} abbonamenti"), Tn(nPay, "{0} pagamento", "{0} pagamenti"), Tn((j.reminders || []).length, "1 promemoria", "{0} promemoria"))),
         el("div", "secfoot", T("Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup.")));
     }, () => { const keep = lockOnly(S.settings), seen = S.settings.tutorialSeen; const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt;
       if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? T("Backup importato") : T("Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta")); }, T("Sostituisci"));

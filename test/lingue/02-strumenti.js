@@ -42,6 +42,18 @@ const ctl = (d, args = []) => run("controlla.js", { LINGUE_DIR: d }, args);
   check("controlla: segnaposto mancante -> exit 1", r.code === 1, r);
   r = ctl(fixture({ set: { es: { "Salva {0} qui": "Guardar {0} {0} aqui" } } }));
   check("controlla: stesso segnaposto ripetuto non e' un errore", r.code === 0, r);
+  { // Tn(n, "1 promemoria", "{0} promemoria"): il singolare e' un testo senza segnaposto, il plurale ha {0}
+    const F = [...FONTE, "1 promemoria", "{0} promemoria"];
+    const T = (x) => ({ "1 promemoria": x[0], "{0} promemoria": x[1] });
+    r = ctl(fixture({ fonte: F, set: { en: T(["1 reminder", "{0} reminders"]), de: T(["1 Erinnerung", "{0} Erinnerungen"]), fr: T(["1 rappel", "{0} rappels"]), es: T(["1 recordatorio", "{0} recordatorios"]) } }));
+    check("controlla: chiave 'one' senza segnaposto ('1 promemoria') con traduzione senza segnaposto -> exit 0", r.code === 0, r);
+    r = ctl(fixture({ fonte: F, set: { en: T(["{0} reminder", "{0} reminders"]), de: T(["1 Erinnerung", "{0} Erinnerungen"]), fr: T(["1 rappel", "{0} rappels"]), es: T(["1 recordatorio", "{0} recordatorios"]) } }));
+    check("controlla: '1 promemoria' tradotto con {0} (segnaposto che l'italiano non ha) -> exit 1", r.code === 1 && /1 promemoria/.test(r.out) && /segnapost/i.test(r.out), r);
+    r = ctl(fixture({ fonte: F, set: { en: T(["1 reminder", "reminders"]), de: T(["1 Erinnerung", "{0} Erinnerungen"]), fr: T(["1 rappel", "{0} rappels"]), es: T(["1 recordatorio", "{0} recordatorios"]) } }));
+    check("controlla: '{0} promemoria' tradotto senza {0} -> exit 1", r.code === 1 && /\{0\} promemoria/.test(r.out), r);
+    const ks = require(path.join(LING, "estrai.js")).chiaviStatiche('<script>const x = Tn(n, "1 promemoria", "{0} promemoria");</script>');
+    eq("estrai: Tn con il singolare senza segnaposto da' due chiavi distinte", ks, ["1 promemoria", "{0} promemoria"].sort());
+  }
   r = ctl(fixture({ set: { de: { "Annulla": "Straße" } } }));
   check("controlla: \"Straße\" in de -> exit 1", r.code === 1 && /ß/.test(r.out), r);
   r = ctl(fixture({ set: { fr: { "Annulla": "Straße" } } }));
