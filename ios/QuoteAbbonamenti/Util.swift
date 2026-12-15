@@ -19,6 +19,8 @@ let COST: [Int: String] = [1: "Costo mensile", 3: "Costo trimestrale", 6: "Costo
 /// "al mese", "al trimestre"… nella lingua (PER contiene i testi italiani, che sono le chiavi); vuoto se la periodicità non esiste.
 func per(_ cycle: Int, _ l: AppLang) -> String { PER[cycle].map { T($0, lang: l) } ?? "" }
 
+/// Calendario dei conti sulle date (giorni, mesi, anni): non produce testo, quindi il suo locale non dipende dalla lingua
+/// (i testi delle date vengono dalle tabelle CAL_TABELLE); lunedì primo giorno della settimana.
 let cal: Calendar = {
     var c = Calendar(identifier: .gregorian)
     c.locale = Locale(identifier: "it_CH")

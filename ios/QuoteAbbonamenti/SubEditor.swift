@@ -127,7 +127,7 @@ struct SubEditor: View {
         Card {
             Row(last: newPast == 0) {
                 Text(T("Dal giorno")).frame(maxWidth: .infinity, alignment: .leading)
-                DatePicker("", selection: $startDate, displayedComponents: .date).labelsHidden().environment(\.locale, Locale(identifier: "it_CH"))
+                DatePicker("", selection: $startDate, displayedComponents: .date).labelsHidden().environment(\.locale, AppLang.current.locale)
             }
             if newPast > 0 {
                 Row(last: true) {
@@ -224,7 +224,7 @@ struct SubEditor: View {
                 }
                 Row(last: true) {
                     Text(T("Ora")).frame(maxWidth: .infinity, alignment: .leading)
-                    DatePicker("", selection: $remTime, displayedComponents: .hourAndMinute).labelsHidden()
+                    DatePicker("", selection: $remTime, displayedComponents: .hourAndMinute).labelsHidden().environment(\.locale, AppLang.current.locale)
                 }
             }
         }
@@ -253,7 +253,7 @@ struct SubEditor: View {
             if trial {
                 Row {
                     Text(T("La prova finisce il")).frame(maxWidth: .infinity, alignment: .leading)
-                    DatePicker("", selection: Binding(get: { trialEnd }, set: { trialEnd = $0; d.trialEnd = dayISO($0) }), displayedComponents: .date).labelsHidden()
+                    DatePicker("", selection: Binding(get: { trialEnd }, set: { trialEnd = $0; d.trialEnd = dayISO($0) }), displayedComponents: .date).labelsHidden().environment(\.locale, AppLang.current.locale)
                 }
             }
             Row(last: !(d.renewalAlert || trial) && trial) {

@@ -53,9 +53,9 @@ final class LockModel {
     }
     private func waitText(_ secs: Double) -> String {
         let s = Int(secs.rounded(.up))
-        if s < 60 { return "\(s) secondi" }
+        if s < 60 { return Tn(s, "{0} secondo", "{0} secondi") }
         let m = Int((Double(s) / 60).rounded(.up))
-        return m == 1 ? "1 minuto" : "\(m) minuti"
+        return Tn(m, "{0} minuto", "{0} minuti")
     }
     @ObservationIgnored private var introTask: Task<Void, Never>?
 
@@ -107,10 +107,10 @@ final class LockModel {
     func tryBio() {
         guard visible else { return }
         let c = LAContext()
-        c.localizedFallbackTitle = "Usa il codice del telefono"
-        c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Sblocca Remabo") { ok, _ in
+        c.localizedFallbackTitle = T("Usa il codice del telefono")
+        c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: T("Sblocca Remabo")) { ok, _ in
             DispatchQueue.main.async {
-                if ok { self.error = nil; self.open() } else { self.error = "Sblocco annullato. Tocca “Sblocca” per riprovare." }
+                if ok { self.error = nil; self.open() } else { self.error = T("Sblocco annullato. Tocca “Sblocca” per riprovare.") }
             }
         }
     }
@@ -119,11 +119,11 @@ final class LockModel {
     /// `upgrade` riceve sale e impronta nuovi quando il codice giusto era ancora salvato nel formato vecchio.
     func checkPin(_ pin: String, _ s: Settings, upgrade: ((_ salt: String, _ hash: String) -> Void)? = nil) -> Bool {
         let rem = waitRemaining()
-        if rem > 0 { error = "Troppi tentativi: aspetta \(waitText(rem))."; return false }
+        if rem > 0 { error = T("Troppi tentativi: aspetta {0}.", waitText(rem)); return false }
         if !pinMatches(pin, s) {
             fails += 1
             if fails % 5 == 0 { let n = Date(); waitStart = n; waitUntil = n.addingTimeInterval(waitSeconds) }
-            error = fails % 5 == 0 ? "Troppi tentativi: aspetta \(waitText(waitSeconds))." : "Codice sbagliato"
+            error = fails % 5 == 0 ? T("Troppi tentativi: aspetta {0}.", waitText(waitSeconds)) : T("Codice sbagliato")
             return false
         }
         if let up = pinUpgrade(pin, s) { upgrade?(up.salt, up.hash) }
@@ -133,7 +133,7 @@ final class LockModel {
 
 func greeting(_ s: Settings) -> String {
     let h = Date().hh
-    let b = h < 12 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera"
+    let b = h < 12 ? T("Buongiorno") : h < 18 ? T("Buon pomeriggio") : T("Buonasera")
     let nm = s.sign.jsTrimmed
     return nm.isEmpty ? b : "\(b), \(nm)"
 }
@@ -179,16 +179,16 @@ struct LockScreen: View {
                     Button {
                         if lock.introOnly { lock.open() } else { lock.tryBio() }
                     } label: {
-                        Text(lock.introOnly ? "Entra" : "Sblocca con \(LockModel.bioName)").fs(17, .heavy)
+                        Text(lock.introOnly ? T("Entra") : T("Sblocca con {0}", LockModel.bioName)).fs(17, .heavy)
                             .frame(maxWidth: .infinity).padding(.vertical, 15)
                             .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .foregroundStyle(pal.lockButtonText)
                     }.buttonStyle(.plain)
                     if mode == "bio" && !store.data.settings.pinHash.isEmpty {
-                        Button("Usa il codice") { lock.showPin = true }.fs(15, .bold).foregroundStyle(.white.opacity(0.85)).padding(.top, 12)
+                        Button(T("Usa il codice")) { lock.showPin = true }.fs(15, .bold).foregroundStyle(.white.opacity(0.85)).padding(.top, 12)
                     }
                 }
-                Text("I tuoi dati restano solo su questo telefono.").fs(13).opacity(0.75).padding(.top, 12).padding(.bottom, 10)
+                Text(T("I tuoi dati restano solo su questo telefono.")).fs(13).opacity(0.75).padding(.top, 12).padding(.bottom, 10)
             }
             .padding(.horizontal, 28)
             .foregroundStyle(.white)
@@ -259,7 +259,7 @@ struct PinPad: View {
                                 .frame(width: 74, height: 74)
                                 .background(k == "⌫" ? Color.clear : (light ? Color.white.opacity(0.2) : pal.cellSolid), in: Circle())
                                 .foregroundStyle(light ? .white : (k == "⌫" ? pal.accentText : pal.fg))
-                        }.buttonStyle(.plain).accessibilityLabel(k == "⌫" ? "Cancella" : k)
+                        }.buttonStyle(.plain).accessibilityLabel(k == "⌫" ? T("Cancella") : k)
                     }
                 }
             }
@@ -290,23 +290,23 @@ struct SetPinSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.pal) private var pal
     @Environment(\.dismiss) private var dismiss
-    var title = "Scegli un codice di 4 cifre"
+    var title = T("Scegli un codice di 4 cifre")
     let done: () -> Void
     @State private var first: String? = nil
-    @State private var msg = "Lo chiederà l'app all'apertura."
+    @State private var msg = T("Lo chiederà l'app all'apertura.")
     @State private var padKey = 0
 
     var body: some View {
         VStack(spacing: 6) {
-            SheetBar(title: "Codice d'accesso", saveTitle: nil, onCancel: { dismiss() }, onSave: nil)
-            Text(first == nil ? title : "Ripeti il codice").fs(19, .bold).foregroundStyle(pal.fg).padding(.top, 18)
+            SheetBar(title: T("Codice d'accesso"), saveTitle: nil, onCancel: { dismiss() }, onSave: nil)
+            Text(first == nil ? title : T("Ripeti il codice")).fs(19, .bold).foregroundStyle(pal.fg).padding(.top, 18)
             Text(msg).fs(14).foregroundStyle(pal.ink2).frame(minHeight: 20)
             PinPad { pin in
                 if first == nil {
-                    if Set(pin).count == 1 || pin == "1234" { msg = "Troppo facile: scegline un altro."; return false }
+                    if Set(pin).count == 1 || pin == "1234" { msg = T("Troppo facile: scegline un altro."); return false }
                     first = pin; msg = ""; return false
                 }
-                if pin != first { first = nil; msg = "I codici non coincidono: riprova."; return false }
+                if pin != first { first = nil; msg = T("I codici non coincidono: riprova."); return false }
                 let salt = newPinSalt()
                 store.data.settings.pinSalt = salt
                 store.data.settings.pinHash = hashPinV2(pin, salt)
@@ -327,12 +327,12 @@ struct VerifyPinSheet: View {
     @State private var msg = ""
     var body: some View {
         VStack(spacing: 6) {
-            SheetBar(title: "Conferma", saveTitle: nil, onCancel: { dismiss() }, onSave: nil)
-            Text("Inserisci il codice attuale").fs(19, .bold).foregroundStyle(pal.fg).padding(.top, 18)
+            SheetBar(title: T("Conferma"), saveTitle: nil, onCancel: { dismiss() }, onSave: nil)
+            Text(T("Inserisci il codice attuale")).fs(19, .bold).foregroundStyle(pal.fg).padding(.top, 18)
             Text(msg).fs(14).foregroundStyle(pal.late).frame(minHeight: 20)
             PinPad { pin in
                 let cur = store.data.settings
-                if !pinMatches(pin, cur) { msg = "Codice sbagliato"; return false }
+                if !pinMatches(pin, cur) { msg = T("Codice sbagliato"); return false }
                 if let up = pinUpgrade(pin, cur) { store.data.settings.pinSalt = up.salt; store.data.settings.pinHash = up.hash }
                 dismiss(); done(); return true
             }.padding(.top, 10)
@@ -346,7 +346,7 @@ struct VerifyPinSheet: View {
 struct SheetBar: View {
     @Environment(\.pal) private var pal
     let title: String
-    var saveTitle: String? = "Salva"
+    var saveTitle: String? = T("Salva")
     var saveEnabled = true
     /// Perché il Salva è spento (lo legge VoiceOver).
     var disabledHint: String? = nil
@@ -354,14 +354,14 @@ struct SheetBar: View {
     var onSave: (() -> Void)? = nil
     var body: some View {
         HStack {
-            Button("Annulla", action: onCancel).foregroundStyle(pal.accentText)
+            Button(T("Annulla"), action: onCancel).foregroundStyle(pal.accentText)
             Spacer()
             Text(title).fs(17, .bold).foregroundStyle(pal.fg).lineLimit(1)
             Spacer()
             if let saveTitle, let onSave {
                 Button(saveTitle, action: onSave).fs(17, .heavy).foregroundStyle(pal.accentText).disabled(!saveEnabled).opacity(saveEnabled ? 1 : 0.35)
                     .accessibilityHint(saveEnabled ? "" : (disabledHint ?? ""))
-            } else { Text("Annulla").opacity(0) }
+            } else { Text(T("Annulla")).opacity(0) }
         }
         .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
     }

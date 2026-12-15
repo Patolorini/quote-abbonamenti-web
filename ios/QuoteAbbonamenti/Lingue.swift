@@ -20,6 +20,19 @@ enum AppLang: String, CaseIterable {
         return pickLang(Locale.preferredLanguages)
     }
 
+    /// Locale dei selettori di data e ora di sistema (DatePicker), nella lingua dell'app: it → it_CH, de → de_CH, fr → fr_CH, es → es_ES,
+    /// en → en_CH (inglese della Svizzera, come le altre lingue del paese) se il telefono lo conosce, altrimenti en_GB.
+    /// Solo i controlli di sistema usano il Locale: i testi delle date dell'app vengono dalle tabelle CAL (calL, fmtDate…).
+    var locale: Locale {
+        switch self {
+        case .it: return Locale(identifier: "it_CH")
+        case .en: return Locale(identifier: Locale.availableIdentifiers.contains("en_CH") ? "en_CH" : "en_GB")
+        case .de: return Locale(identifier: "de_CH")
+        case .fr: return Locale(identifier: "fr_CH")
+        case .es: return Locale(identifier: "es_ES")
+        }
+    }
+
     private static let runningTests: Bool =
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         || ProcessInfo.processInfo.environment["XCTestBundlePath"] != nil

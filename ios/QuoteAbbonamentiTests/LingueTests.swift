@@ -553,6 +553,57 @@ final class LingueTests: XCTestCase {
         for (_, v) in LINGUE_TESTI["de"] ?? [:] { XCTAssertFalse(v.contains("ß"), v) }
     }
 
+    /// Locale dei selettori di data di sistema (DatePicker): uno per lingua, valori letterali.
+    func testLocaleDeiSelettoriDiDataNelleCinqueLingue() {
+        XCTAssertEqual(AppLang.it.locale.identifier, "it_CH")
+        XCTAssertEqual(AppLang.de.locale.identifier, "de_CH")
+        XCTAssertEqual(AppLang.fr.locale.identifier, "fr_CH")
+        XCTAssertEqual(AppLang.es.locale.identifier, "es_ES")
+        XCTAssertTrue(["en_CH", "en_GB"].contains(AppLang.en.locale.identifier), AppLang.en.locale.identifier)
+        for l in tutte { XCTAssertTrue(l.locale.identifier.hasPrefix(l.rawValue + "_"), "\(l): \(l.locale.identifier)") }
+        // Il calendario dei conti non produce testo e non cambia con la lingua: lunedì primo giorno, giorno e mese come prima
+        XCTAssertEqual(cal.firstWeekday, 2)
+        AppLang.forced = .de
+        XCTAssertEqual(AppLang.current.locale.identifier, "de_CH")
+        XCTAssertEqual(cal.firstWeekday, 2)
+        XCTAssertEqual(D(2026, 10, 19).d, 19)
+        XCTAssertEqual(D(2026, 10, 19).mo, 10)
+    }
+
+    /// Le tabelle di testi (COST, PER, categorie, temi, sfondi, schede) si traducono al punto d'uso, in ogni lingua.
+    func testTabelleDiTestiNelleCinqueLingue() {
+        let att: [AppLang: [String]] = [
+            .it: ["Costo mensile", "al mese", "Musica", "Predefinito", "Del colore", "Impostazioni", "Codice sbagliato", "1 minuto"],
+            .en: ["Monthly price", "per month", "Music", "Default", "Tinted", "Settings", "Wrong passcode", "1 minute"],
+            .de: ["Monatspreis", "pro Monat", "Musik", "Standard", "Eingefärbt", "Einstellungen", "Falscher Code", "1 Minute"],
+            .fr: ["Prix mensuel", "par mois", "Musique", "Par défaut", "Teinté", "Réglages", "Code incorrect", "1 minute"],
+            .es: ["Precio mensual", "al mes", "Música", "Predeterminado", "Teñido", "Ajustes", "Código incorrecto", "1 minuto"],
+        ]
+        for l in tutte {
+            let a = att[l]!
+            XCTAssertEqual(T(COST[1]!, lang: l), a[0], "COST \(l)")
+            XCTAssertEqual(per(1, l), a[1], "PER \(l)")
+            XCTAssertEqual(T(CATS["musica"]!.name, lang: l), a[2], "CATS \(l)")
+            XCTAssertEqual(T(THEMES["predefinito"]!.name, lang: l), a[3], "THEMES \(l)")
+            XCTAssertEqual(T(BACKS[0].1, lang: l), a[4], "BACKS \(l)")
+            XCTAssertEqual(T(TABS[4].title, lang: l), a[5], "TABS \(l)")
+            XCTAssertEqual(T("Codice sbagliato", lang: l), a[6], "blocco \(l)")
+            XCTAssertEqual(Tn(1, "{0} minuto", "{0} minuti", lang: l), a[7], "minuti \(l)")
+        }
+        XCTAssertEqual(TABS.map { $0.title }, ["Questo mese", "Abbonamenti", "Statistiche", "Promemoria", "Impostazioni"])
+        // ogni testo delle tabelle ha la traduzione in ogni lingua (non resta italiano per una dimenticanza)
+        let en = LINGUE_TESTI["en"] ?? [:]
+        var chiavi: [String] = []
+        chiavi += COST.values.map { (v: String) -> String in v }
+        chiavi += PER.values.map { (v: String) -> String in v }
+        chiavi += CATS.values.map { (c: CatInfo) -> String in c.name }
+        chiavi += THEMES.values.map { (t: ThemeDef) -> String in t.name }
+        chiavi += ACCENTS.map { (a: (String, String)) -> String in a.1 }
+        chiavi += BACKS.map { (b: (String, String)) -> String in b.1 }
+        chiavi += TABS.map { (t: (id: String, title: String, icon: String)) -> String in t.title }
+        for k in chiavi { XCTAssertNotNil(en[k], "manca la traduzione di \(k)") }
+    }
+
     func testOgniLinguaHaTutteLeChiaviDellaLogica() {
         let en = LINGUE_TESTI["en"] ?? [:]
         XCTAssertFalse(en.isEmpty)

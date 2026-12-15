@@ -53,12 +53,12 @@ final class AppStore {
         saveTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
             guard let self, !Task.isCancelled else { return }
-            if !self.db.save(self.data) { self.show("Impossibile salvare i dati. Riprova o esporta un backup.") }
+            if !self.db.save(self.data) { self.show(T("Impossibile salvare i dati. Riprova o esporta un backup.")) }
             Notifications.reschedule(self.data)
         }
     }
     /// Salva subito (per esempio quando l'app va in secondo piano).
-    func saveNow() { saveTask?.cancel(); if !db.save(data) { show("Impossibile salvare i dati. Riprova o esporta un backup.") }; Notifications.reschedule(data) }
+    func saveNow() { saveTask?.cancel(); if !db.save(data) { show(T("Impossibile salvare i dati. Riprova o esporta un backup.")) }; Notifications.reschedule(data) }
 
     func show(_ msg: String) {
         toast = msg
@@ -106,13 +106,13 @@ final class AppStore {
         pay(n.y, n.mo, only: "giulia")
         data = d
         tab = "mese"; viewY = n.y; viewM = n.mo
-        show("Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni")
+        show(T("Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni"))
     }
 
     func wipe() {
         let keep = data.settings
         var d = AppData(); d.settings = keep
         data = d
-        show("Dati cancellati")
+        show(T("Dati cancellati"))
     }
 }

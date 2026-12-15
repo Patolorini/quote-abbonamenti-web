@@ -13,9 +13,9 @@ struct TutorialView: View {
         let first = !again && store.data.subs.isEmpty
         VStack(spacing: 0) {
             HStack {
-                Text("Come funziona · meno di 2 minuti").fs(14).foregroundStyle(pal.ink2)
+                Text(T("Come funziona · meno di 2 minuti")).fs(14).foregroundStyle(pal.ink2)
                 Spacer()
-                Button(first ? "Salta" : "Chiudi") { close() }.foregroundStyle(pal.accentText)
+                Button(first ? T("Salta") : T("Chiudi")) { close() }.foregroundStyle(pal.accentText)
             }.padding(.horizontal, 20).frame(minHeight: 44)
             Group {
                 if let player {
@@ -24,7 +24,7 @@ struct TutorialView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
                 } else {
-                    Text("Video non disponibile").foregroundStyle(pal.ink2)
+                    Text(T("Video non disponibile")).foregroundStyle(pal.ink2)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, 16).padding(.vertical, 10)
@@ -33,7 +33,7 @@ struct TutorialView: View {
                     close()
                     if first { store.tab = "abbonamenti"; store.openNewSub = true }
                 } label: {
-                    Text(first ? "Aggiungi il primo abbonamento" : "Fatto").fs(17, .heavy)
+                    Text(first ? T("Aggiungi il primo abbonamento") : T("Fatto")).fs(17, .heavy)
                         .frame(maxWidth: .infinity).padding(.vertical, 15)
                         .background(pal.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).foregroundStyle(pal.onAccent)
                         .scaleEffect(ended ? 1.03 : 1)
@@ -41,7 +41,7 @@ struct TutorialView: View {
                 Button {
                     if first { close(); store.loadSample() } else { player?.seek(to: .zero); player?.play(); ended = false }
                 } label: {
-                    Text(first ? "Prova con dati di esempio" : "Guarda di nuovo").fs(16, .bold)
+                    Text(first ? T("Prova con dati di esempio") : T("Guarda di nuovo")).fs(16, .bold)
                         .frame(maxWidth: .infinity).padding(.vertical, 13)
                         .background(pal.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).foregroundStyle(pal.accentText)
                 }.buttonStyle(.plain)

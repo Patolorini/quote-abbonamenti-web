@@ -122,7 +122,7 @@ struct ReminderEditor: View {
                 if d.endMode == "data" {
                     Row(last: true) {
                         Text(T("L'abbonamento scade il")).frame(maxWidth: .infinity, alignment: .leading)
-                        DatePicker("", selection: $endDate, displayedComponents: .date).labelsHidden()
+                        DatePicker("", selection: $endDate, displayedComponents: .date).labelsHidden().environment(\.locale, AppLang.current.locale)
                     }
                 }
             }
@@ -149,7 +149,7 @@ struct ReminderEditor: View {
         Card {
             Row {
                 Text(T("Ora")).frame(maxWidth: .infinity, alignment: .leading)
-                DatePicker("", selection: $time, displayedComponents: .hourAndMinute).labelsHidden()
+                DatePicker("", selection: $time, displayedComponents: .hourAndMinute).labelsHidden().environment(\.locale, AppLang.current.locale)
             }
             HStack(spacing: 8) {
                 ForEach([(T("Mattina 08:00"), 8, 0), (T("Pranzo 12:30"), 12, 30), (T("Sera 18:30"), 18, 30)], id: \.0) { c in
