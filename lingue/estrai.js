@@ -203,11 +203,11 @@ function elencaJava(dir) {
 function toastDaCartella(dir) { return uniciOrdinati(elencaJava(dir).flatMap((f) => toastJava(fs.readFileSync(f, "utf8")))); }
 
 // ------------------------------------------------------------------ non avvolti
-const MARCHI = new Set(["Remabo", "WhatsApp", "SMS", "CHF", "Face ID", "TWINT", "Twint", "iCloud", "Excel", "CSV", "PIN", "Google Drive", "Android", "iPhone"]);
+const MARCHI = new Set(["Remabo", "WhatsApp", "SMS", "CHF", "Face ID", "Touch ID", "Face/Touch ID", "TWINT", "Twint", "iCloud", "Excel", "CSV", "PIN", "Google Drive", "Android", "iPhone"]);
 /** Sembra un testo italiano da tradurre: contiene lettere e (uno spazio, una lettera accentata o una parola con la maiuscola iniziale). */
 function sembraItaliano(t) {
   t = t.trim();
-  if (!/[A-Za-zÀ-ÿ]{2}/.test(t) || MARCHI.has(t) || /^(https?:|sms:|mailto:|tel:|#|\.|\/)/.test(t) || /^[\w.-]+\.(png|svg|mp4|json|js|css)$/.test(t)) return false;
+  if (!/[A-Za-zÀ-ÿ]{2}/.test(t) || MARCHI.has(t) || /^(https?:|sms:|mailto:|tel:|#|\.|\/)/.test(t) || /^[\w.-]+\.(png|svg|mp4|json|csv|js|css)$/.test(t)) return false;
   return /\s/.test(t) || /[àèéìòùÀÈÉÌÒÙ]/.test(t) || /^[A-ZÀ-Ý][a-zà-ÿ]+/.test(t);
 }
 const senzaInterpolazioni = (corpo) => { let out = "", i = 0; while (i < corpo.length) { if (corpo[i] === "$" && corpo[i + 1] === "{") { i = saltaBilanciato(corpo, i + 1); continue; } out += corpo[i]; i++; } return out; };
@@ -244,6 +244,45 @@ function testiMarkup(frag) {
   for (const m of senzaTag.matchAll(/[^\u0001]+/g)) { const t = frag.slice(m.index, m.index + m[0].length); if (t.trim()) out.push({ off: m.index + t.search(/\S/), testo: t.trim().replace(/&nbsp;/g, " ").replace(/&amp;/g, "&") }); }
   return out;
 }
+/** Il primo letterale di ogni sotto-array di s[a,b) (i pulsanti di emptyState: [["Testo", fn, ghost], ...]): [{off, testo}]. */
+function letteraliTestaDiRiga(s, a, b) {
+  const out = []; let i = a;
+  while (i < b) {
+    const c = s[i];
+    if (c === "[") { let j = i + 1; while (j < b && /\s/.test(s[j])) j++; if (s[j] === '"' || s[j] === "'") { const f = saltaLetterale(s, j); out.push({ off: j, testo: decodifica(s.slice(j + 1, f - 1)) }); } i++; continue; }
+    if (c === '"' || c === "'" || c === "`") { i = saltaLetterale(s, i); continue; }
+    i++;
+  }
+  return out;
+}
+/** Una frase che sembra italiano da tradurre (non un nome di classe, un colore, un selettore o un identificatore): piu' severa di sembraItaliano per le stringhe fuori dai contesti noti. */
+function sospetta(t) {
+  t = t.trim();
+  if (!sembraItaliano(t)) return false;
+  if (/[#=\[\]]|^[a-z-]+\(|\d%|\bpx\b/.test(t)) return false; // selettori, colori, valori CSS
+  if (/\s/.test(t) && !/^[A-ZÀ-Ý]/.test(t) && !/[àèéìòù'’]/.test(t)) return false; // "row grow", "badge mid", "in link": nomi di classe
+  return true;
+}
+/** Intervallo [da, a) del contenuto del primo <script> senza src nel testo. */
+function regioneScript(html) { const a = html.search(/<script>/i); if (a < 0) return [0, html.length]; const b = html.indexOf("</script", a); return [a + 8, b < 0 ? html.length : b]; }
+/** Tutti i letterali del codice in [da, a) che non sono il testo di una chiamata T(...)/Tn(...)/K(...): [{off, testo, markup}] (i modelli senza le interpolazioni). */
+function letteraliOvunque(m, cod, [da, a]) {
+  const dentro = []; // intervalli degli argomenti-testo di T/Tn/K: gia' avvolti
+  { const re = /(?<![\w$.])(Tn|T|K)\s*\(/g; let x; while ((x = re.exec(cod))) { const open = x.index + x[0].length - 1, args = argomenti(m, open); for (const i of x[1] === "Tn" ? [1, 2] : [0]) if (args[i]) dentro.push([args[i].s, args[i].e]); } }
+  const out = []; let i = da;
+  const lett = () => {
+    const c = m[i];
+    if (c === '"' || c === "'") { const f = saltaLetterale(m, i); out.push({ off: i, fine: f, testo: decodifica(m.slice(i + 1, f - 1)) }); i = f; return; }
+    if (c === "`") { // modello: la parte fissa e, ricorsivamente, i letterali dentro ${...}
+      const ini = i; let j = i + 1, pezzi = "", cur = j;
+      while (j < a) { const d = m[j]; if (d === "\\") { j += 2; continue; } if (d === "`") break; if (d === "$" && m[j + 1] === "{") { pezzi += decodifica(m.slice(cur, j)); const f = saltaBilanciato(m, j + 1); const sv = i; i = j + 2; const fine = f - 1; while (i < fine) { if (m[i] === '"' || m[i] === "'" || m[i] === "`") lett(); else i++; } i = sv; j = f; cur = j; continue; } j++; }
+      pezzi += decodifica(m.slice(cur, j)); out.push({ off: ini, fine: j + 1, testo: pezzi, modello: true }); i = j + 1; return;
+    }
+    i++;
+  };
+  while (i < a) lett();
+  return out.filter((l) => !dentro.some(([s0, e0]) => l.off >= s0 && l.off < e0)).map((l) => ({ off: l.off, testo: l.testo, markup: l.modello || /</.test(l.testo) }));
+}
 /** I letterali italiani non avvolti in T(...): [{riga, contesto, testo}] ordinati per riga. */
 function nonAvvolti(html) {
   const m = maschera(html), cod = soloCodice(m), trovati = [];
@@ -268,6 +307,16 @@ function nonAvvolti(html) {
   // insertAdjacentHTML(pos, MARKUP)
   const rIns = /\.insertAdjacentHTML\s*\(/g;
   while ((x = rIns.exec(cod))) { const args = argomenti(m, x.index + x[0].length - 1); if (args[1]) daMarkupInEspressione(args[1].s, args[1].e, "insertAdjacentHTML"); }
+  // setTop(TITOLO), emptyState(v, TITOLO, TESTO, [[ETICHETTA, fn], ...]), topBtn(testo, fn, grande, ETICHETTA), openSheet(TITOLO, build, onSave, ETICHETTA), confirm/alert/prompt(TESTO)
+  const contestoArg = (re, nome, quali) => { let y; while ((y = re.exec(cod))) { const args = argomenti(m, y.index + y[0].length - 1); for (const i of quali) if (args[i]) daEspressione(args[i].s, args[i].e, nome); } };
+  contestoArg(/(?<![\w$.])setTop\s*\(/g, "setTop", [0]);
+  contestoArg(/(?<![\w$.])emptyState\s*\(/g, "emptyState", [1, 2]);
+  contestoArg(/(?<![\w$.])topBtn\s*\(/g, "topBtn", [3]);
+  contestoArg(/(?<![\w$.])openSheet\s*\(/g, "openSheet", [0, 3]);
+  contestoArg(/(?<![\w$.])(?:window\.)?(?:confirm|alert|prompt)\s*\(/g, "confirm/alert/prompt", [0]);
+  { const re = /(?<![\w$.])emptyState\s*\(/g; while ((x = re.exec(cod))) { const args = argomenti(m, x.index + x[0].length - 1); if (args[3]) for (const l of letteraliTestaDiRiga(m, args[3].s, args[3].e)) aggiungi(l.off, "emptyState", l.testo); } }
+  // qualsiasi altra stringa del codice che sembra una frase italiana (rete di sicurezza: testi passati a funzioni, in array, in oggetti...)
+  for (const l of letteraliOvunque(m, cod, regioneScript(html))) { if (l.markup) { for (const t of testiMarkup(l.testo)) if (sospetta(t.testo)) aggiungi(l.off, "stringa", t.testo); } else if (sospetta(l.testo)) aggiungi(l.off, "stringa", l.testo); }
   // HTML fisso: fuori da <script> e <style>
   const fisso = html.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, (t) => t.replace(/[^\n]/g, " ")).replace(/<!--[\s\S]*?-->/g, (t) => t.replace(/[^\n]/g, " "));
   const body = fisso.search(/<body\b/i);

@@ -667,9 +667,9 @@ function appIcon() {
 
 // ---------- temi ----------
 // Tema "Predefinito": colori a scelta. Gli altri temi hanno colori e decorazioni propri.
-const ACCENTS = [["#0F8A7A", "Alpino"], ["#007AFF", "Blu"], ["#1D5FD1", "Lago"], ["#5E5CE6", "Indaco"], ["#8E5BD8", "Viola"], ["#D6487E", "Rosa"],
-  ["#D7372F", "Rosso"], ["#D2522A", "Tramonto"], ["#C98A06", "Oro"], ["#2F6B3A", "Bosco"], ["#5C6B73", "Grafite"]];
-const BACKS = { tinta: "Del colore", neutro: "Neutro", caldo: "Caldo" };
+const ACCENTS = [["#0F8A7A", K("Alpino")], ["#007AFF", K("Blu")], ["#1D5FD1", K("Lago")], ["#5E5CE6", K("Indaco")], ["#8E5BD8", K("Viola")], ["#D6487E", K("Rosa")],
+  ["#D7372F", K("Rosso")], ["#D2522A", K("Tramonto")], ["#C98A06", K("Oro")], ["#2F6B3A", K("Bosco")], ["#5C6B73", K("Grafite")]];
+const BACKS = { tinta: K("Del colore"), neutro: K("Neutro"), caldo: K("Caldo") };
 // Icone stilizzate dei temi (44×44); quella del Predefinito usa il colore scelto.
 const PETAL = 'M0-1.2C-2.8-3-3.8-6.8-1.5-9.4c.6.9 1 .9 1.5 0 .5.9.9.9 1.5 0C3.8-6.8 2.8-3 0-1.2z';
 const blossom = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="${PETAL}"/>`).join('')}<circle r="2" fill="#FFE07A"/></g>`;
@@ -700,18 +700,20 @@ const THEME_ICON = {
     <circle cx="8" cy="9" r="1.3" fill="#fff"/><circle cx="17" cy="6" r="1" fill="#fff"/><circle cx="20" cy="13" r="1.2" fill="#fff"/></svg>`,
 };
 const THEMES = {
-  predefinito: { name: "Predefinito" },
-  mare: { name: "Mare", light: ["#0E7C9E", "#E4F3F8"], dark: ["#4FC3E0", "#06141B"], deco: "mare", decobg: ["linear-gradient(180deg, #CDEFF8 0%, #E4F3F8 55%, #D2ECF4 100%)", "linear-gradient(180deg, #08202B 0%, #06141B 60%, #041017 100%)"] },
-  sakura: { name: "Sakura", light: ["#C93D73", "#FCEFF4"], dark: ["#FF8FB8", "#1A0D12"], deco: "sakura", decobg: ["linear-gradient(180deg, #FBE1EA 0%, #FCEFF4 60%, #FFF6F9 100%)", "linear-gradient(180deg, #2A1220 0%, #1A0D12 70%)"] },
-  stelle: { name: "Stelle", light: ["#FFD36E", "#070B1F"], dark: ["#FFD36E", "#070B1F"], forceDark: true, cell: "#121833", deco: "stelle", onAccent: "#1A1405",
+  predefinito: { name: K("Predefinito") },
+  mare: { name: K("Mare"), light: ["#0E7C9E", "#E4F3F8"], dark: ["#4FC3E0", "#06141B"], deco: "mare", decobg: ["linear-gradient(180deg, #CDEFF8 0%, #E4F3F8 55%, #D2ECF4 100%)", "linear-gradient(180deg, #08202B 0%, #06141B 60%, #041017 100%)"] },
+  sakura: { name: K("Sakura"), light: ["#C93D73", "#FCEFF4"], dark: ["#FF8FB8", "#1A0D12"], deco: "sakura", decobg: ["linear-gradient(180deg, #FBE1EA 0%, #FCEFF4 60%, #FFF6F9 100%)", "linear-gradient(180deg, #2A1220 0%, #1A0D12 70%)"] },
+  stelle: { name: K("Stelle"), light: ["#FFD36E", "#070B1F"], dark: ["#FFD36E", "#070B1F"], forceDark: true, cell: "#121833", deco: "stelle", onAccent: "#1A1405",
     decobg: ["radial-gradient(120% 70% at 70% 0%, #1B2559 0%, #0B1233 45%, #050816 100%)", "radial-gradient(120% 70% at 70% 0%, #1B2559 0%, #0B1233 45%, #050816 100%)"],
     lockbg: "radial-gradient(120% 70% at 70% 0%, #2A3A80 0%, #0B1233 50%, #03050F 100%)" },
-  aurora: { name: "Aurora", light: ["#5BE7AE", "#050B12"], dark: ["#5BE7AE", "#050B12"], forceDark: true, cell: "#0F1A22", deco: "aurora", onAccent: "#04140C", peak: ["#2F5386", "#255A66"], // peak: colori più chiari che le luci dello sfondo raggiungono dietro al testo
+  aurora: { name: K("Aurora"), light: ["#5BE7AE", "#050B12"], dark: ["#5BE7AE", "#050B12"], forceDark: true, cell: "#0F1A22", deco: "aurora", onAccent: "#04140C", peak: ["#2F5386", "#255A66"], // peak: colori più chiari che le luci dello sfondo raggiungono dietro al testo
     decobg: ["linear-gradient(180deg, #071824 0%, #050B12 60%)", "linear-gradient(180deg, #071824 0%, #050B12 60%)"],
     lockbg: "linear-gradient(160deg, #0F6B5A 0%, #1B3D86 45%, #3B1D5E 75%, #05080F 100%)" },
-  autunno: { name: "Autunno", light: ["#B8501A", "#F8EEE3"], dark: ["#F09A5A", "#160E08"], deco: "autunno", decobg: ["linear-gradient(180deg, #F6E1C9 0%, #F8EEE3 60%)", "linear-gradient(180deg, #24150B 0%, #160E08 70%)"] },
-  neve: { name: "Neve", light: ["#2F6FCC", "#EEF4FB"], dark: ["#8DB8FF", "#0A1019"], deco: "neve", decobg: ["linear-gradient(180deg, #DCE9F8 0%, #EEF4FB 60%, #F7FAFE 100%)", "linear-gradient(180deg, #0F1A2B 0%, #0A1019 70%)"] },
+  autunno: { name: K("Autunno"), light: ["#B8501A", "#F8EEE3"], dark: ["#F09A5A", "#160E08"], deco: "autunno", decobg: ["linear-gradient(180deg, #F6E1C9 0%, #F8EEE3 60%)", "linear-gradient(180deg, #24150B 0%, #160E08 70%)"] },
+  neve: { name: K("Neve"), light: ["#2F6FCC", "#EEF4FB"], dark: ["#8DB8FF", "#0A1019"], deco: "neve", decobg: ["linear-gradient(180deg, #DCE9F8 0%, #EEF4FB 60%, #F7FAFE 100%)", "linear-gradient(180deg, #0F1A2B 0%, #0A1019 70%)"] },
 };
+/** Nome del tema nella lingua dell'app (i nomi in THEMES sono marcati con K e si traducono qui, al momento di disegnare). */
+const themeName = (id) => { const k = (THEMES[id] || THEMES.predefinito).name; return T(k); };
 const mq = window.matchMedia("(prefers-color-scheme: dark)");
 // mescola due colori #rrggbb (p = quota del primo, 0..1)
 function mix(a, b, p) {
@@ -1067,10 +1069,14 @@ function shownIn(r, y, m) {
   const d = occurrence(r, y, m), last = lastOcc(r);
   return d < n && (!last || d <= last) ? [d] : [];
 }
-const subsLabel = (r) => r.all ? "Tutti gli abbonamenti" : (S.subs.filter((s) => r.subs.includes(s.id)).map((s) => s.name).join(", ") || "Promemoria");
+const subsLabel = (r) => r.all ? T("Tutti gli abbonamenti") : (S.subs.filter((s) => r.subs.includes(s.id)).map((s) => s.name).join(", ") || T("Promemoria"));
 const subsOf = (r) => r.all ? S.subs : S.subs.filter((s) => r.subs.includes(s.id));
-const dayText = (r) => r.day === 0 ? "L'ultimo giorno del mese" : r.day > 28 ? `Il ${r.day} (o l'ultimo giorno)` : `Il ${r.day} del mese`;
-const whenText = (r) => r.rep === "una" ? `Una volta: ${withYear(occurrence(r, r.onceY, r.onceM))} alle ${two(r.h)}:${two(r.m)}` : `${dayText(r)} alle ${two(r.h)}:${two(r.m)}`;
+/** Quando arriva un promemoria, in una frase sola (giorno e ora): una chiave per ogni forma, mai pezzi da incollare. */
+const whenText = (r) => { const hm = `${two(r.h)}:${two(r.m)}`;
+  return r.rep === "una" ? T("Una volta: {0} alle {1}", withYear(occurrence(r, r.onceY, r.onceM)), hm)
+    : r.day === 0 ? T("L'ultimo giorno del mese alle {0}", hm)
+    : r.day > 28 ? T("Il {0} (o l'ultimo giorno) alle {1}", r.day, hm)
+    : T("Il {0} del mese alle {1}", r.day, hm); };
 
 // ---------- chi deve pagare ----------
 function dueDate(sub, y, m) { return memo ? memoGet(memo.due, sub, y * 16 + m, () => dueDateRaw(sub, y, m)) : dueDateRaw(sub, y, m); }
@@ -1770,21 +1776,21 @@ function editSub(sub) {
 
 // ---------- Statistiche ----------
 function renderStats(v) {
-  setTop("Statistiche");
-  if (!S.subs.length) { emptyState(v, "Ancora niente da mostrare", "Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale.", [["Prova con dati di esempio", loadSample, true]]); return; }
+  setTop(T("Statistiche"));
+  if (!S.subs.length) { emptyState(v, T("Ancora niente da mostrare"), T("Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale."), [[T("Prova con dati di esempio"), loadSample, true]]); return; }
   const k = keyOf(now()); let mine = 0, all = 0; const byCat = new Map();
   for (const s of S.subs) { const t = terms(s, k); mine += monthly(t, myShareOf(t)); all += monthly(t, t.total); const ck = CATS[s.cat] ? s.cat : "altro"; byCat.set(ck, (byCat.get(ck) || 0) + monthly(t, myShareOf(t))); }
-  const g1 = el("div", "group"); g1.innerHTML = `<div class="kpis"><div><small class="sub">La tua parte</small><b class="hero">${chf(mine)}<span class="unit"> al mese</span></b><span class="sub">${chf(mine * 12)} all'anno · <span class="save">risparmi ${chf((all - mine) * 12)}</span></span><span class="sub">In tutto ≈ ${chf(all)} al mese</span></div></div>`;
+  const g1 = el("div", "group"); g1.innerHTML = `<div class="kpis"><div><small class="sub">${esc(T("La tua parte"))}</small><b class="hero">${chf(mine)}<span class="unit"> ${esc(T("al mese"))}</span></b><span class="sub">${esc(T("{0} all'anno", chf(mine * 12)))} · <span class="save">${esc(T("risparmi {0}", chf((all - mine) * 12)))}</span></span><span class="sub">${esc(T("In tutto ≈ {0} al mese", chf(all)))}</span></div></div>`;
   v.append(g1);
   // ciambella
   const slices = [...byCat].filter((x) => x[1] > .004).sort((a, b) => b[1] - a[1]);
-  v.append(el("div", "sechead", "La tua spesa per tipo"));
+  v.append(el("div", "sechead", T("La tua spesa per tipo")));
   const g2 = el("div", "group"), dn = el("div", "donut");
   const sum = slices.reduce((a, x) => a + x[1], 0) || 1, R = 40, C = 2 * Math.PI * R; let off = 0, arcs = "";
   for (const [c, val] of slices) { const len = val / sum * C; arcs += `<circle cx="58" cy="58" r="${R}" fill="none" stroke="${CATS[c].color}" stroke-width="16" stroke-dasharray="${Math.max(0, len - 1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 58 58)"/>`; off += len; }
-  dn.innerHTML = `<svg viewBox="0 0 116 116" role="img" aria-label="La tua spesa per tipo"><circle cx="58" cy="58" r="${R}" fill="none" stroke="var(--bg)" stroke-width="16"/>${arcs}<text x="58" y="63" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${mine.toFixed(2)}</text></svg>`;
-  const lg = el("div", "legend"); for (const [c, val] of slices) lg.insertAdjacentHTML("beforeend", `<div><i style="background:${CATS[c].color}"></i><span>${CATS[c].name}</span><em>${chf(val)}</em></div>`);
-  if (!slices.length) lg.append(el("span", "sub", "La tua parte è zero: paghi tutto con gli altri."));
+  dn.innerHTML = `<svg viewBox="0 0 116 116" role="img" aria-label="${esc(T("La tua spesa per tipo"))}"><circle cx="58" cy="58" r="${R}" fill="none" stroke="var(--bg)" stroke-width="16"/>${arcs}<text x="58" y="63" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${mine.toFixed(2)}</text></svg>`;
+  const lg = el("div", "legend"); for (const [c, val] of slices) lg.insertAdjacentHTML("beforeend", `<div><i style="background:${CATS[c].color}"></i><span>${esc(catName(c))}</span><em>${chf(val)}</em></div>`);
+  if (!slices.length) lg.append(el("span", "sub", T("La tua parte è zero: paghi tutto con gli altri.")));
   dn.append(lg); g2.append(dn); v.append(g2);
   // barre 6 mesi
   const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(now().getFullYear(), now().getMonth() - i, 1); months.push([d.getFullYear(), d.getMonth()]); }
@@ -1793,16 +1799,16 @@ function renderStats(v) {
   let step = maxV > 160 ? 80 : maxV > 80 ? 40 : 20;
   if (maxV / step > 6) { const raw = maxV / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))); step = [1, 2, 5, 10].map((f) => f * mag).find((x) => x >= raw); } // passo proporzionale: sempre poche righe
   const top = Math.ceil(maxV / step) * step;
-  const W = 300, H = 150, L = 30, B = 20, T = 8, bw = (W - L) / data.length;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Incassi degli ultimi 6 mesi">`;
-  for (let val = 0, nl = 0; val <= top && nl < 12; val += step, nl++) { const yy = H - B - (val / top) * (H - B - T); svg += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width=".6"/><text x="${L - 5}" y="${yy + 3}" text-anchor="end" font-size="8.5" fill="var(--ink2)">${val}</text>`; }
-  data.forEach((d, i) => { const x = L + i * bw + bw * .2, w = bw * .6, hp = d.paid / top * (H - B - T), hm = d.miss / top * (H - B - T), base = H - B;
+  const W = 300, H = 150, L = 30, B = 20, PAD = 8, bw = (W - L) / data.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T("Incassi degli ultimi 6 mesi"))}">`;
+  for (let val = 0, nl = 0; val <= top && nl < 12; val += step, nl++) { const yy = H - B - (val / top) * (H - B - PAD); svg += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width=".6"/><text x="${L - 5}" y="${yy + 3}" text-anchor="end" font-size="8.5" fill="var(--ink2)">${val}</text>`; }
+  data.forEach((d, i) => { const x = L + i * bw + bw * .2, w = bw * .6, hp = d.paid / top * (H - B - PAD), hm = d.miss / top * (H - B - PAD), base = H - B;
     svg += `<rect x="${x}" y="${base - hp}" width="${w}" height="${hp}" rx="2" fill="var(--accent)"/>`;
     if (hm > .5) svg += `<rect x="${x}" y="${base - hp - hm}" width="${w}" height="${hm}" rx="2" fill="var(--track)"/>`;
     svg += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--ink2)">${MONTHS[d.m].slice(0, 3)}</text>`; });
-  v.append(el("div", "sechead", "Incassi degli ultimi 6 mesi (CHF)"));
+  v.append(el("div", "sechead", T("Incassi degli ultimi 6 mesi (CHF)")));
   const g3 = el("div", "group"); const ch = el("div", "chart"); ch.innerHTML = svg + "</svg>"; g3.append(ch);
-  g3.insertAdjacentHTML("beforeend", `<div class="key"><span><i style="background:var(--accent)"></i>Incassato</span><span><i style="background:var(--track)"></i>Mancante</span></div>`);
+  g3.insertAdjacentHTML("beforeend", `<div class="key"><span><i style="background:var(--accent)"></i>${esc(T("Incassato"))}</span><span><i style="background:var(--track)"></i>${esc(T("Mancante"))}</span></div>`);
   v.append(g3);
   // puntualità
   const st = new Map();
@@ -1812,20 +1818,20 @@ function renderStats(v) {
     st.set(p.key, e);
   }
   if (st.size) {
-    v.append(el("div", "sechead", "Puntualità"));
+    v.append(el("div", "sechead", T("Puntualità")));
     const g4 = el("div", "group");
     [...st.values()].map((e) => ({ ...e, avg: e.delays.length ? e.delays.reduce((a, b) => a + b, 0) / e.delays.length : 0 }))
       .sort((a, b) => a.unpaid - b.unpaid || a.avg - b.avg).forEach((x) => {
         const r = el("div", "row"), gg = el("div", "grow"); gg.append(el("div", null, x.name)); gg.firstChild.style.fontWeight = "700";
-        gg.append(el("div", "sub" + (x.unpaid ? " late" : ""), `${x.delays.length} pagamenti` + (x.unpaid ? ` · ${x.unpaid} scaduti non pagati` : "")));
+        gg.append(el("div", "sub" + (x.unpaid ? " late" : ""), x.unpaid ? T("{0} pagamenti · {1} scaduti non pagati", x.delays.length, x.unpaid) : T("{0} pagamenti", x.delays.length)));
         const dd = Math.round(x.avg);
-        r.append(gg, el("span", "badge " + (!x.delays.length ? "mid" : x.avg < 1 ? "ok" : x.avg > 7 ? "bad" : "mid"), !x.delays.length ? "—" : x.avg < 1 ? "Puntuale" : `in media ${dd} ${dd === 1 ? "giorno" : "giorni"} dopo`));
+        r.append(gg, el("span", "badge " + (!x.delays.length ? "mid" : x.avg < 1 ? "ok" : x.avg > 7 ? "bad" : "mid"), !x.delays.length ? "—" : x.avg < 1 ? T("Puntuale") : Tn(dd, "in media {0} giorno dopo", "in media {0} giorni dopo")));
         g4.append(r);
       });
-    v.append(g4, el("div", "secfoot", "Il ritardo si conta dalla scadenza: il giorno del primo promemoria del mese."));
+    v.append(g4, el("div", "secfoot", T("Il ritardo si conta dalla scadenza: il giorno del primo promemoria del mese.")));
   }
   // più cari
-  v.append(el("div", "sechead", "Più cari (al mese)"));
+  v.append(el("div", "sechead", T("Più cari (al mese)")));
   const g5 = el("div", "group"), ranked = S.subs.map((s) => { const t = terms(s, k); return { s, val: monthly(t, t.total) }; }).sort((a, b) => b.val - a.val).slice(0, 5), mx = ranked[0] ? ranked[0].val : 1;
   for (const { s, val } of ranked) { const r = el("div", "row"); r.innerHTML = tile(s.cat) + `<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere">${esc(s.name)}</span><span class="num" style="flex:none">${chf(val)}</span></div><div class="hbar" style="width:${Math.max(4, val / mx * 100)}%;background:${(CATS[s.cat] || CATS.altro).color}"></div></div>`; g5.append(r); }
   v.append(g5);
@@ -1836,7 +1842,7 @@ function calendar(container, cv, opts) {
   const { y, m } = cv;
   const wrap = el("div", "cal");
   const head = el("div", "calhead");
-  const pv = el("button", null, "‹"), nx = el("button", null, "›"); pv.setAttribute("aria-label", "Mese precedente"); nx.setAttribute("aria-label", "Mese successivo");
+  const pv = el("button", null, "‹"), nx = el("button", null, "›"); pv.setAttribute("aria-label", T("Mese precedente")); nx.setAttribute("aria-label", T("Mese successivo"));
   pv.addEventListener("click", () => { const d = new Date(y, m - 1, 1); cv.y = d.getFullYear(); cv.m = d.getMonth(); opts.redraw(); });
   nx.addEventListener("click", () => { const d = new Date(y, m + 1, 1); cv.y = d.getFullYear(); cv.m = d.getMonth(); opts.redraw(); });
   head.append(pv, el("b", null, `${cap(MONTHS[m])} ${y}`), nx);
@@ -1849,7 +1855,7 @@ function calendar(container, cv, opts) {
     if (wd === 0 || wd === 6) c.classList.add("we"); if (sameDay(date, now())) c.classList.add("today");
     const mk = opts.mark(d, n); mk.forEach((x) => c.classList.add(x));
     // lo stato di un giorno si dice anche a parole (non solo con il colore o il bordo)
-    const STATE = { on: opts.onPick ? "scelto" : "promemoria in arrivo", paused: "promemoria in pausa", past: "promemoria già passato", fires: "qui arriva l'avviso", dot: "c'è un altro promemoria", today: "oggi" };
+    const STATE = { on: opts.onPick ? T("scelto") : T("promemoria in arrivo"), paused: T("promemoria in pausa"), past: T("promemoria già passato"), fires: T("qui arriva l'avviso"), dot: T("c'è un altro promemoria"), today: T("oggi") };
     const say = [...mk, ...(c.classList.contains("today") ? ["today"] : [])].map((x) => STATE[x]).filter(Boolean).join(", ");
     if (opts.onPick) { c.setAttribute("aria-label", `${d} ${MONTHS[m]}${say ? ", " + say : ""}`); c.setAttribute("aria-pressed", mk.includes("on")); c.addEventListener("click", () => opts.onPick(d)); }
     else if (say) { c.setAttribute("role", "img"); c.setAttribute("aria-label", `${d} ${MONTHS[m]}, ${say}`); }
@@ -1863,19 +1869,19 @@ function calendar(container, cv, opts) {
 
 // ---------- Promemoria ----------
 function renderReminders(v) {
-  setTop("Promemoria", topBtn("+", () => editReminder(null), true, "Nuovo promemoria"));
+  setTop(T("Promemoria"), topBtn("+", () => editReminder(null), true, T("Nuovo promemoria")));
   if (!A && !S.settings.webNoteSeen) {
-    const h = el("div", "hint"); h.append(el("span", null, "Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app."));
-    const x = el("button", null, "✕"); x.setAttribute("aria-label", "Chiudi"); x.addEventListener("click", () => { S.settings.webNoteSeen = true; save(); render(); });
+    const h = el("div", "hint"); h.append(el("span", null, T("Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app.")));
+    const x = el("button", null, "✕"); x.setAttribute("aria-label", T("Chiudi")); x.addEventListener("click", () => { S.settings.webNoteSeen = true; save(); render(); });
     h.append(x); v.append(h);
   }
   if (A && A.notificationsAllowed && !A.notificationsAllowed()) {
-    const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow link", "Attiva le notifiche"));
+    const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow link", T("Attiva le notifiche")));
     tappable(r, () => { A.requestNotifications(); }); g.append(r);
-    v.append(g, el("div", "secfoot", "Serve il tuo permesso perché l'app possa avvisarti nei giorni scelti."));
+    v.append(g, el("div", "secfoot", T("Serve il tuo permesso perché l'app possa avvisarti nei giorni scelti.")));
   }
   if (!S.reminders.length) {
-    emptyState(v, "Nessun promemoria", "Scegli tu il giorno: uno solo per tutti gli abbonamenti, oppure uno diverso per ogni rinnovo.", [["Promemoria il 1° del mese alle 09:00", () => {
+    emptyState(v, T("Nessun promemoria"), T("Scegli tu il giorno: uno solo per tutti gli abbonamenti, oppure uno diverso per ogni rinnovo."), [[T("Promemoria il 1° del mese alle 09:00"), () => {
       S.reminders.push({ id: uid(), day: 1, h: 9, m: 0, we: "no", rep: "mese", onceY: now().getFullYear(), onceM: now().getMonth(), endMode: "mai", endCount: 12, endDate: null, start: new Date().toISOString(), label: "", all: true, subs: [], on: true });
       save(); render(); if (A && A.requestNotifications) A.requestNotifications();
     }]]);
@@ -1889,13 +1895,13 @@ function renderReminders(v) {
       return cls.includes("on") ? ["on"] : cls.includes("paused") ? ["paused"] : cls.length ? ["past"] : []; },
   });
   // legenda (fuori da .cal) e promemoria già passati nel mese
-  g.insertAdjacentHTML("beforeend", `<div class="lg"><span><i class="on"></i>in arrivo</span><span><i class="paused"></i>in pausa</span><span><i class="past"></i>passato</span></div>`);
+  g.insertAdjacentHTML("beforeend", `<div class="lg"><span><i class="on"></i>${esc(T("in arrivo"))}</span><span><i class="paused"></i>${esc(T("in pausa"))}</span><span><i class="past"></i>${esc(T("passato"))}</span></div>`);
   {
     const { y, m } = remView, n = now(), past = [];
     for (const r of S.reminders) for (const x of shownIn(r, y, m)) if (x < n) past.push(`${r.label || subsLabel(r)} · ${fmtShort(x)}, ${two(x.getHours())}:${two(x.getMinutes())}`);
-    if (past.length) { const pn = el("div", "calnote pastlist"); pn.innerHTML = `<div>Già passati a ${MONTHS[m]}</div>` + past.map((t) => `<div>${esc(t)}</div>`).join(""); g.append(pn); }
+    if (past.length) { const pn = el("div", "calnote pastlist"); pn.innerHTML = `<div>${esc(T("Già passati a {0}", MONTHS[m]))}</div>` + past.map((t) => `<div>${esc(t)}</div>`).join(""); g.append(pn); }
   }
-  v.append(g, el("div", "sechead", "I tuoi promemoria"));
+  v.append(g, el("div", "sechead", T("I tuoi promemoria")));
   const list = el("div", "group");
   const rank = (r) => isEnded(r) ? 2 : r.on ? 0 : 1;
   [...S.reminders].sort((a, b) => rank(a) - rank(b) || ((nextOcc(a, 1)[0] || 0) - (nextOcc(b, 1)[0] || 0))).forEach((r) => {
@@ -1903,18 +1909,18 @@ function renderReminders(v) {
     gg.append(el("div", null, r.label || whenText(r))); gg.firstChild.style.fontWeight = "600";
     if (r.label) gg.append(el("div", "sub", whenText(r)));
     const parts = [], last = lastOcc(r), nx = nextOcc(r, 1)[0];
-    if (ended) parts.push(`Terminato il ${last ? withYear(last) : ""}`); else if (!r.on) parts.push("In pausa");
-    else { if (nx && r.rep === "mese") parts.push(`Prossimo: ${fmtShort(nx)}`); if (last && r.rep === "mese") parts.push(`fino a ${withYear(last)}`); }
-    if (!r.all) parts.push(subsOf(r).map((s) => s.name).join(", ") || "Nessun abbonamento");
+    if (ended) parts.push(T("Terminato il {0}", last ? withYear(last) : "")); else if (!r.on) parts.push(T("In pausa"));
+    else { if (nx && r.rep === "mese") parts.push(T("Prossimo: {0}", fmtShort(nx))); if (last && r.rep === "mese") parts.push(T("fino a {0}", withYear(last))); }
+    if (!r.all) parts.push(subsOf(r).map((s) => s.name).join(", ") || T("Nessun abbonamento"));
     if (parts.length) gg.append(el("div", "sub", parts.join(" · ")));
     tappable(gg, () => editReminder(r));
     row.append(gg);
-    if (ended) row.append(el("span", "badge mid", "Terminato"));
-    else { const sw = el("input", "switch"); sw.type = "checkbox"; sw.checked = r.on; sw.setAttribute("aria-label", `Attivo: ${r.label || whenText(r)}${r.all ? "" : " (" + subsLabel(r) + ")"}`); sw.addEventListener("change", () => { r.on = sw.checked; save(); render(); }); row.append(sw); }
+    if (ended) row.append(el("span", "badge mid", T("Terminato")));
+    else { const sw = el("input", "switch"); sw.type = "checkbox"; sw.checked = r.on; sw.setAttribute("aria-label", r.all ? T("Attivo: {0}", r.label || whenText(r)) : T("Attivo: {0} ({1})", r.label || whenText(r), subsLabel(r))); sw.addEventListener("change", () => { r.on = sw.checked; save(); render(); }); row.append(sw); }
     list.append(row);
   });
   v.append(list);
-  if (A) v.append(el("div", "secfoot", "Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato."));
+  if (A) v.append(el("div", "secfoot", T("Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato.")));
 }
 
 function editReminder(rem) {
@@ -1925,10 +1931,10 @@ function editReminder(rem) {
   const cv = (() => { const x = rem ? (nextOcc(rem, 1)[0] || lastOcc(rem) || n) : n; return { y: x.getFullYear(), m: x.getMonth() }; })();
   let delConfirm = false;
   const spec = () => ({ ...d, endDate: d.endMode === "data" ? d.endDate : null });
-  openSheet(isNew ? "Nuovo promemoria" : "Modifica promemoria", (body) => {
+  openSheet(isNew ? T("Nuovo promemoria") : T("Modifica promemoria"), (body) => {
     const draw = () => {
       const sc = body.scrollTop; body.textContent = ""; const s = spec();
-      body.append(el("div", "sechead", "Giorno del mese"));
+      body.append(el("div", "sechead", T("Giorno del mese")));
       const gc = el("div", "group");
       const last = lastOcc(s), mStart = new Date(cv.y, cv.m, 1), mEnd = new Date(cv.y, cv.m + 1, 0, 23, 59);
       const active = s.rep === "una" ? (s.onceY === cv.y && s.onceM === cv.m) : (mEnd >= startOfDay(new Date(s.start)) && (!last || mStart <= last));
@@ -1940,75 +1946,75 @@ function editReminder(rem) {
         ghostTo: active && d.day > daysIn(cv.y, cv.m) ? d.day : 0,
         mark: (day, nn) => { const c = []; const sel = active && (d.day === day || (d.day === 0 && day === nn)); if (sel) c.push("on"); if (fires.includes(day) && !sel) c.push("fires"); if (others.has(day)) c.push("dot"); return c; },
         extra: (w) => {
-          const lb = el("button", "lastday" + (d.day === 0 ? " sel" : ""), "Ultimo giorno del mese"); lb.addEventListener("click", () => { d.day = 0; if (d.rep === "una") { d.onceY = cv.y; d.onceM = cv.m; } draw(); }); w.append(lb);
+          const lb = el("button", "lastday" + (d.day === 0 ? " sel" : ""), T("Ultimo giorno del mese")); lb.addEventListener("click", () => { d.day = 0; if (d.rep === "una") { d.onceY = cv.y; d.onceM = cv.m; } draw(); }); w.append(lb);
           const nn = daysIn(cv.y, cv.m), nom = nominal(s, cv.y, cv.m), eff = occurrence(s, cv.y, cv.m);
           let note;
-          if (!active) note = s.rep === "una" ? `Il promemoria è fissato a <b>${MONTHS[s.onceM]} ${s.onceY}</b>. Tocca un giorno qui per spostarlo.` : mEnd < startOfDay(new Date(s.start)) ? `Il promemoria inizia a ${MONTHS[new Date(s.start).getMonth()]}.` : `Il promemoria è già finito: l'ultimo avviso è <b>${last ? withYear(last) : ""}</b>.`;
-          else if (d.day === 0) note = `A ${MONTHS[cv.m]} l'ultimo giorno è il <b>${nn}</b> (${WD[nom.getDay()]}).`;
-          else if (d.day > nn) note = `${cap(MONTHS[cv.m])} ha solo ${nn} giorni: l'avviso del ${d.day} arriva <b>${WD[nom.getDay()]} ${nn}</b>.`;
-          else note = `A ${MONTHS[cv.m]} il ${d.day} è <b>${WDL[nom.getDay()]}</b>.`;
-          if (active && !sameDay(nom, eff)) note += ` Cade nel fine settimana: arriva <b>${fmtShort(eff)}</b>.`;
+          if (!active) note = s.rep === "una" ? T("Il promemoria è fissato a <b>{0} {1}</b>. Tocca un giorno qui per spostarlo.", MONTHS[s.onceM], s.onceY) : mEnd < startOfDay(new Date(s.start)) ? T("Il promemoria inizia a {0}.", MONTHS[new Date(s.start).getMonth()]) : T("Il promemoria è già finito: l'ultimo avviso è <b>{0}</b>.", last ? withYear(last) : "");
+          else if (d.day === 0) note = T("A {0} l'ultimo giorno è il <b>{1}</b> ({2}).", MONTHS[cv.m], nn, WD[nom.getDay()]);
+          else if (d.day > nn) note = T("{0} ha solo {1} giorni: l'avviso del {2} arriva <b>{3} {1}</b>.", cap(MONTHS[cv.m]), nn, d.day, WD[nom.getDay()]);
+          else note = T("A {0} il {1} è <b>{2}</b>.", MONTHS[cv.m], d.day, WDL[nom.getDay()]);
+          if (active && !sameDay(nom, eff)) note += " " + T("Cade nel fine settimana: arriva <b>{0}</b>.", fmtShort(eff));
           const cn = el("div", "calnote"); cn.innerHTML = note; w.append(cn);
         },
       });
-      body.append(gc, el("div", "secfoot", "Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo."));
+      body.append(gc, el("div", "secfoot", T("Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo.")));
       // ripetizione
-      body.append(el("div", "sechead", "Ripetizione"));
+      body.append(el("div", "sechead", T("Ripetizione")));
       const gr = el("div", "group"), rr = el("div", "row"), sg = el("div", "seg");
-      for (const [val, lab] of [["mese", "Ogni mese"], ["una", "Solo una volta"]]) { const b = el("button", d.rep === val ? "sel" : null, lab); b.addEventListener("click", () => {
+      for (const [val, lab] of [["mese", T("Ogni mese")], ["una", T("Solo una volta")]]) { const b = el("button", d.rep === val ? "sel" : null, lab); b.addEventListener("click", () => {
         d.rep = val; if (val === "una") { let y = cv.y, m = cv.m; if (occurrence(d, y, m) < now()) { const nx = new Date(y, m + 1, 1); y = nx.getFullYear(); m = nx.getMonth(); } d.onceY = y; d.onceM = m; cv.y = y; cv.m = m; } draw(); }); sg.append(b); }
       rr.append(sg); gr.append(rr); body.append(gr);
-      body.append(el("div", "secfoot", d.rep === "una" ? `Arriva solo ${fmtDate(occurrence(d, d.onceY, d.onceM))}. Scegli mese e giorno nel calendario.` : "Lo imposti una volta e si ripete ogni mese nello stesso giorno."));
+      body.append(el("div", "secfoot", d.rep === "una" ? T("Arriva solo {0}. Scegli mese e giorno nel calendario.", fmtDate(occurrence(d, d.onceY, d.onceM))) : T("Lo imposti una volta e si ripete ogni mese nello stesso giorno.")));
       if (d.rep === "mese") {
-        body.append(el("div", "sechead", "Fine del promemoria"));
+        body.append(el("div", "sechead", T("Fine del promemoria")));
         const ge = el("div", "group"), re = el("div", "row"), se = el("div", "seg");
-        for (const [val, lab] of [["mai", "Mai"], ["dopo", "Dopo N volte"], ["data", "In una data"]]) { const b = el("button", d.endMode === val ? "sel" : null, lab); b.addEventListener("click", () => { d.endMode = val; draw(); }); se.append(b); }
+        for (const [val, lab] of [["mai", T("Mai")], ["dopo", T("Dopo N volte")], ["data", T("In una data")]]) { const b = el("button", d.endMode === val ? "sel" : null, lab); b.addEventListener("click", () => { d.endMode = val; draw(); }); se.append(b); }
         re.append(se); ge.append(re);
         if (d.endMode === "dopo") {
-          const rc = el("div", "row"); rc.append(el("span", "grow", "Numero di avvisi"));
+          const rc = el("div", "row"); rc.append(el("span", "grow", T("Numero di avvisi")));
           const stp = el("div", "stepper"), mi = el("button", null, "−"), pl = el("button", null, "+");
-          mi.setAttribute("aria-label", "Un avviso in meno"); pl.setAttribute("aria-label", "Un avviso in più"); mi.addEventListener("click", () => { d.endCount = Math.max(1, d.endCount - 1); draw(); }); pl.addEventListener("click", () => { d.endCount = Math.min(120, d.endCount + 1); draw(); });
+          mi.setAttribute("aria-label", T("Un avviso in meno")); pl.setAttribute("aria-label", T("Un avviso in più")); mi.addEventListener("click", () => { d.endCount = Math.max(1, d.endCount - 1); draw(); }); pl.addEventListener("click", () => { d.endCount = Math.min(120, d.endCount + 1); draw(); });
           stp.append(mi, el("span", "num", d.endCount), pl); rc.append(stp); ge.append(rc);
-          const ch = el("div", "chips"); for (const [nv, lab] of [[3, "3 mesi"], [6, "6 mesi"], [12, "1 anno"], [24, "2 anni"]]) { const b = el("button", "chip" + (d.endCount === nv ? " sel" : ""), lab); b.addEventListener("click", () => { d.endCount = nv; draw(); }); ch.append(b); }
+          const ch = el("div", "chips"); for (const [nv, lab] of [[3, T("3 mesi")], [6, T("6 mesi")], [12, T("1 anno")], [24, T("2 anni")]]) { const b = el("button", "chip" + (d.endCount === nv ? " sel" : ""), lab); b.addEventListener("click", () => { d.endCount = nv; draw(); }); ch.append(b); }
           ge.append(ch);
         }
         if (d.endMode === "data") {
-          const rd = el("div", "row"), ld = el("label", "grow", "L'abbonamento scade il"); ld.htmlFor = "endDate";
+          const rd = el("div", "row"), ld = el("label", "grow", T("L'abbonamento scade il")); ld.htmlFor = "endDate";
           const de = el("input", "in link"); de.type = "date"; de.id = "endDate"; const ed = new Date(d.endDate); de.value = `${ed.getFullYear()}-${two(ed.getMonth() + 1)}-${two(ed.getDate())}`;
           de.addEventListener("change", () => { if (de.value) { const [yy, mm, dd] = de.value.split("-").map(Number); d.endDate = new Date(yy, mm - 1, dd).toISOString(); draw(); } });
           rd.append(ld, de); ge.append(rd);
         }
         body.append(ge);
         const l2 = lastOcc(spec());
-        body.append(el("div", "secfoot", d.endMode === "mai" ? "Continua finché non lo metti in pausa o lo elimini." : !l2 ? "Con questa data non arriva nessun avviso: scegline una più avanti." : `Ultimo avviso: ${fmtDate(l2)}. ` + (sequence(spec()).filter((x) => x > now()).length ? `Ne restano ${sequence(spec()).filter((x) => x > now()).length}, poi si ferma da solo.` : "Il promemoria è già finito.")));
+        body.append(el("div", "secfoot", d.endMode === "mai" ? T("Continua finché non lo metti in pausa o lo elimini.") : !l2 ? T("Con questa data non arriva nessun avviso: scegline una più avanti.") : T("Ultimo avviso: {0}.", fmtDate(l2)) + " " + (sequence(spec()).filter((x) => x > now()).length ? T("Ne restano {0}, poi si ferma da solo.", sequence(spec()).filter((x) => x > now()).length) : T("Il promemoria è già finito."))));
       }
       // fine settimana
-      body.append(el("div", "sechead", "Se cade di sabato o domenica"));
+      body.append(el("div", "sechead", T("Se cade di sabato o domenica")));
       const gw = el("div", "group"), rw = el("div", "row"), sw2 = el("div", "seg");
-      for (const [val, lab] of [["no", "Non spostare"], ["prima", "Venerdì prima"], ["dopo", "Lunedì dopo"]]) { const b = el("button", d.we === val ? "sel" : null, lab); b.addEventListener("click", () => { d.we = val; draw(); }); sw2.append(b); }
+      for (const [val, lab] of [["no", T("Non spostare")], ["prima", T("Venerdì prima")], ["dopo", T("Lunedì dopo")]]) { const b = el("button", d.we === val ? "sel" : null, lab); b.addEventListener("click", () => { d.we = val; draw(); }); sw2.append(b); }
       rw.append(sw2); gw.append(rw); body.append(gw);
       // ora
-      body.append(el("div", "sechead", "Ora"));
-      const go = el("div", "group"), ro = el("div", "row"); const lo = el("label", "grow", "Ora"); lo.htmlFor = "remTime";
+      body.append(el("div", "sechead", T("Ora")));
+      const go = el("div", "group"), ro = el("div", "row"); const lo = el("label", "grow", T("Ora")); lo.htmlFor = "remTime";
       const ti = el("input", "in link"); ti.type = "time"; ti.id = "remTime"; ti.value = `${two(d.h)}:${two(d.m)}`;
       ti.addEventListener("change", () => { const [hh, mm] = ti.value.split(":").map(Number); if (!isNaN(hh)) { d.h = hh; d.m = mm || 0; draw(); } });
       ro.append(lo, ti); go.append(ro);
-      const cq = el("div", "chips"); for (const [lab, hh, mm] of [["Mattina 08:00", 8, 0], ["Pranzo 12:30", 12, 30], ["Sera 18:30", 18, 30]]) { const b = el("button", "chip" + (d.h === hh && d.m === mm ? " sel" : ""), lab); b.addEventListener("click", () => { d.h = hh; d.m = mm; draw(); }); cq.append(b); }
+      const cq = el("div", "chips"); for (const [lab, hh, mm] of [[T("Mattina 08:00"), 8, 0], [T("Pranzo 12:30"), 12, 30], [T("Sera 18:30"), 18, 30]]) { const b = el("button", "chip" + (d.h === hh && d.m === mm ? " sel" : ""), lab); b.addEventListener("click", () => { d.h = hh; d.m = mm; draw(); }); cq.append(b); }
       go.append(cq); body.append(go);
       // prossimi avvisi
-      body.append(el("div", "sechead", "Prossimi avvisi"));
+      body.append(el("div", "sechead", T("Prossimi avvisi")));
       const gn = el("div", "group"), up = nextOcc(spec(), 3), l3 = lastOcc(spec());
-      if (!up.length) { const r = el("div", "row"); r.append(el("span", "grow sub", "Nessun avviso in arrivo: la data è già passata.")); gn.append(r); }
-      for (const x of up) { const r = el("div", "row"); r.append(el("span", "grow", `${cap(withYear(x))} · ${two(d.h)}:${two(d.m)}`), el("span", "sub", l3 && sameDay(x, l3) ? "ultimo" : (() => { const dd = daysBetween(now(), x); return dd === 0 ? "oggi" : dd === 1 ? "domani" : `tra ${dd} giorni`; })())); gn.append(r); }
+      if (!up.length) { const r = el("div", "row"); r.append(el("span", "grow sub", T("Nessun avviso in arrivo: la data è già passata."))); gn.append(r); }
+      for (const x of up) { const r = el("div", "row"); r.append(el("span", "grow", `${cap(withYear(x))} · ${two(d.h)}:${two(d.m)}`), el("span", "sub", l3 && sameDay(x, l3) ? T("ultimo") : (() => { const dd = daysBetween(now(), x); return dd === 0 ? T("oggi") : dd === 1 ? T("domani") : T("tra {0} giorni", dd); })())); gn.append(r); }
       body.append(gn);
       // titolo
-      body.append(el("div", "sechead", "Titolo della notifica"));
+      body.append(el("div", "sechead", T("Titolo della notifica")));
       const gt = el("div", "group"), rt = el("div", "row"), lt = el("input", "in left");
-      const autoTitle = () => { const chosen = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id)), nx = nextWithMonth(spec(), 1)[0], t = chosen.length ? (nx ? notificationText(chosen, nx.y, nx.m) : notificationText(chosen, now().getFullYear(), now().getMonth())) : null; return t ? t.title : "Nessuna quota"; }; lt.placeholder = "Facoltativo: se vuoto mostra il totale"; lt.value = d.label; lt.setAttribute("aria-label", "Titolo");
+      const autoTitle = () => { const chosen = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id)), nx = nextWithMonth(spec(), 1)[0], t = chosen.length ? (nx ? notificationText(chosen, nx.y, nx.m) : notificationText(chosen, now().getFullYear(), now().getMonth())) : null; return t ? t.title : T("Nessuna quota"); }; lt.placeholder = T("Facoltativo: se vuoto mostra il totale"); lt.value = d.label; lt.setAttribute("aria-label", T("Titolo"));
       lt.addEventListener("input", () => { d.label = lt.value; const nt = body.querySelector(".notif .nbTitle"); if (nt) nt.textContent = d.label || autoTitle(); }); /* l'anteprima segue mentre scrivi */ rt.append(lt); gt.append(rt); body.append(gt);
       // abbonamenti
-      body.append(el("div", "sechead", "Per quali abbonamenti"));
-      const gs = el("div", "group"), ra = el("div", "row"), la = el("label", "grow", "Tutti gli abbonamenti"); la.htmlFor = "allSw";
+      body.append(el("div", "sechead", T("Per quali abbonamenti")));
+      const gs = el("div", "group"), ra = el("div", "row"), la = el("label", "grow", T("Tutti gli abbonamenti")); la.htmlFor = "allSw";
       const sa = el("input", "switch"); sa.type = "checkbox"; sa.id = "allSw"; sa.checked = d.all; sa.addEventListener("change", () => { d.all = sa.checked; draw(); });
       ra.append(la, sa); gs.append(ra);
       if (!d.all) for (const sb of S.subs) {
@@ -2019,15 +2025,15 @@ function editReminder(rem) {
       body.append(gs);
       // anteprima
       const chosenSubs = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id));
-      body.append(el("div", "sechead", "Come arriverà la notifica"));
+      body.append(el("div", "sechead", T("Come arriverà la notifica")));
       if (chosenSubs.length) {
         const nx = nextWithMonth(spec(), 1)[0], t = nx ? notificationText(chosenSubs, nx.y, nx.m) : notificationText(chosenSubs, now().getFullYear(), now().getMonth());
-        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Remabo</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b class="nbTitle">${esc(d.label || (t ? t.title : "Nessuna quota"))}</b><p>${esc(t ? t.body : "In questo mese non c'è niente da chiedere.")}</p></div>`;
-        body.append(nb, el("div", "secfoot", A ? "Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”." : "Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche."));
-      } else body.append(el("div", "secfoot", "Scegli almeno un abbonamento per vedere la notifica."));
+        const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Remabo</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b class="nbTitle">${esc(d.label || (t ? t.title : T("Nessuna quota")))}</b><p>${esc(t ? t.body : T("In questo mese non c'è niente da chiedere."))}</p></div>`;
+        body.append(nb, el("div", "secfoot", A ? T("Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”.") : T("Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche.")));
+      } else body.append(el("div", "secfoot", T("Scegli almeno un abbonamento per vedere la notifica.")));
       if (!isNew) {
-        const gd = el("div", "group"); gd.style.marginTop = "18px"; const rd = el("div", "row"), lb = el("span", "grow danger", "Elimina promemoria");
-        rd.append(lb); tappable(rd, () => { if (!delConfirm) { delConfirm = true; lb.textContent = "Tocca di nuovo per eliminare"; return; } S.reminders = S.reminders.filter((x) => x.id !== d.id); save(); closeSheet(); toast("Promemoria eliminato"); });
+        const gd = el("div", "group"); gd.style.marginTop = "18px"; const rd = el("div", "row"), lb = el("span", "grow danger", T("Elimina promemoria"));
+        rd.append(lb); tappable(rd, () => { if (!delConfirm) { delConfirm = true; lb.textContent = T("Tocca di nuovo per eliminare"); return; } S.reminders = S.reminders.filter((x) => x.id !== d.id); save(); closeSheet(); toast(T("Promemoria eliminato")); });
         gd.append(rd); body.append(gd);
       }
       setSaveEnabled(d.all || d.subs.length > 0);
@@ -2039,81 +2045,81 @@ function editReminder(rem) {
     const out = spec();
     if (out.endMode !== "data") out.endDate = null;
     if (isNew) S.reminders.push(out); else S.reminders[S.reminders.findIndex((x) => x.id === d.id)] = out;
-    save(); toast(isNew ? "Promemoria aggiunto" : "Promemoria aggiornato");
+    save(); toast(isNew ? T("Promemoria aggiunto") : T("Promemoria aggiornato"));
     if (A && A.requestNotifications && A.notificationsAllowed && !A.notificationsAllowed()) A.requestNotifications();
   });
 }
 
 // ---------- Impostazioni ----------
 function renderSettings(v) {
-  setTop("Impostazioni");
+  setTop(T("Impostazioni"));
   const st = S.settings;
-  v.append(el("div", "sechead", "Tema"));
+  v.append(el("div", "sechead", T("Tema")));
   const g1 = el("div", "group"), th = el("div", "themes");
   if (!THEMES[st.theme]) st.theme = "predefinito";
   for (const [id, t] of Object.entries(THEMES)) {
     const on = st.theme === id, b = el("button", "theme" + (on ? " sel" : "")); b.setAttribute("aria-pressed", on); b.dataset.theme = id;
     const sw = id === "predefinito" ? `<span class="sw">${THEME_ICON.predefinito(st.accent || ACCENTS[0][0])}</span>`
       : `<span class="sw">${THEME_ICON[id]}</span>`;
-    b.innerHTML = `${sw}<span>${t.name}</span>`;
+    b.innerHTML = `${sw}<span>${esc(T(t.name))}</span>`;
     b.addEventListener("click", () => { st.theme = id; save(); applyTheme(); render(); }); th.append(b);
   }
-  const prev = el("div", "iconprev"); prev.setAttribute("role", "img"); prev.setAttribute("aria-label", "Icone degli abbonamenti con questo tema");
+  const prev = el("div", "iconprev"); prev.setAttribute("role", "img"); prev.setAttribute("aria-label", T("Icone degli abbonamenti con questo tema"));
   for (const c of Object.keys(CATS)) { const w = el("span"); w.innerHTML = tile(c); prev.append(w.firstChild); }
   g1.append(th, prev); v.append(g1);
   if (st.theme === "predefinito") {
-    v.append(el("div", "sechead", "Colori"));
+    v.append(el("div", "sechead", T("Colori")));
     const gc = el("div", "group");
-    const rcl = el("div", "row"); rcl.append(el("span", "grow", "Colore principale"), el("span", "sub", (ACCENTS.find((a) => a[0] === (st.accent || ACCENTS[0][0])) || [, "Su misura"])[1])); gc.append(rcl);
+    const rcl = el("div", "row"); const accNm = (ACCENTS.find((a) => a[0] === (st.accent || ACCENTS[0][0])) || [])[1];
+    rcl.append(el("span", "grow", T("Colore principale")), el("span", "sub", accNm ? T(accNm) : T("Su misura"))); gc.append(rcl);
     const sws = el("div", "swatches");
     const curA = (st.accent || ACCENTS[0][0]).toUpperCase();
     for (const [hex, nm] of ACCENTS) {
-      const b = el("button", hex.toUpperCase() === curA ? "sel" : null, hex.toUpperCase() === curA ? "✓" : ""); b.style.background = hex; b.style.color = onColor(hex); b.setAttribute("aria-label", nm); b.setAttribute("aria-pressed", hex.toUpperCase() === curA); b.title = nm;
+      const b = el("button", hex.toUpperCase() === curA ? "sel" : null, hex.toUpperCase() === curA ? "✓" : ""); b.style.background = hex; b.style.color = onColor(hex); b.setAttribute("aria-label", T(nm)); b.setAttribute("aria-pressed", hex.toUpperCase() === curA); b.title = T(nm);
       b.addEventListener("click", () => { st.accent = hex; save(); applyTheme(); render(); }); sws.append(b);
     }
     const custom = !ACCENTS.some((a) => a[0].toUpperCase() === curA);
-    const lb = el("label", custom ? "sel" : null); lb.title = "Scegli un colore"; lb.setAttribute("aria-label", "Scegli un colore");
+    const lb = el("label", custom ? "sel" : null); lb.title = T("Scegli un colore"); lb.setAttribute("aria-label", T("Scegli un colore"));
     if (custom) { lb.style.background = curA; lb.style.color = onColor(curA); lb.textContent = "✓"; }
     const ci = el("input"); ci.type = "color"; ci.value = curA.toLowerCase(); ci.addEventListener("change", () => { st.accent = ci.value.toUpperCase(); save(); applyTheme(); render(); });
     lb.append(ci); sws.append(lb); gc.append(sws);
-    const rb = el("div", "row"); rb.append(el("span", "grow", "Sfondo"));
+    const rb = el("div", "row"); rb.append(el("span", "grow", T("Sfondo")));
     const sb = el("div", "seg"); sb.style.flex = "0 1 230px";
-    for (const [val, lab] of Object.entries(BACKS)) { const b = el("button", (st.back || "tinta") === val ? "sel" : null, lab); b.addEventListener("click", () => { st.back = val; save(); applyTheme(); render(); }); sb.append(b); }
+    for (const [val, lab] of Object.entries(BACKS)) { const b = el("button", (st.back || "tinta") === val ? "sel" : null, T(lab)); b.addEventListener("click", () => { st.back = val; save(); applyTheme(); render(); }); sb.append(b); }
     rb.append(sb); gc.append(rb);
-    v.append(gc, el("div", "secfoot", "L'ultimo cerchio colorato apre la tavolozza per un colore tutto tuo."));
-  } else v.append(el("div", "secfoot", `${THEMES[st.theme].name}: colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato "Riduci movimento".`));
-  v.append(el("div", "sechead", "Aspetto"));
+    v.append(gc, el("div", "secfoot", T("L'ultimo cerchio colorato apre la tavolozza per un colore tutto tuo.")));
+  } else v.append(el("div", "secfoot", T("{0}: colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato \"Riduci movimento\".", themeName(st.theme))));
+  v.append(el("div", "sechead", T("Aspetto")));
   const g2 = el("div", "group"), r2 = el("div", "row"), sg = el("div", "seg"), forced = !!(THEMES[st.theme] || {}).forceDark;
-  for (const [val, lab] of [["chiaro", "Chiaro"], ["scuro", "Scuro"]]) { const b = el("button", (forced ? val === "scuro" : st.mode === val) ? "sel" : null, lab); b.disabled = forced; b.addEventListener("click", () => { st.mode = val; save(); render(); }); sg.append(b); }
-  r2.append(sg); g2.append(r2); v.append(g2, el("div", "secfoot", forced ? `Il tema ${THEMES[st.theme].name} è sempre scuro.` : "Scegli tu se usare l'app chiara o scura."));
+  for (const [val, lab] of [["chiaro", T("Chiaro")], ["scuro", T("Scuro")]]) { const b = el("button", (forced ? val === "scuro" : st.mode === val) ? "sel" : null, lab); b.disabled = forced; b.addEventListener("click", () => { st.mode = val; save(); render(); }); sg.append(b); }
+  r2.append(sg); g2.append(r2); v.append(g2, el("div", "secfoot", forced ? T("Il tema {0} è sempre scuro.", themeName(st.theme)) : T("Scegli tu se usare l'app chiara o scura.")));
   // accesso: nessuno, Face ID / impronta, oppure un codice
-  v.append(el("div", "sechead", "Accesso"));
+  v.append(el("div", "sechead", T("Accesso")));
   const g3 = el("div", "group"), mode = lockMode();
   const r3 = el("div", "row"); const s3 = el("div", "seg"); s3.id = "lockSeg";
-  for (const [val, lab] of [["nessuno", "Nessuno"], ["bio", BIO_NAME], ["pin", "Codice"]]) {
+  for (const [val, lab] of [["nessuno", T("Nessuno")], ["bio", bioName()], ["pin", T("Codice")]]) {
     const b = el("button", mode === val ? "sel" : null, lab); b.dataset.mode = val;
     if (val === "bio" && !bioAvailable()) b.disabled = true;
     b.addEventListener("click", () => { if (val !== mode) changeLockMode(val); }); s3.append(b);
   }
   r3.append(s3); g3.append(r3);
   if (mode !== "nessuno") {
-    const r4 = el("div", "row"); r4.append(el("span", "grow", "Richiedi"));
+    const r4 = el("div", "row"); r4.append(el("span", "grow", T("Richiedi")));
     const s4 = el("div", "seg"); s4.style.flex = "0 1 200px";
-    for (const [val, lab] of [[0, "Subito"], [60, "1 min"], [300, "5 min"]]) { const b = el("button", st.lockDelay === val ? "sel" : null, lab); b.addEventListener("click", () => { st.lockDelay = val; save(); render(); }); s4.append(b); }
+    for (const [val, lab] of [[0, T("Subito")], [60, T("1 min")], [300, T("5 min")]]) { const b = el("button", st.lockDelay === val ? "sel" : null, lab); b.addEventListener("click", () => { st.lockDelay = val; save(); render(); }); s4.append(b); }
     r4.append(s4); g3.append(r4);
     if (st.pinHash && (mode === "pin" || !A)) {
-      const r5 = el("div", "row"); r5.append(el("span", "grow link", "Cambia codice"));
-      tappable(r5, () => verifyLock(() => setPinFlow(() => toast("Codice cambiato")))); g3.append(r5);
+      const r5 = el("div", "row"); r5.append(el("span", "grow link", T("Cambia codice")));
+      tappable(r5, () => verifyLock(() => setPinFlow(() => toast(T("Codice cambiato"))))); g3.append(r5);
     }
   }
-  const bioFoot = A ? "l'impronta, il volto o il PIN del telefono" : `${BIO_NAME} (se non va, il codice di riserva)`;
-  v.append(g3, el("div", "secfoot", mode === "nessuno" ? "L'app si apre direttamente." + (!bioAvailable() ? (A ? " Per usare l'impronta imposta prima un blocco schermo nel telefono." : ` ${BIO_NAME} qui non è disponibile: usa il codice.`) : "") :
-    mode === "bio" ? `All'apertura l'app chiede ${bioFoot}. Per cambiare devi prima sbloccare.` :
-    "All'apertura l'app chiede il codice di 4 cifre. Se lo dimentichi non si può recuperare: tieni un backup."));
+  v.append(g3, el("div", "secfoot", mode === "nessuno" ? T("L'app si apre direttamente.") + (!bioAvailable() ? " " + (A ? T("Per usare l'impronta imposta prima un blocco schermo nel telefono.") : T("{0} qui non è disponibile: usa il codice.", bioName())) : "") :
+    mode === "bio" ? (A ? T("All'apertura l'app chiede l'impronta, il volto o il PIN del telefono. Per cambiare devi prima sbloccare.") : T("All'apertura l'app chiede {0} (se non va, il codice di riserva). Per cambiare devi prima sbloccare.", bioName())) :
+    T("All'apertura l'app chiede il codice di 4 cifre. Se lo dimentichi non si può recuperare: tieni un backup.")));
   // messaggi
-  v.append(el("div", "sechead", "Messaggi"));
+  v.append(el("div", "sechead", T("Messaggi")));
   const g5 = el("div", "group");
-  for (const [k, lab, ph, type] of [["twint", "Dove ricevere i soldi", "Es. numero di telefono, IBAN o link di pagamento", "text"], ["sign", "Firma", "Il tuo nome", "text"]]) {
+  for (const [k, lab, ph, type] of [["twint", T("Dove ricevere i soldi"), T("Es. numero di telefono, IBAN o link di pagamento"), "text"], ["sign", T("Firma"), T("Il tuo nome"), "text"]]) {
     const r = el("div", "row"), l = el("label", null, lab); l.htmlFor = "set-" + k;
     const i = el("input", "in link"); i.id = "set-" + k; i.type = type; i.placeholder = ph; i.value = st[k]; if (k === "twint") i.maxLength = 120;
     i.addEventListener("change", () => { st[k] = k === "twint" ? i.value.trim().slice(0, 120) : i.value.trim(); if (k === "twint") i.value = st[k]; save(); }); r.append(l, i); g5.append(r);
@@ -2124,43 +2130,43 @@ function renderSettings(v) {
   for (const pk of Object.keys(S.contacts)) if (!known.has(pk)) known.set(pk, cap(pk));
   for (const [pk, name] of [...known].sort((a, b) => a[1].localeCompare(b[1]))) {
     const r = el("div", "row"), l = el("label", null, name); l.htmlFor = "phs-" + pk;
-    const i = el("input", "in link"); i.id = "phs-" + pk; i.type = "tel"; i.inputMode = "tel"; i.placeholder = "Aggiungi numero"; i.value = S.contacts[pk] || ""; i.setAttribute("aria-label", `Numero di ${name}`);
+    const i = el("input", "in link"); i.id = "phs-" + pk; i.type = "tel"; i.inputMode = "tel"; i.placeholder = T("Aggiungi numero"); i.value = S.contacts[pk] || ""; i.setAttribute("aria-label", T("Numero di {0}", name));
     i.addEventListener("change", () => savePhone(pk, i.value, false)); r.append(l, i); g5.append(r);
   }
-  v.append(g5, el("div", "secfoot", "Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS."));
+  v.append(g5, el("div", "secfoot", T("Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS.")));
   // sollecito (solo dove ci sono le notifiche)
   if (A) {
-  v.append(el("div", "sechead", "Sollecito automatico"));
+  v.append(el("div", "sechead", T("Sollecito automatico")));
   const g6 = el("div", "group"), r6 = el("div", "row"), s6 = el("div", "seg");
-  for (const [val, lab] of [[0, "No"], [3, "3 g"], [5, "5 g"], [7, "7 g"], [14, "14 g"]]) { const b = el("button", st.fu === val ? "sel" : null, lab); b.addEventListener("click", () => { st.fu = val; save(); render(); }); s6.append(b); }
+  for (const [val, lab] of [[0, T("No")], [3, T("{0} g", 3)], [5, T("{0} g", 5)], [7, T("{0} g", 7)], [14, T("{0} g", 14)]]) { const b = el("button", st.fu === val ? "sel" : null, lab); b.addEventListener("click", () => { st.fu = val; save(); render(); }); s6.append(b); }
   r6.append(s6); g6.append(r6);
-  v.append(g6, el("div", "secfoot", st.fu ? `${st.fu} giorni dopo il promemoria, se qualcuno non ha ancora pagato, ricevi una notifica con chi manca. Se hanno pagato tutti, non arriva.` : "Nessun sollecito: ricevi solo il promemoria."));
-  const gn = el("div", "group"), rn = el("div", "row"), ln = el("label", "grow", "Nascondi importi nelle notifiche"); ln.htmlFor = "swHideNotif";
+  v.append(g6, el("div", "secfoot", st.fu ? T("{0} giorni dopo il promemoria, se qualcuno non ha ancora pagato, ricevi una notifica con chi manca. Se hanno pagato tutti, non arriva.", st.fu) : T("Nessun sollecito: ricevi solo il promemoria.")));
+  const gn = el("div", "group"), rn = el("div", "row"), ln = el("label", "grow", T("Nascondi importi nelle notifiche")); ln.htmlFor = "swHideNotif";
   const sn = el("input", "switch"); sn.type = "checkbox"; sn.id = "swHideNotif"; sn.checked = hideNotif();
   sn.addEventListener("change", () => { st.hideNotif = sn.checked; save(); render(); }); rn.append(ln, sn); gn.append(rn);
-  v.append(gn, el("div", "secfoot", hideNotif() ? "Le notifiche non mostrano nomi né importi (nemmeno sullo schermo bloccato): apri l'app per i dettagli." : "Le notifiche mostrano nomi e importi, anche sullo schermo bloccato. Consigliato spegnerle se altri vedono il tuo telefono."));
+  v.append(gn, el("div", "secfoot", hideNotif() ? T("Le notifiche non mostrano nomi né importi (nemmeno sullo schermo bloccato): apri l'app per i dettagli.") : T("Le notifiche mostrano nomi e importi, anche sullo schermo bloccato. Consigliato spegnerle se altri vedono il tuo telefono.")));
   }
   // backup
-  v.append(el("div", "sechead", "Backup"));
+  v.append(el("div", "sechead", T("Backup")));
   const g7 = el("div", "group");
   const day = `${keyOf(now())}-${two(now().getDate())}`;
   const addRow = (text, fn) => { const r = el("div", "row"); r.append(el("span", "grow link", text)); tappable(r, fn); g7.append(r); };
-  addRow("Esporta backup", () => exportBackup());
-  addRow("Importa backup", () => openBackup());
-  addRow("Esporta pagamenti per Excel (CSV)", () => saveFile(`Remabo-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
-  v.append(g7, el("div", "secfoot", (A ? "I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono." : "I dati restano solo su questo dispositivo, dentro l'app: esporta ogni tanto un backup (per esempio su iCloud Drive con “Salva su File”) per non perderli se cambi telefono.") + (st.lastBackup ? ` Ultimo backup: ${fmtDate(new Date(st.lastBackup))}.` : "")));
+  addRow(T("Esporta backup"), () => exportBackup());
+  addRow(T("Importa backup"), () => openBackup());
+  addRow(T("Esporta pagamenti per Excel (CSV)"), () => saveFile(`Remabo-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
+  v.append(g7, el("div", "secfoot", (A ? T("I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono.") : T("I dati restano solo su questo dispositivo, dentro l'app: esporta ogni tanto un backup (per esempio su iCloud Drive con “Salva su File”) per non perderli se cambi telefono.")) + (st.lastBackup ? " " + T("Ultimo backup: {0}.", fmtDate(new Date(st.lastBackup))) : "")));
   // dati
-  v.append(el("div", "sechead", "Aiuto"));
-  const gh = el("div", "group"), rh = el("div", "row"); rh.append(el("span", "grow link", "Guarda il video tutorial")); tappable(rh, () => showTutorial(true)); gh.append(rh);
-  v.append(gh, el("div", "secfoot", "Un video di meno di due minuti che spiega come usare l'app."));
-  v.append(el("div", "sechead", "Dati"));
+  v.append(el("div", "sechead", T("Aiuto")));
+  const gh = el("div", "group"), rh = el("div", "row"); rh.append(el("span", "grow link", T("Guarda il video tutorial"))); tappable(rh, () => showTutorial(true)); gh.append(rh);
+  v.append(gh, el("div", "secfoot", T("Un video di meno di due minuti che spiega come usare l'app.")));
+  v.append(el("div", "sechead", T("Dati")));
   const g8 = el("div", "group");
-  const r8 = el("div", "row"), l8 = el("span", "grow link", "Carica dati di esempio"); let smp = false; r8.append(l8);
-  tappable(r8, () => { if (S.subs.length && !smp) { smp = true; l8.textContent = "Sostituisce i tuoi dati: tocca di nuovo"; return; } loadSample(); }); g8.append(r8);
-  let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", "Cancella tutti i dati"); r9.append(l9);
-  tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = "Tocca di nuovo per cancellare tutto"; return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast("Dati cancellati"); });
+  const r8 = el("div", "row"), l8 = el("span", "grow link", T("Carica dati di esempio")); let smp = false; r8.append(l8);
+  tappable(r8, () => { if (S.subs.length && !smp) { smp = true; l8.textContent = T("Sostituisce i tuoi dati: tocca di nuovo"); return; } loadSample(); }); g8.append(r8);
+  let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", T("Cancella tutti i dati")); r9.append(l9);
+  tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = T("Tocca di nuovo per cancellare tutto"); return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast(T("Dati cancellati")); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? "Remabo per Android · versione 3.9" : "Remabo · versione web 3.9 · funziona anche senza internet · schermo " + Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight));
+  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "3.9") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "3.9", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
@@ -2183,16 +2189,16 @@ function paymentsCSV() {
 }
 function openBackup() {
   const handle = (text) => {
-    let j; try { j = JSON.parse(text); } catch (e) { toast("Questo file non è un backup di Remabo"); return; }
-    if (!j || j.v !== 1 || !Array.isArray(j.subs)) { toast("Questo file non è un backup di Remabo"); return; }
-    if (tooDeep(j)) { toast("Questo file non è un backup di Remabo (troppo annidato)"); return; }
+    let j; try { j = JSON.parse(text); } catch (e) { toast(T("Questo file non è un backup di Remabo")); return; }
+    if (!j || j.v !== 1 || !Array.isArray(j.subs)) { toast(T("Questo file non è un backup di Remabo")); return; }
+    if (tooDeep(j)) { toast(T("Questo file non è un backup di Remabo (troppo annidato)")); return; }
     dropBadKeys(j);
-    const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : "data sconosciuta";
-    openSheet("Importa backup", (body) => {
-      body.append(el("div", "secfoot", `Backup del ${when}: ${j.subs.length} abbonamenti, ${Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0)} pagamenti e ${(j.reminders || []).length} promemoria.`),
-        el("div", "secfoot", "Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."));
+    const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : T("data sconosciuta");
+    openSheet(T("Importa backup"), (body) => {
+      body.append(el("div", "secfoot", T("Backup del {0}: {1} abbonamenti, {2} pagamenti e {3} promemoria.", when, j.subs.length, Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0), (j.reminders || []).length)),
+        el("div", "secfoot", T("Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup.")));
     }, () => { const keep = lockOnly(S.settings), seen = S.settings.tutorialSeen; const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt;
-      if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? "Backup importato" : "Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"); }, "Sostituisci");
+      if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? T("Backup importato") : T("Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta")); }, T("Sostituisci"));
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";
@@ -2224,7 +2230,7 @@ function loadSample() {
     S.payments[mkey(y, m)][`${it.sub.id}|${p.key}`].on = (on < n ? on : n).toISOString(); } } };
   for (let k = 5; k >= 1; k--) { const d = new Date(n.getFullYear(), n.getMonth() - k, 1); pay(d.getFullYear(), d.getMonth()); }
   pay(n.getFullYear(), n.getMonth(), "giulia");
-  save(); tab = "mese"; render(); toast("Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni");
+  save(); tab = "mese"; render(); toast(T("Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni"));
 }
 
 /* ==========================================================================

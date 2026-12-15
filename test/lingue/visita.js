@@ -17,7 +17,7 @@
 
 const PASSI = [];
 /** Registra un passo: nome, etichetta di copertura (o null) e la funzione che lo esegue. */
-const passo = (nome, copertura, run) => PASSI.push({ nome, copertura, run });
+const passo = (nome, copertura, run, opz = {}) => PASSI.push({ nome, copertura, run, senzaRegistro: !!opz.senzaRegistro });
 
 const PIN_OK = "2580";
 /** Ora fissa della visita: le 10:00 a Zurigo (fuso delle prove), con scostamento esplicito cosi' non dipende dal fuso di chi lancia la prova. */
@@ -605,6 +605,71 @@ passo("guscio: Face ID sul web (simulato), codice di riserva e blocco", "blocco-
   if (errori.length) throw new Error(`Face ID web: ${errori.length} elementi non trovati`);
 });
 
+
+// ---------------------------------------------------------------- stati particolari dell'area (d), senza registro (non entrano nello snapshot)
+// Promemoria terminati/una volta/per alcuni abbonamenti, note del calendario, statistiche con ritardi e quota zero, cambio codice, errori di importazione.
+passo("area d: stati particolari (promemoria, statistiche, codice, importazione)", null, async (p, h) => {
+  const browser = p.context().browser();
+  if (!browser) { h.ko("area d", "senza browser"); return; }
+  const mese = (a, m, g = 1) => new Date(a, m, g).toISOString();
+  const rem = (id, o) => ({ id, on: true, all: true, subs: [], rep: "mese", day: 5, h: 9, m: 0, we: "no", label: "", endMode: "mai", endCount: 12, endDate: null, start: mese(2026, 0), onceY: 2026, onceM: 5, ...o });
+  const sub = (id, name, o) => ({ id, name, cat: "video", total: 20, cycle: 1, renewal: 1, split: "rate", members: [], history: [], createdAt: new Date(2026, 0, 1, 12).toISOString(), startDay: "2026-01-01", billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null, ...o });
+  const seed = { v: 1, subs: [sub("s1", "Netflix", { members: [{ name: "Luca", share: 5 }, { name: "Marta", share: 5 }] }), sub("s2", "Spotify", { cat: "musica", total: 12, members: [{ name: "Luca", share: 3 }] }), sub("s3", "Dropbox", { cat: "cloud", total: 9 }), sub("s4", "Annuale", { cat: "cloud", total: 9, cycle: 12, renewal: 1 })],
+    reminders: [rem("r1", {}), rem("r2", { all: false, subs: ["s1"], rep: "una", onceM: 7, h: 18, m: 30, label: "Rata" }), rem("r3", { day: 0, endMode: "dopo", endCount: 6, start: mese(2026, 4), we: "dopo" }), rem("r4", { on: false, all: false, subs: ["s2", "s3"], day: 31, endMode: "data", endDate: mese(2026, 8), we: "prima" }),
+      rem("r5", { endMode: "data", endDate: mese(2026, 2), day: 3 }), rem("r6", { all: false, subs: [] }), rem("r7", { day: 16 }), rem("r8", { all: false, subs: ["s3"] }), rem("r9", { rep: "una", onceM: 2, onceY: 2026 }), rem("r10", { endMode: "data", endDate: mese(2025, 5), start: mese(2026, 0) }), rem("r11", { all: false, subs: ["s4"] })],
+    contacts: {}, payments: { "2026-04": { "s1|luca": { on: new Date(2026, 3, 8, 9).toISOString(), amount: 5 } }, "2026-05": { "s1|luca": { on: new Date(2026, 4, 6, 9).toISOString(), amount: 5 } } },
+    settings: { theme: "predefinito", accent: "#0F8A7A", back: "tinta", mode: "chiaro", twint: "", sign: "", fu: 5, lock: false, lockDelay: 0, tutorialSeen: true, webNoteSeen: true, lockMode: "nessuno", pinHash: "", pinSalt: "", webauthnId: "" } };
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH", serviceWorkers: "block" });
+  const q = await ctx.newPage(); const hq = aiuti(q, [], "area d", null); const errori = [];
+  const ko = (c, e) => { errori.push(c); h.ko("area d " + c, e); };
+  try {
+    await q.addInitScript(() => { window.__chiavi = new Set(); });
+    await q.addInitScript(([k, v]) => { if (!sessionStorage.getItem("__s")) { localStorage.setItem(k, v); sessionStorage.setItem("__s", "1"); } }, ["qa.data.v1", JSON.stringify(seed)]);
+    await q.clock.install({ time: ORA_FISSA }).catch(() => {});
+    await q.goto(p.url()); await q.waitForSelector("#tabbar button", { timeout: 5000 }).catch((e) => ko("avvio", e));
+    const v = (fn, arg) => q.evaluate(fn, arg).catch((e) => { ko("valuta", e); });
+    // elenco Promemoria: terminati, una volta, per alcuni abbonamenti, in pausa
+    await v(() => { tab = "promemoria"; render(); });
+    // editor di ogni promemoria, con i mesi avanti e indietro (note del calendario) e la chiusura
+    for (let i = 0; i < 11; i++) for (const passi of [0, 3, -4]) await v(([ix, k]) => { editReminder(S.reminders[ix]); for (let n = 0; n < Math.abs(k); n++) document.querySelectorAll("#sheet .calhead button")[k < 0 ? 0 : 1].click(); closeSheet(); }, [i, passi]);
+    // il foglio nuovo con la fine "in una data" nel passato, "dopo N volte", titolo scritto e cancellato, conferma di eliminazione e salvataggio
+    await v(() => { editReminder(S.reminders[9]); closeSheet(); editReminder(S.reminders[3]); const l = document.querySelector("#sheet input.in.left"); l.value = "x"; l.dispatchEvent(new Event("input")); l.value = ""; l.dispatchEvent(new Event("input")); sheetSave(); toast(""); });
+    await v(() => { editReminder(S.reminders[0]); const sw = document.querySelectorAll("#sheet .seg")[1]; sw.querySelectorAll("button")[1].click(); sheetSave(); });
+    await v(() => { editReminder(S.reminders[0]); const r = document.querySelector("#sheet .danger"); r.parentElement.click(); closeSheet(); });
+    await v(() => { editReminder(null); document.querySelectorAll("#sheet .seg")[0].querySelectorAll("button")[1].click(); sheetSave(); });
+    // Statistiche con ritardi e scaduti non pagati, poi con la tua parte a zero
+    await v(() => { tab = "statistiche"; render(); });
+    await v(() => { const sv = S.subs; S.subs = [{ ...sv[0], members: [{ name: "Luca", share: 20 }] }]; render(); S.subs = sv; render(); });
+    await v(() => { tab = "impostazioni"; render(); });
+    // Impostazioni con tema scuro forzato e con un colore a scelta
+    await v(() => { S.settings.theme = "stelle"; render(); S.settings.theme = "predefinito"; S.settings.accent = "#123456"; render(); S.settings.accent = "#0F8A7A"; render(); });
+    // cambio del codice: dal codice attuale al nuovo
+    await v(() => { tab = "impostazioni"; render(); });
+    const ks = await q.evaluate(() => [...window.__chiavi]);
+    await p.evaluate((a) => a.forEach((k) => window.__chiavi.add(k)), ks);
+  } finally { await ctx.close().catch(() => {}); }
+  // importazione: file troppo annidato, senza data, salvataggio non riuscito (Android simulato); cambio del codice
+  const dati = JSON.stringify(seed);
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH", serviceWorkers: "block" });
+  const q2 = await c2.newPage();
+  try {
+    await q2.addInitScript(() => { window.__chiavi = new Set(); });
+    await q2.addInitScript(([s, f]) => { window.__seed = s; (0, eval)("(" + f + ")()"); }, [dati, ANDROID.toString()]);
+    await q2.clock.install({ time: ORA_FISSA }).catch(() => {});
+    await q2.goto(p.url()); await q2.waitForSelector("#tabbar button", { timeout: 5000 }).catch((e) => ko("avvio android", e));
+    const v2 = (fn, arg) => q2.evaluate(fn, arg).catch((e) => { ko("valuta android", e); });
+    await v2(() => { tab = "impostazioni"; render(); openBackup(); window.onFileOpened("{\"v\":1,\"subs\":[],\"x\":" + "[".repeat(60) + "]".repeat(60) + "}"); });
+    await v2(() => { openBackup(); window.onFileOpened(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: {} })); window.Android.saveData = () => { throw new Error("pieno"); }; const o = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error("pieno"); }; try { sheetSave(); } finally { Storage.prototype.setItem = o; } });
+    await v2(() => { setPinFlow(() => toast(T("Codice cambiato"))); });
+    await q2.waitForSelector("#sheet:not([hidden]) .pad", { timeout: 3000 }).catch((e) => ko("codice", e));
+    for (let n = 0; n < 2; n++) { for (const c of PIN_OK) await q2.click(`#shBody .pad button:text-is("${c}")`, { timeout: 1500 }).catch(() => {}); await q2.waitForTimeout(450); } // (il foglio si chiude da solo alla fine: un tasto non piu' visibile non e' un errore)
+    await q2.waitForTimeout(500);
+    const ks2 = await q2.evaluate(() => [...window.__chiavi]);
+    await p.evaluate((a) => a.forEach((k) => window.__chiavi.add(k)), ks2);
+  } finally { await c2.close().catch(() => {}); }
+  if (errori.length) throw new Error(`area d: ${errori.length} passaggi non riusciti`);
+}, { senzaRegistro: true });
+
 // ---------------------------------------------------------------- la visita
 async function visita(page, opzioni = {}) {
   const esito = { fatti: [], saltati: [], copertura: [] };
@@ -612,9 +677,9 @@ async function visita(page, opzioni = {}) {
   const reg = opzioni.registra ? {} : null;
   for (const s of PASSI) {
     const errori = [];
-    const h = aiuti(page, errori, s.nome, reg);
+    const h = aiuti(page, errori, s.nome, s.senzaRegistro ? null : reg); // senzaRegistro: il passo riempie window.__chiavi ma non entra nello snapshot
     try { await s.run(page, h); } catch (e) { errori.push(String(e && e.message || e).split("\n")[0]); process.stderr.write(`visita: il passo "${s.nome}" si e' interrotto: ${errori[errori.length - 1]}\n`); }
-    if (reg) { await h.registra("fine"); await h.toast(page); }
+    if (reg && !s.senzaRegistro) { await h.registra("fine"); await h.toast(page); }
     if (errori.length) esito.saltati.push({ passo: s.nome, errori });
     else { esito.fatti.push(s.nome); if (s.copertura && !esito.copertura.includes(s.copertura)) esito.copertura.push(s.copertura); }
     // un foglio rimasto aperto dopo un errore non deve bloccare i passi seguenti

@@ -204,6 +204,25 @@ const ctl = (d, args = []) => run("controlla.js", { LINGUE_DIR: d }, args);
   eq("estrai: non avvolti (el, toast, placeholder, aria-label, ariaLabel, textContent, innerHTML, HTML statico)", [...na].sort(), [...want].sort());
   { const x = E.nonAvvolti(NA); check("estrai: ogni non-avvolto ha la riga", x.every((y) => Number.isInteger(y.riga) && y.riga >= 1) && x.find((y) => y.testo === "Numero salvato").riga === 5, x.map((y) => y.riga)); }
 
+  {
+    // contesti e rete di sicurezza di nonAvvolti (Task 3d): setTop, emptyState (anche i pulsanti), topBtn, openSheet, confirm/alert/prompt, stringhe ovunque
+    const NB = [
+      "<html><body><script>",
+      "setTop(\"Statistiche\"); setTop(T(\"Gia avvolto\"));",
+      "emptyState(v, \"Niente qui\", \"Aggiungi un abbonamento: qui vedrai tutto.\", [[\"Prova con dati\", loadSample, true], [T(\"Prova avvolta\"), f]]);",
+      "topBtn(\"+\", f, true, \"Nuovo promemoria\");",
+      "openSheet(\"Importa backup\", b, s, \"Sostituisci\");",
+      "if (confirm(\"Sei sicuro di cancellare?\")) {}",
+      "const lista = [\"Mese;Persona;Abbonamento\", \"row grow\", \"sub late one\", \"#app button, #app input\", \"linear-gradient(180deg, #CDEFF8 0%)\", \"Enter\"];",
+      "const o = { a: f(\"Frase passata a una funzione.\"), b: [\"Chiaro\", T(\"Scuro\"), K(\"Neutro\")] };",
+      "const h = `<div class=\"x\">Testo nel modello</div>`; const q = `${f(\"Dentro l'interpolazione\")}`;",
+      "</script></body></html>",
+    ].join("\n");
+    const t = E.nonAvvolti(NB).map((x) => x.testo);
+    const att = ["Statistiche", "Niente qui", "Aggiungi un abbonamento: qui vedrai tutto.", "Prova con dati", "Nuovo promemoria", "Importa backup", "Sostituisci", "Sei sicuro di cancellare?", "Mese;Persona;Abbonamento", "Enter", "Frase passata a una funzione.", "Chiaro", "Testo nel modello", "Dentro l'interpolazione"];
+    eq("estrai: contesti setTop/emptyState/topBtn/openSheet/confirm e rete di sicurezza (classi, selettori, colori, T/K non segnalati)", [...t].sort(), [...att].sort());
+  }
+
   // ---------------- estrai.js (riga di comando, senza visita)
   {
     const d = mk(), html = path.join(d, "index.html"), jv = path.join(d, "java"), out = path.join(d, "out");

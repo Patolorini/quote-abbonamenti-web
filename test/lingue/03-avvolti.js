@@ -7,7 +7,8 @@
 //
 // Le aree si definiscono per REGIONI DI CODICE e non per numeri di riga (le righe scorrono quando si avvolge): ogni regione e'
 // { da: /riga d'inizio/, a: /riga che la chiude (esclusa)/ | null (fino a fine file) }. Una regione di cui non si trova il marcatore e' un errore.
-// Chi avvolge una nuova area (b, c, d) ne elenca le regioni qui sotto e la aggiunge a AREE_FATTE.
+// Con le aree a, b, c e d OGNI riga di codice dello <script> sta in una regione (controllo "nessun buco"); lingue/non-avvolti.txt deve essere vuoto
+// salvo l'elenco esplicito ECCEZIONI (ognuna con il suo perche').
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "../..");
@@ -44,14 +45,48 @@ const AREE = {
     { nome: "COST (etichette del costo: K) e cost()", da: /^const COST = /, a: /^\/\*\* Condizioni di un mese/ },
     { nome: "scheda Abbonamenti, foglio a schermo intero (openSheet, closeSheet) ed editSub", da: /^\/\/ ---------- Abbonamenti ----------/, a: /^\/\/ ---------- Statistiche ----------/ },
   ],
-  d: [], // Promemoria, Statistiche, renderSettings, backup, CSV, aiuto (3d)
+  // (d) tutto il resto dello <script>: utilita' e icone, temi (ACCENTS, BACKS, THEMES: K), dati, promemoria sul calendario (subsLabel, dayText, whenText),
+  //     "chi deve pagare", Statistiche, calendario, scheda Promemoria e foglio del promemoria, Impostazioni, backup/CSV/importa, dati di esempio
+  d: [
+    { nome: "utilita', I18N, T/Tn/K, MONTHS/WD (Task 4), icone (fino a CATS)", da: /^<script>/, a: /^const CATS = / },
+    { nome: "icone, temi (ACCENTS, BACKS, THEMES: K), dati, sanitize (da icon() a load())", da: /^const icon = /, a: /^function load\(\)/ },
+    { nome: "salvataggio (save, saveTimer)", da: /^let saveTimer/, a: /^\/\*\* Avviso fisso/ },
+    { nome: "listener 'storage'", da: /^window\.addEventListener\("storage"/, a: /^\/\/ ---------- abbonamenti: prezzi/ },
+    { nome: "condizioni di un mese, promemoria sul calendario (subsLabel, dayText, whenText), chi deve pagare", da: /^\/\*\* Condizioni di un mese/, a: /^\/\*\* Esegue una modifica ai pagamenti/ },
+    { nome: "setPaid e dintorni (fino a messageFor)", da: /^function setPaid/, a: /^function messageFor\(/ },
+    { nome: "Statistiche, calendario, scheda Promemoria, editReminder, Impostazioni, backup, CSV, importa, dati di esempio", da: /^\/\/ ---------- Statistiche ----------/, a: /^\/\* =+/ },
+  ],
 };
 /** Aree gia' avvolte: le loro regioni non devono avere testi non avvolti. */
-const AREE_FATTE = ["a", "b", "c"];
+const AREE_FATTE = ["a", "b", "c", "d"];
+/** Le sole stringhe italiane-sembranti che possono restare non avvolte in index.html (dopo la passata d): ognuna con il motivo.
+    Se compare un nuovo testo non avvolto, la prova 03 fallisce: avvolgerlo, non aggiungerlo qui (salvo un motivo vero). */
+const ECCEZIONI = [
+  { testo: "MacIntel", perche: "valore di navigator.platform (confronto di codice, non un testo mostrato)" },
+  { testo: "Enter", perche: "nome del tasto (KeyboardEvent.key)" },
+  { testo: "Escape", perche: "nome del tasto (KeyboardEvent.key)" },
+  { testo: "Tab", perche: "nome del tasto (KeyboardEvent.key)" },
+  { testo: "AbortError", perche: "nome dell'errore del browser (err.name)" },
+  { testo: "Impronta", perche: "confronto di codice in bioName(): BIO_NAME vale K(\"Impronta\") o un nome proprio (Face ID, Touch ID)" },
+  { testo: "Mese;Persona;Abbonamento;Importo CHF;Pagato il", perche: "intestazioni del CSV: restano in italiano per decisione (formato del file invariato)" },
+  { testo: "Spotify Family", perche: "loadSample: nome di servizio di esempio (dato dell'utente: non si traduce)" },
+  { testo: "Netflix", perche: "loadSample: nome di servizio di esempio (nome proprio, non si traduce)" },
+  { testo: "Disney+", perche: "loadSample: nome di servizio di esempio (nome proprio, non si traduce)" },
+  { testo: "Microsoft 365 Family", perche: "loadSample: nome di servizio di esempio (nome proprio, non si traduce)" },
+  { testo: "Marco", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
+  { testo: "Giulia", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
+  { testo: "Luca", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
+  { testo: "lunedì", perche: "WDL (nomi dei giorni): Task 4 (date nella lingua dell'app)" },
+  { testo: "martedì", perche: "WDL (nomi dei giorni): Task 4" },
+  { testo: "mercoledì", perche: "WDL (nomi dei giorni): Task 4" },
+  { testo: "giovedì", perche: "WDL (nomi dei giorni): Task 4" },
+  { testo: "venerdì", perche: "WDL (nomi dei giorni): Task 4" },
+];
 /** Chiavi che la visita deve aver incontrato per ogni area fatta (testi che passano da T/Tn a tempo di esecuzione). */
 const CHIAVI_ATTESE = {
   a: ["Sblocca", "Entra", "Come funziona · meno di 2 minuti", "Codice sbagliato", "Questo mese", "Impostazioni", "Messaggio copiato", "Prima scegli un codice di riserva"],
   b: ["Benvenuto!", "Segna tutto pagato", "Incassati {0} su {1}", "Da incassare a {0}", "Ciao {0}! Quote abbonamenti di {1} {2}:", "Totale: {0}.", "Era da pagare entro {0}.", "Puoi mandarmeli quando riesci? Grazie!", "Copia", "WhatsApp a {0}", "In pari", "{0} persona in ritardo"],
+  d: ["Statistiche", "La tua parte", "La tua spesa per tipo", "Puntualità", "Nuovo promemoria", "Modifica promemoria", "Ripetizione", "Se cade di sabato o domenica", "Tema", "Colori", "Alpino", "Predefinito", "Del colore", "Accesso", "Backup", "Importa backup", "Esporta backup", "Aiuto", "Cancella tutti i dati", "Dati cancellati", "Backup importato", "Questo file non è un backup di Remabo", "Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni"],
   c: ["Nuovo abbonamento", "Aggiungi abbonamento", "Nessun abbonamento", "Modifica", "Salva", "Tipo", "Musica", "Internet e telefono", "Costo mensile", "Elimina abbonamento", "Tocca di nuovo per eliminare", "La tua quota: {0} {1}.", "Con chi lo dividi", "{0} giorni prima"],
 };
 
@@ -113,11 +148,32 @@ function confrontaRegistri(atteso, ottenuto) {
   // ---------------------------------------------------------------- (i) analisi statica delle aree fatte
   for (const area of AREE_FATTE) {
     L.check(`area ${area}: ha delle regioni`, AREE[area].length > 0);
-    const { dentro, errori } = nonAvvoltiNelleRegioni(html, AREE[area]);
+    const { dentro: tutti, errori } = nonAvvoltiNelleRegioni(html, AREE[area]), dentro = tutti.filter((x) => !ECCEZIONI.some((e) => e.testo === x.testo));
     L.check(`area ${area}: tutti i marcatori delle regioni esistono`, errori.length === 0, errori);
-    L.check(`area ${area}: nessun testo italiano non avvolto nelle sue regioni (lingue/non-avvolti.txt)`, dentro.length === 0, dentro.slice(0, 12).map((x) => `riga ${x.riga} ${x.contesto} ${JSON.stringify(x.testo)}`).concat(dentro.length > 12 ? [`... e altri ${dentro.length - 12}`] : []));
+    L.check(`area ${area}: nessun testo italiano non avvolto nelle sue regioni (lingue/non-avvolti.txt, salvo ECCEZIONI)`, dentro.length === 0, dentro.slice(0, 12).map((x) => `riga ${x.riga} ${x.contesto} ${JSON.stringify(x.testo)}`).concat(dentro.length > 12 ? [`... e altri ${dentro.length - 12}`] : []));
   }
   L.check("le aree fatte sono tutte definite", AREE_FATTE.every((a) => AREE[a]));
+
+  // nessun buco: ogni riga di codice dello <script> sta in una regione di un'area (a, b, c o d)
+  {
+    const tutte = Object.values(AREE).flatMap((rs) => righeDelleRegioni(html, rs).intervalli);
+    const righe = html.split("\n"), mask = E.maschera(html).split("\n");
+    const i0 = righe.findIndex((l) => /^<script>/.test(l)), i1 = righe.findIndex((l, k) => k > i0 && /^<\/script>/.test(l));
+    const scoperte = [];
+    for (let k = i0 + 1; k < i1; k++) if (mask[k].trim() && !tutte.some((r) => k + 1 >= r.da && k + 1 < r.a)) scoperte.push(`riga ${k + 1}: ${righe[k].slice(0, 70)}`);
+    L.check("ogni riga di codice dello <script> sta in una regione di un'area (nessun buco fra a, b, c, d)", i0 >= 0 && i1 > i0 && scoperte.length === 0, scoperte.slice(0, 8));
+  }
+  // lingue/non-avvolti.txt vuoto salvo ECCEZIONI
+  {
+    const nuovi = E.nonAvvolti(html), noti = new Set(ECCEZIONI.map((e) => e.testo));
+    const fuori = nuovi.filter((x) => !noti.has(x.testo));
+    L.check("nessun testo italiano non avvolto in tutto index.html, salvo ECCEZIONI (ognuna con il motivo)", fuori.length === 0, fuori.slice(0, 12).map((x) => `riga ${x.riga} ${x.contesto} ${JSON.stringify(x.testo)}`).concat(fuori.length > 12 ? [`... e altri ${fuori.length - 12}`] : []));
+    L.check("ECCEZIONI: ognuna ha un motivo ed e' ancora presente nel codice (nessuna voce superata)", ECCEZIONI.every((e) => e.perche && e.perche.length > 8) && ECCEZIONI.every((e) => nuovi.some((x) => x.testo === e.testo)), ECCEZIONI.filter((e) => !nuovi.some((x) => x.testo === e.testo)).map((e) => e.testo));
+    const file = fs.readFileSync(path.join(ROOT, "lingue", "non-avvolti.txt"), "utf8").split("\n").filter((r) => r && !r.startsWith("#"));
+    const inFile = file.map((r) => { const m = /^riga\s+(\d+)\s+(\S+)\s+(".*")\s*$/.exec(r); return m ? { riga: +m[1], testo: JSON.parse(m[3]) } : { riga: -1, testo: r }; });
+    L.check("lingue/non-avvolti.txt: vuoto salvo ECCEZIONI", inFile.every((x) => noti.has(x.testo)), inFile.filter((x) => !noti.has(x.testo)).slice(0, 8));
+    L.eq("lingue/non-avvolti.txt e' aggiornato (stesse righe e testi di quelli che estrai.js trova ora)", inFile.map((x) => `${x.riga}|${x.testo}`), nuovi.map((x) => `${x.riga}|${x.testo}`));
+  }
   {
     // le regioni di aree diverse non si sovrappongono (un testo apparterrebbe a due aree)
     const tutte = Object.entries(AREE).flatMap(([a, rs]) => righeDelleRegioni(html, rs).intervalli.map((r) => ({ ...r, area: a })));
@@ -337,6 +393,217 @@ function confrontaRegistri(atteso, ottenuto) {
       L.eq("area c (de finto): openSheet: 'Salva' predefinito tradotto e etichetta data intatta", await ev(() => { openSheet("T1", () => {}, () => {}); const a = [$("shTitle").textContent, $("shSave").textContent]; closeSheet(); openSheet("T2", () => {}, () => {}, "Fatto"); const b = $("shSave").textContent; closeSheet(); return [a, b]; }), [["T1", "DE:Salva"], "Fatto"]);
       L.eq("area c: openSheet con lang it: 'Salva' resta Salva (nessun testo tradotto in data)", await ev(() => { setLang("it"); openSheet("T", () => {}, () => {}); const a = $("shSave").textContent; closeSheet(); setLang("de"); return a; }), "Salva");
       L.check("area c (de finto): nessun errore in console", p.errors.length === 0, p.errors);
+    } finally { await b.close(); srv.close(); }
+  }
+
+  // ---------------------------------------------------------------- (viii) area (d): Statistiche, Promemoria, Impostazioni, backup, aiuto (dizionario finto "DE:" + chiave)
+  {
+    const { srv, url } = await L.serve(), b = await L.launch();
+    try {
+      const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+      const WDC = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"], WDL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+      const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+      // parole che sono dati o nomi propri e non si traducono (nomi scritti dall'utente, servizi, mesi e giorni: Task 4)
+      const DATI = ["Netflix", "Spotify", "Dropbox", "Luca", "Marta", "Anna", "Rata auto", "Mio nome", "079 111 22 33", "CHF", "Remabo", "WhatsApp", "SMS", "TWINT", "IBAN", ...MESI, ...MESI.map(cap), ...MESI.map((x) => x.slice(0, 3)), ...MESI.map((x) => cap(x.slice(0, 3))), ...WDC, ...WDC.map(cap), ...WDL, ...WDL.map(cap)].sort((a, c) => c.length - a.length);
+      const senzaDati = (t) => { let x = t; for (const d of DATI) x = x.replace(new RegExp(`(?<![A-Za-zÀ-ÿ])${d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-zÀ-ÿ])`, "g"), " "); return x; };
+      const nonTradotte = (testi) => testi.filter((t) => !t.includes("DE:") && /[A-Za-zÀ-ÿ]{2,}/.test(senzaDati(t)));
+      const dati = L.base({
+        subs: [L.sub({ id: "s1", name: "Netflix", cat: "video", total: 20, members: [{ name: "Luca", share: 5 }, { name: "Marta", share: 5 }], renewalAlert: true, billingDay: 28, notice: 1 }),
+          L.sub({ id: "s2", name: "Spotify", cat: "musica", total: 12, members: [{ name: "Luca", share: 3 }] }),
+          L.sub({ id: "s3", name: "Dropbox", cat: "cloud", total: 9 })],
+        reminders: [
+          { id: "r1", on: true, all: true, subs: [], rep: "mese", day: 5, h: 9, m: 0, we: "no", label: "", endMode: "mai", endCount: 12, endDate: null, start: new Date(2026, 0, 1).toISOString(), onceY: 2026, onceM: 5 },
+          { id: "r2", on: true, all: false, subs: ["s1"], rep: "una", day: 20, h: 18, m: 30, we: "prima", label: "Rata auto", endMode: "mai", endCount: 12, endDate: null, start: new Date(2026, 0, 1).toISOString(), onceY: 2026, onceM: 7 },
+          { id: "r3", on: true, all: true, subs: [], rep: "mese", day: 0, h: 8, m: 0, we: "dopo", label: "", endMode: "dopo", endCount: 6, endDate: null, start: new Date(2026, 4, 1).toISOString(), onceY: 2026, onceM: 5 },
+          { id: "r4", on: false, all: false, subs: ["s2", "s3"], rep: "mese", day: 31, h: 12, m: 30, we: "no", label: "", endMode: "data", endCount: 12, endDate: new Date(2026, 8, 1).toISOString(), start: new Date(2026, 0, 1).toISOString(), onceY: 2026, onceM: 5 },
+          { id: "r5", on: true, all: true, subs: [], rep: "mese", day: 3, h: 9, m: 0, we: "no", label: "", endMode: "data", endCount: 12, endDate: new Date(2026, 2, 1).toISOString(), start: new Date(2026, 0, 1).toISOString(), onceY: 2026, onceM: 5 },
+          { id: "r6", on: true, all: false, subs: [], rep: "mese", day: 9, h: 9, m: 0, we: "no", label: "", endMode: "mai", endCount: 12, endDate: null, start: new Date(2026, 0, 1).toISOString(), onceY: 2026, onceM: 5 }],
+        contacts: { luca: "079 111 22 33" },
+        payments: { "2026-04": { "s1|luca": { on: new Date(2026, 3, 8, 9).toISOString(), amount: 5 }, "s1|marta": { on: new Date(2026, 3, 5, 9).toISOString(), amount: 5 } },
+          "2026-05": { "s1|luca": { on: new Date(2026, 4, 6, 9).toISOString(), amount: 5 }, "s2|luca": { on: new Date(2026, 4, 5, 9).toISOString(), amount: 3 } } } });
+      Object.assign(dati.settings, { lang: "de", sign: "Anna", twint: "079 111 22 33", lastBackup: new Date(2026, 5, 10, 12).toISOString(), mode: "chiaro", webNoteSeen: false });
+      const p = await L.open(b, url, { time: "2026-06-15T10:00:00+02:00", seed: dati });
+      const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+      const { chiavi } = E.chiaviETdinamiche(html);
+      await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; }, chiavi);
+      /** Tutti i testi visibili (nodi di testo, segnaposto, aria-label, title, opzioni) di #top, #view, #tabbar e del foglio aperto. */
+      const raccogli = (extra = []) => ev((ex) => { const r = []; const roots = ["#top", "#view", "#tabbar", ...ex]; if (!$("sheet").hidden) roots.push("#sheet");
+        for (const s of roots) { const root = document.querySelector(s); if (!root) continue; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (t) r.push(t); }
+          for (const a of ["placeholder", "aria-label", "title"]) for (const e of root.querySelectorAll(`[${a}]`)) r.push(e.getAttribute(a)); for (const e of root.querySelectorAll("option")) r.push(e.textContent.trim()); }
+        return r; }, extra);
+      /** Disegna la schermata `prep` (stringa di codice) in italiano e in tedesco finto; senza "DE:" il tedesco deve essere l'italiano, e ogni testo deve passare dal dizionario. */
+      const vedi = async (nome, prep, minimo = 3) => {
+        const out = {};
+        for (const lang of ["it", "de"]) { await ev((l) => setLang(l), lang); const r = await ev(prep); if (typeof r === "string" && r.startsWith("ERRORE")) { L.check(`${nome}: prep senza errori`, false, r); return out; } await p.waitForTimeout(30); out[lang] = await raccogli(); await ev(() => { if (!$("sheet").hidden) closeSheet(); }); }
+        L.eq(`${nome}: tolto "DE:" il testo tedesco e' quello italiano (valori e ordine intatti)`, out.de.map((t) => t.replace(/DE:/g, "")), out.it);
+        const nt = nonTradotte(out.de); L.check(`${nome}: ogni testo passa dal dizionario (restano solo dati e nomi propri)`, nt.length === 0 && out.de.filter((t) => t.includes("DE:")).length >= minimo, nt.slice(0, 8));
+        return out;
+      };
+      const ha = (out, ...righe) => righe.filter((r) => !out.de.includes(r));
+
+      // Statistiche
+      {
+        const o = await vedi("Statistiche (web)", "tab = 'statistiche'; render()", 12);
+        L.eq("Statistiche: titolo, KPI, titoli delle sezioni, legenda con i nomi dei tipi tradotti (catName), grafico, plurali di 'in media N giorno/giorni dopo' (Tn)", ha(o, "DE:Statistiche", "DE:La tua parte", "DE:al mese", "DE:La tua spesa per tipo", "DE:Video", "DE:Musica", "DE:Cloud", "DE:Incassi degli ultimi 6 mesi (CHF)", "DE:Incassato", "DE:Mancante", "DE:Puntualità", "DE:Più cari (al mese)", "DE:Il ritardo si conta dalla scadenza: il giorno del primo promemoria del mese.", "DE:in media 1 giorno dopo"), []);
+        L.check("Statistiche: il KPI mensile e annuale (un testo ciascuno, valori intatti)", o.de.some((t) => /^DE:CHF [\d.]+ all'anno ·$/.test(t)) && o.de.some((t) => /^DE:risparmi CHF [\d.]+$/.test(t)) && o.de.some((t) => /^DE:In tutto ≈ CHF [\d.]+ al mese$/.test(t)), o.de.slice(0, 20));
+        L.check("Statistiche: 'N pagamenti · M scaduti non pagati' in un'unica frase e il grafico ha il suo aria-label", o.de.some((t) => /^DE:\d+ pagamenti(?: · \d+ scaduti non pagati)?$/.test(t)) && o.de.includes("DE:La tua spesa per tipo") && o.de.includes("DE:Incassi degli ultimi 6 mesi"), o.de.filter((t) => /pagament/.test(t)));
+        L.eq("Statistiche (it): il testo italiano di sempre (plurale 'giorno'/'giorni' e legenda in italiano)", [o.it.includes("in media 1 giorno dopo"), o.it.includes("Video"), o.it.includes("Più cari (al mese)")], [true, true, true]);
+        // senza abbonamenti: stato vuoto
+        const v = await ev(() => { const sv = S.subs; S.subs = []; tab = "statistiche"; render(); const r = [...document.querySelectorAll("#view .empty b, #view .empty span, #view .empty button")].map((e) => e.textContent); S.subs = sv; render(); return r; });
+        L.eq("Statistiche vuote (de finto): titolo, testo e pulsante", v, ["DE:Ancora niente da mostrare", "DE:Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale.", "DE:Prova con dati di esempio"]);
+      }
+      // Promemoria: elenco e calendario
+      {
+        const o = await vedi("Promemoria: elenco e calendario (web)", "tab = 'promemoria'; remView.y = 2026; remView.m = 5; render()", 20);
+        L.eq("Promemoria (elenco): titolo, '+', avviso web, legenda, righe con la frase del giorno (whenText), stato e aria-label dell'interruttore; i dati dell'utente restano", ha(o,
+          "DE:Promemoria", "DE:Nuovo promemoria", "DE:Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app.", "DE:Chiudi", "DE:Mese precedente", "DE:Mese successivo", "DE:in arrivo", "DE:in pausa", "DE:passato", "DE:I tuoi promemoria",
+          "DE:Il 5 del mese alle 09:00", "DE:L'ultimo giorno del mese alle 08:00", "DE:Il 31 (o l'ultimo giorno) alle 12:30", "DE:Una volta: " + (await ev(() => withYear(new Date(2026, 7, 20)))) + " alle 18:30", "DE:Terminato",
+          "DE:Attivo: DE:Il 5 del mese alle 09:00", "DE:Attivo: Rata auto (Netflix)", "DE:Attivo: DE:Il 31 (o l'ultimo giorno) alle 12:30 (Spotify, Dropbox)"), []);
+        L.check("Promemoria (elenco): l'etichetta scritta dall'utente resta com'e' e la riga sotto ha la frase tradotta", o.de.includes("Rata auto") && o.de.some((t) => /^DE:Una volta: .* alle 18:30$/.test(t)), o.de.filter((t) => /Rata|Una volta/.test(t)));
+        L.check("Promemoria (elenco): 'Terminato il {0}', 'Prossimo: {0}', 'fino a {0}', 'In pausa' e 'Nessun abbonamento' sono frasi uniche unite da un separatore", o.de.some((t) => /^DE:Terminato il /.test(t)) && o.de.some((t) => /^DE:Prossimo: [^·]+ · DE:fino a /.test(t)) && o.de.includes("DE:In pausa · Spotify, Dropbox") && o.de.some((t) => /^DE:Prossimo: [^·]+ · DE:Nessun abbonamento$/.test(t)), o.de.filter((t) => /Terminat|Prossimo|pausa/.test(t)));
+        L.check("Promemoria: 'Già passati a {0}' e legenda dei giorni nel calendario (aria-label di ogni stato)", o.de.some((t) => /^DE:Già passati a giugno$/.test(t)) && o.de.some((t) => /DE:promemoria in arrivo|DE:qui arriva l'avviso|DE:promemoria già passato|DE:oggi/.test(t)), o.de.filter((t) => /passati|promemoria/.test(t)).slice(0, 6));
+        // senza promemoria: stato vuoto
+        const v = await ev(() => { const sv = S.reminders; S.reminders = []; tab = "promemoria"; render(); const r = [...document.querySelectorAll("#view .empty b, #view .empty span, #view .empty button")].map((e) => e.textContent); S.reminders = sv; render(); return r; });
+        L.eq("Promemoria vuoti (de finto): titolo, testo e pulsante", v, ["DE:Nessun promemoria", "DE:Scegli tu il giorno: uno solo per tutti gli abbonamenti, oppure uno diverso per ogni rinnovo.", "DE:Promemoria il 1° del mese alle 09:00"]);
+        const n = await ev(() => { S.reminders = []; tab = "promemoria"; render(); const b = document.querySelector("#view .empty button"); b.click(); const r = { rem: S.reminders.map((x) => ({ label: x.label, all: x.all })), json: JSON.stringify(S) }; return r; });
+        L.check("Promemoria: il promemoria del pulsante di esempio ha etichetta vuota (nessun testo tradotto nei dati)", n.rem.length === 1 && n.rem[0].label === "" && !n.json.includes("DE:"), n);
+        await ev((d) => { S.reminders = d; save(); }, dati.reminders);
+      }
+      // Promemoria: il foglio (nuovo e modifica in tutte le forme)
+      {
+        const forme = [["nuovo", "editReminder(null)"], ["ogni mese, mai finisce, giorno 5", "editReminder(S.reminders[0])"], ["una volta, etichetta e abbonamenti scelti, se cade nel fine settimana: Venerdi prima", "editReminder(S.reminders[1])"],
+          ["ultimo giorno, dopo N volte", "editReminder(S.reminders[2])"], ["in pausa, giorno 31, in una data, Lunedi dopo", "editReminder(S.reminders[3])"], ["gia' finito", "editReminder(S.reminders[4])"], ["nessun abbonamento scelto", "editReminder(S.reminders[5])"]];
+        for (const [nome, prep] of forme) await vedi(`Promemoria, foglio (${nome})`, prep, 15);
+        // avanti e indietro nei mesi: note del calendario (inizia a, gia' finito, fissato a, ha solo N giorni)
+        const note = {};
+        for (const [nome, i, passi] of [["fissato a", 1, 3], ["inizia a", 3, -9], ["gia' finito", 4, 3], ["ha solo", 3, 0], ["ultimo giorno", 2, 0], ["giorno normale", 0, 0]]) {
+          const o = {}; for (const lang of ["it", "de"]) { await ev((l) => setLang(l), lang);
+            o[lang] = await ev(([ix, k]) => { editReminder(S.reminders[ix]); const bt = document.querySelectorAll("#sheet .calhead button"); for (let q = 0; q < Math.abs(k); q++) document.querySelectorAll("#sheet .calhead button")[k < 0 ? 0 : 1].click(); const r = [...document.querySelectorAll("#sheet .calnote")].map((e) => e.textContent); closeSheet(); return r; }, [i, passi]); }
+          note[nome] = o;
+          L.eq(`Promemoria, nota del calendario (${nome}): senza "DE:" e' l'italiano`, o.de.map((t) => t.replace(/DE:/g, "")), o.it);
+          L.check(`Promemoria, nota del calendario (${nome}): una frase sola tradotta`, o.de.length > 0 && o.de.every((t) => t.startsWith("DE:")) , o.de);
+        }
+        L.check("Promemoria, note: 'fissato a', 'inizia a', 'gia' finito', 'ha solo', 'ultimo giorno' sono le frasi giuste", /^DE:Il promemoria è fissato a /.test(note["fissato a"].de[0]) && /^DE:Il promemoria inizia a /.test(note["inizia a"].de[0]) && /^DE:Il promemoria è già finito: l'ultimo avviso è /.test(note["gia' finito"].de[0]) && /^DE:\S+ ha solo \d+ giorni: l'avviso del 31 arriva /.test(note["ha solo"].de[0]) && /^DE:A \S+ l'ultimo giorno è il /.test(note["ultimo giorno"].de[0]) && /^DE:A \S+ il 5 è /.test(note["giorno normale"].de[0]), Object.fromEntries(Object.entries(note).map(([k, v]) => [k, v.de[0]])));
+        // titoli, Salva, Annulla, conferma di eliminazione, toast
+        const t = await ev(() => { editReminder(null); const a = [$("shTitle").textContent, $("shSave").textContent, $("shCancel").textContent]; closeSheet(); editReminder(S.reminders[0]); a.push($("shTitle").textContent); closeSheet(); return a; });
+        L.eq("Promemoria, foglio: titolo nuovo/modifica, Salva e Annulla", t, ["DE:Nuovo promemoria", "DE:Salva", "DE:Annulla", "DE:Modifica promemoria"]);
+        const el_ = await ev(() => { editReminder(S.reminders[0]); const r = document.querySelector("#sheet .danger"); const a = [r.textContent]; r.parentElement.click(); a.push(document.querySelector("#sheet .danger").textContent); document.querySelector("#sheet .danger").parentElement.click(); a.push($("toast").textContent, S.reminders.some((x) => x.id === "r1"), $("sheet").hidden); return a; });
+        L.eq("Promemoria: elimina (testo, secondo tocco, toast, il promemoria sparisce)", el_, ["DE:Elimina promemoria", "DE:Tocca di nuovo per eliminare", "DE:Promemoria eliminato", false, true]);
+        await ev((d) => { S.reminders = d; save(); }, dati.reminders);
+        const sv = await ev(() => { editReminder(null); const r1 = sheetSave(); const a = [$("toast").textContent]; editReminder(S.reminders[S.reminders.length - 1]); const lt = document.querySelector("#sheet input[aria-label='DE:Titolo']"); a.push(!!lt, lt && lt.placeholder); lt.value = "Mio nome"; lt.dispatchEvent(new Event("input")); sheetSave(); a.push($("toast").textContent, S.reminders[S.reminders.length - 1].label, JSON.stringify(S).includes("DE:")); return a; });
+        L.eq("Promemoria: salvataggio (toast aggiunto/aggiornato, segnaposto e aria-label del titolo, etichetta scritta dall'utente salvata cosi' com'e', nessun testo tradotto nei dati)", sv, ["DE:Promemoria aggiunto", true, "DE:Facoltativo: se vuoto mostra il totale", "DE:Promemoria aggiornato", "Mio nome", false]);
+        await ev((d) => { S.reminders = d; save(); }, dati.reminders);
+        // anteprima della notifica e testi delle opzioni
+        const an = await ev(() => { editReminder(S.reminders[0]); const r = [...document.querySelectorAll("#sheet .notif .nbTitle, #sheet .notif p, #sheet .secfoot")].map((e) => e.textContent); closeSheet(); return r; });
+        L.check("Promemoria: anteprima ('Come arriverà la notifica'): titolo e testo della notifica nella lingua dell'app, nota sul web", an.some((t) => /^DE:Da incassare: CHF/.test(t)) && an.includes("DE:Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche."), an);
+      }
+      // Impostazioni (web)
+      {
+        const o = await vedi("Impostazioni (web, tema predefinito)", "tab = 'impostazioni'; render()", 40);
+        L.eq("Impostazioni: sezioni, temi, colori, sfondo, aspetto, accesso, messaggi, backup, aiuto, dati", ha(o,
+          "DE:Impostazioni", "DE:Tema", "DE:Predefinito", "DE:Mare", "DE:Sakura", "DE:Stelle", "DE:Aurora", "DE:Autunno", "DE:Neve", "DE:Icone degli abbonamenti con questo tema", "DE:Colori", "DE:Colore principale", "DE:Alpino", "DE:Blu", "DE:Lago", "DE:Indaco", "DE:Viola", "DE:Rosa", "DE:Rosso", "DE:Tramonto", "DE:Oro", "DE:Bosco", "DE:Grafite", "DE:Scegli un colore",
+          "DE:Sfondo", "DE:Del colore", "DE:Neutro", "DE:Caldo", "DE:L'ultimo cerchio colorato apre la tavolozza per un colore tutto tuo.", "DE:Aspetto", "DE:Chiaro", "DE:Scuro", "DE:Scegli tu se usare l'app chiara o scura.", "DE:Accesso", "DE:Nessuno", "DE:Codice",
+          "DE:Messaggi", "DE:Dove ricevere i soldi", "DE:Firma", "DE:Es. numero di telefono, IBAN o link di pagamento", "DE:Il tuo nome", "DE:Aggiungi numero", "DE:Numero di Luca", "DE:Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS.",
+          "DE:Backup", "DE:Esporta backup", "DE:Importa backup", "DE:Esporta pagamenti per Excel (CSV)", "DE:Aiuto", "DE:Guarda il video tutorial", "DE:Un video di meno di due minuti che spiega come usare l'app.", "DE:Dati", "DE:Carica dati di esempio", "DE:Cancella tutti i dati"), []);
+        L.check("Impostazioni: nome del colore corrente accanto a 'Colore principale', ultimo backup, versione e dati tecnici in una frase", o.de.filter((t) => t === "DE:Alpino").length >= 2 && o.de.some((t) => /DE:Ultimo backup: \S+ 10 giugno 2026\.$/.test(t)) && o.de.some((t) => /^DE:Remabo · versione web 3\.9 · funziona anche senza internet · schermo \d+\/\d+\/\d+$/.test(t)), o.de.filter((t) => /backup|versione/i.test(t)));
+        L.check("Impostazioni: il testo del segnaposto/etichetta dell'utente (firma, TWINT, numero di Luca) resta quello scritto", await ev(() => [$("set-sign").value, $("set-twint").value, document.querySelector("#view input[type=tel]").value]).then((r) => JSON.stringify(r) === JSON.stringify(["Anna", "079 111 22 33", "079 111 22 33"])));
+        // tema con sfondo scuro forzato e tema normale: frase col nome del tema
+        for (const [tema, forzato] of [["stelle", true], ["neve", false], ["mare", false]]) {
+          const q = await vedi(`Impostazioni (tema ${tema})`, `S.settings.theme = ${JSON.stringify(tema)}; tab = 'impostazioni'; render()`, 30);
+          L.check(`Impostazioni (tema ${tema}): nota col nome tradotto del tema${forzato ? " e 'sempre scuro'" : ""}`, q.de.some((t) => new RegExp(`^DE:DE:${cap(tema)}: colori, sfondo animato e icone degli abbonamenti in tema\\. Le animazioni si fermano se nel telefono hai attivato "Riduci movimento"\\.$`).test(t)) && (!forzato || q.de.some((t) => t === `DE:Il tema DE:${cap(tema)} è sempre scuro.`)) && (forzato || q.de.includes("DE:Scegli tu se usare l'app chiara o scura.")), q.de.filter((t) => /tema|Tema/.test(t)));
+        }
+        await ev(() => { S.settings.theme = "predefinito"; });
+        // colore su misura, sfondo e valori (dati) intatti
+        const cm = await ev(() => { S.settings.accent = "#123456"; S.settings.back = "tinta"; tab = "impostazioni"; render();
+          const r = { sub: [...document.querySelectorAll("#view .row .sub")].map((e) => e.textContent), titoli: [...document.querySelectorAll("#view .swatches button")].map((e) => e.title), aria: [...document.querySelectorAll("#view .swatches button")].map((e) => e.getAttribute("aria-label")), lab: document.querySelector("#view .swatches label").getAttribute("aria-label") };
+          const bk = [...document.querySelectorAll("#view .seg button")].find((e) => e.textContent === "DE:Neutro"); bk.click(); r.back = S.settings.back; const bt = [...document.querySelectorAll("#view .theme")].map((e) => e.dataset.theme); r.temi = bt;
+          const sw = document.querySelectorAll("#view .swatches button")[1]; sw.click(); r.accent = S.settings.accent; r.json = JSON.stringify(S.settings); return r; });
+        L.check("Impostazioni: 'Su misura' per un colore a scelta; i nomi dei colori sono nel titolo e nell'aria-label; i valori (neutro, #007AFF, id dei temi) non cambiano", cm.sub.includes("DE:Su misura") && cm.titoli[0] === "DE:Alpino" && cm.aria[1] === "DE:Blu" && cm.lab === "DE:Scegli un colore" && cm.back === "neutro" && cm.accent === "#007AFF" && cm.temi.join() === "predefinito,mare,sakura,stelle,aurora,autunno,neve" && !cm.json.includes("DE:"), cm);
+        await ev(() => { S.settings.accent = "#0F8A7A"; S.settings.back = "tinta"; });
+        // accesso: codice, impronta
+        await vedi("Impostazioni (accesso con codice)", "S.settings.lockMode = 'pin'; S.settings.pinHash = 'x'; S.settings.lockDelay = 60; tab = 'impostazioni'; render()", 30);
+        const ac = await ev(() => { const r = [...document.querySelectorAll("#view .secfoot")].map((e) => e.textContent), row = [...document.querySelectorAll("#view .row .link")].map((e) => e.textContent); return { r, row }; });
+        L.check("Impostazioni (codice): 'Cambia codice', 'Richiedi', Subito/1 min/5 min e la nota del codice di 4 cifre", ac.row.includes("DE:Cambia codice") && ac.r.includes("DE:All'apertura l'app chiede il codice di 4 cifre. Se lo dimentichi non si può recuperare: tieni un backup."), ac);
+        await vedi("Impostazioni (accesso con Face ID/impronta sul web)", "S.settings.lockMode = 'bio'; S.settings.pinHash = 'x'; S.settings.webauthnId = 'abc'; tab = 'impostazioni'; render()", 30);
+        const bi = await ev(() => [...document.querySelectorAll("#view .secfoot")].map((e) => e.textContent).filter((t) => /apertura/.test(t)));
+        L.check("Impostazioni (impronta sul web): nota in una frase con il nome dell'accesso", bi.length === 1 && /^DE:All'apertura l'app chiede DE:\S+ \(se non va, il codice di riserva\)\. Per cambiare devi prima sbloccare\.$/.test(bi[0]), bi);
+        await ev(() => { S.settings.lockMode = null; S.settings.pinHash = ""; S.settings.webauthnId = ""; S.settings.lockDelay = 0; tab = "impostazioni"; render(); });
+        const nb = await ev(() => [...document.querySelectorAll("#view .secfoot")].map((e) => e.textContent).filter((t) => /si apre direttamente/.test(t)));
+        L.check("Impostazioni (nessun blocco): nota unita da due frasi ('L'app si apre direttamente.' + 'X qui non è disponibile: usa il codice.')", nb.length === 1 && /^DE:L'app si apre direttamente\. DE:DE:\S+ qui non è disponibile: usa il codice\.$/.test(nb[0]), nb);
+        // CSV: intestazioni in italiano (decisione), nome del file intatto, contenuto senza testo tradotto
+        const csv = await ev(() => { const t = paymentsCSV(); return { h: t.split("\r\n")[0], nome: [...document.querySelectorAll("x")].length, de: t.includes("DE:") }; });
+        L.check("CSV: intestazioni sempre in italiano e nessun testo tradotto nel file", csv.h === "﻿Mese;Persona;Abbonamento;Importo CHF;Pagato il" && csv.de === false, csv);
+        const fl = await ev(() => { const salvati = []; window.saveFile = (n, m, c) => salvati.push(n); const a = [...document.querySelectorAll("#view .row .link")]; const esp = a.find((e) => e.textContent === "DE:Esporta pagamenti per Excel (CSV)"); esp.parentElement.click(); const j = S.settings.lastBackup; return { n: salvati, ok: typeof j === "string" }; });
+        L.check("CSV: l'azione 'Esporta pagamenti per Excel (CSV)' usa un nome di file italiano fisso", Array.isArray(fl.n) && (fl.n.length === 0 || /^Remabo-pagamenti-\d{4}-\d{2}-\d{2}\.csv$/.test(fl.n[0])), fl);
+      }
+      // dati cancellati / dati di esempio
+      {
+        const r = await ev(() => { tab = "impostazioni"; render(); const rows = () => [...document.querySelectorAll("#view .row")]; const carica = rows().find((x) => /Carica dati di esempio/.test(x.textContent)); const a = [carica.textContent]; carica.click(); a.push(rows().find((x) => /Sostituisce/.test(x.textContent)).textContent); return a; });
+        L.eq("Impostazioni: 'Carica dati di esempio' chiede conferma (secondo testo)", r, ["DE:Carica dati di esempio", "DE:Sostituisce i tuoi dati: tocca di nuovo"]);
+        const s2 = await ev(() => { loadSample(); const a = [$("toast").textContent, JSON.stringify(S).includes("DE:"), S.subs.map((x) => x.name).join(",")]; return a; });
+        L.eq("loadSample: avviso tradotto, nomi di esempio dei servizi e nessun testo tradotto nei dati", s2, ["DE:Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni", false, "Spotify Family,Netflix,Disney+,iCloud+ 2 TB,Microsoft 365 Family"]);
+        const w = await ev(() => { tab = "impostazioni"; render(); const rows = () => [...document.querySelectorAll("#view .row")]; const c = rows().find((x) => /Cancella tutti i dati/.test(x.textContent)); const a = [c.textContent]; c.click(); const c2 = rows().find((x) => /Tocca di nuovo per cancellare tutto/.test(x.textContent)); a.push(c2.textContent); c2.click(); a.push($("toast").textContent, S.subs.length, JSON.stringify(S).includes("DE:")); return a; });
+        L.eq("Impostazioni: 'Cancella tutti i dati' (testo, secondo tocco, avviso) e i dati restano senza testo tradotto", w, ["DE:Cancella tutti i dati", "DE:Tocca di nuovo per cancellare tutto", "DE:Dati cancellati", 0, false]);
+        await ev((d) => { S.subs = d.subs; S.reminders = d.reminders; S.payments = d.payments; S.contacts = d.contacts; save(); render(); }, dati);
+      }
+      L.check("area d, pagina web (de finto): nessun errore in console", p.errors.length === 0, p.errors);
+
+      // Android: sezioni che ci sono solo li' (notifiche, sollecito, importi nascosti, import/export), blocco con impronta, file di backup
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH", serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] });
+      const q = await ctx.newPage(); const erroriQ = []; q.on("pageerror", (e) => erroriQ.push(e.message));
+      const dA = JSON.parse(JSON.stringify(dati)); Object.assign(dA.settings, { lock: false, lockMode: null, hideNotif: true });
+      await q.addInitScript(([seed]) => { const st = { d: seed }; window.__sched = []; window.__saveOk = true; window.__notifOk = false; window.__files = [];
+        window.Android = { loadData: () => st.d, saveData: (j) => { if (!window.__saveOk) throw new Error("pieno"); st.d = j; return true; }, scheduleAll: (j) => window.__sched.push(j), setPrivacy() {}, vibrate() {}, setBars() {}, isNightMode: () => false,
+          notificationsAllowed: () => window.__notifOk, requestNotifications() { window.__notifOk = true; }, takePending: () => "[]", hasLock: () => true, authenticate() {}, openUrl() {}, copy() {}, saveFile(n) { window.__files.push(n); }, openFile() {} }; }, [JSON.stringify(dA)]);
+      await q.clock.install({ time: new Date("2026-06-15T10:00:00+02:00") });
+      await q.goto(url); await q.waitForSelector("#tabbar button");
+      const evq = (fn, arg) => q.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+      await evq((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; setLang("de"); }, chiavi);
+      const raccogliQ = () => evq(() => { const r = []; const roots = ["#top", "#view", "#tabbar"]; if (!$("sheet").hidden) roots.push("#sheet");
+        for (const s of roots) { const root = document.querySelector(s); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (t) r.push(t); }
+          for (const a of ["placeholder", "aria-label", "title"]) for (const e of root.querySelectorAll(`[${a}]`)) r.push(e.getAttribute(a)); } return r; });
+      {
+        await evq(() => { tab = "impostazioni"; render(); });
+        const a = await raccogliQ();
+        const nt = nonTradotte(a);
+        L.check("Impostazioni (Android): ogni testo passa dal dizionario", nt.length === 0, nt.slice(0, 8));
+        L.eq("Impostazioni (Android): sollecito, importi nascosti, backup, aiuto, versione e il nome dell'accesso 'Impronta'", ["DE:Sollecito automatico", "DE:No", "DE:3 g", "DE:14 g", "DE:Nascondi importi nelle notifiche", "DE:Le notifiche non mostrano nomi né importi (nemmeno sullo schermo bloccato): apri l'app per i dettagli.", "DE:5 giorni dopo il promemoria, se qualcuno non ha ancora pagato, ricevi una notifica con chi manca. Se hanno pagato tutti, non arriva.", "DE:Impronta", "DE:Remabo per Android · versione 3.9", "DE:I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono. DE:Ultimo backup: " + (await evq(() => fmtDate(new Date(S.settings.lastBackup)))) + "."].filter((x) => !a.includes(x)), []);
+        await evq(() => { S.settings.hideNotif = false; S.settings.fu = 0; render(); });
+        const b2 = await raccogliQ();
+        L.check("Impostazioni (Android): notifiche con nomi e 'Nessun sollecito'", b2.includes("DE:Le notifiche mostrano nomi e importi, anche sullo schermo bloccato. Consigliato spegnerle se altri vedono il tuo telefono.") && b2.includes("DE:Nessun sollecito: ricevi solo il promemoria."), b2.filter((t) => /notific|sollecit/i.test(t)));
+        await evq(() => { S.settings.lockMode = "bio"; S.settings.pinHash = "x"; S.settings.lock = true; render(); });
+        const b3 = await raccogliQ();
+        L.check("Impostazioni (Android, impronta): la nota non cita il telefono in pezzi", b3.includes("DE:All'apertura l'app chiede l'impronta, il volto o il PIN del telefono. Per cambiare devi prima sbloccare."), b3.filter((t) => /apertura/.test(t)));
+        await evq(() => { S.settings.lockMode = null; S.settings.pinHash = ""; S.settings.lock = false; render(); });
+        // Promemoria su Android: permesso, nota delle notifiche, anteprima
+        await evq(() => { tab = "promemoria"; render(); });
+        const c1 = await raccogliQ();
+        L.check("Promemoria (Android): 'Attiva le notifiche' e la sua spiegazione quando manca il permesso", c1.includes("DE:Attiva le notifiche") && c1.includes("DE:Serve il tuo permesso perché l'app possa avvisarti nei giorni scelti.") && !c1.includes("DE:Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app."), c1.filter((t) => /notific/i.test(t)));
+        await evq(() => { window.__notifOk = true; render(); });
+        const c2 = await raccogliQ();
+        L.check("Promemoria (Android): nota sulle notifiche ad app chiusa", c2.includes("DE:Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato."), c2.filter((t) => /notific/i.test(t)));
+        const c3 = await evq(() => { editReminder(S.reminders[0]); const r = [...document.querySelectorAll("#sheet .secfoot")].map((e) => e.textContent); closeSheet(); return r; });
+        L.check("Promemoria (Android): anteprima con la nota sui pulsanti della notifica", c3.includes("DE:Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”."), c3);
+        // backup: file non valido, backup vecchio, importa e spazio pieno
+        const errori = await evq(() => { const r = []; tab = "impostazioni"; render(); openBackup();
+          const prova = (t) => { window.__onFile(t); r.push($("toast").textContent); };
+          prova("non è json"); prova(JSON.stringify({ v: 2 })); prova("{\"v\":1,\"subs\":[],\"x\":" + "[".repeat(60) + "]".repeat(60) + "}"); return r; });
+        L.eq("Importa backup: i tre messaggi di errore (file non valido, formato, troppo annidato)", errori, ["DE:Questo file non è un backup di Remabo", "DE:Questo file non è un backup di Remabo", "DE:Questo file non è un backup di Remabo (troppo annidato)"]);
+        const imp = await evq(() => { tab = "impostazioni"; render(); openBackup(); const bk = { v: 1, exportedAt: new Date(2026, 4, 20, 12).toISOString(), subs: [{ id: "x1", name: "Netflix", cat: "video", total: 10, cycle: 1, renewal: 1, split: "rate", members: [], history: [], createdAt: new Date(2026, 0, 1).toISOString() }], payments: { "2026-05": { "x1|luca": { on: new Date(2026, 4, 6).toISOString(), amount: 5 } } }, reminders: [], contacts: {}, settings: {} };
+          window.__onFile(JSON.stringify(bk)); const r = { foglio: [...document.querySelectorAll("#sheet .secfoot")].map((e) => e.textContent), titolo: $("shTitle").textContent, salva: $("shSave").textContent, annulla: $("shCancel").textContent }; return r; });
+        L.eq("Importa backup: foglio con data, conteggi e testo del pulsante 'Sostituisci'", imp, { foglio: [`DE:Backup del ${await evq(() => fmtDate(new Date(2026, 4, 20, 12)))}: 1 abbonamenti, 1 pagamenti e 0 promemoria.`, "DE:Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."], titolo: "DE:Importa backup", salva: "DE:Sostituisci", annulla: "DE:Annulla" });
+        const ok = await evq(() => { sheetSave(); const a = [$("toast").textContent, S.subs.length, JSON.stringify(S).includes("DE:")]; return a; });
+        L.eq("Importa backup: 'Backup importato', i dati nuovi, senza testo tradotto", ok, ["DE:Backup importato", 1, false]);
+        const pieno = await evq(() => { const orig = Storage.prototype.setItem; tab = "impostazioni"; render(); openBackup(); window.__onFile(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: {} })); window.__saveOk = false; Storage.prototype.setItem = () => { throw new Error("pieno"); }; try { sheetSave(); } finally { Storage.prototype.setItem = orig; window.__saveOk = true; } return [$("toast").textContent]; });
+        L.eq("Importa backup con spazio pieno: avviso 'NON salvato' tradotto", pieno, ["DE:Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"]);
+        const senzaData = await evq(() => { window.__saveOk = true; tab = "impostazioni"; render(); openBackup(); window.__onFile(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: {} })); const r = [...document.querySelectorAll("#sheet .secfoot")].map((e) => e.textContent); closeSheet(); return r[0]; });
+        L.eq("Importa backup senza data: 'data sconosciuta' tradotta dentro la frase", senzaData, "DE:Backup del DE:data sconosciuta: 0 abbonamenti, 0 pagamenti e 0 promemoria.");
+        const exp = await evq(() => { tab = "impostazioni"; render(); const rows = [...document.querySelectorAll("#view .row .link")]; rows.find((e) => e.textContent === "DE:Esporta backup").parentElement.click(); rows.find((e) => e.textContent === "DE:Esporta pagamenti per Excel (CSV)").parentElement.click(); return window.__files; });
+        L.check("Esporta backup e CSV: nomi dei file in italiano e fissi", exp.length === 2 && /^Remabo-backup-\d{4}-\d{2}-\d{2}\.json$/.test(exp[0]) && /^Remabo-pagamenti-\d{4}-\d{2}-\d{2}\.csv$/.test(exp[1]), exp);
+      }
+      L.check("area d, pagina Android (de finto): nessun errore JS", erroriQ.length === 0, erroriQ);
+      await ctx.close();
+
     } finally { await b.close(); srv.close(); }
   }
 
