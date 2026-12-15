@@ -1826,7 +1826,7 @@ function renderStats(v) {
     [...st.values()].map((e) => ({ ...e, avg: e.delays.length ? e.delays.reduce((a, b) => a + b, 0) / e.delays.length : 0 }))
       .sort((a, b) => a.unpaid - b.unpaid || a.avg - b.avg).forEach((x) => {
         const r = el("div", "row"), gg = el("div", "grow"); gg.append(el("div", null, x.name)); gg.firstChild.style.fontWeight = "700";
-        gg.append(el("div", "sub" + (x.unpaid ? " late" : ""), x.unpaid ? T("{0} pagamenti · {1} scaduti non pagati", x.delays.length, x.unpaid) : T("{0} pagamenti", x.delays.length)));
+        gg.append(el("div", "sub" + (x.unpaid ? " late" : ""), Tn(x.delays.length, "{0} pagamento", "{0} pagamenti") + (x.unpaid ? " · " + Tn(x.unpaid, "{0} scaduto non pagato", "{0} scaduti non pagati") : "")));
         const dd = Math.round(x.avg);
         r.append(gg, el("span", "badge " + (!x.delays.length ? "mid" : x.avg < 1 ? "ok" : x.avg > 7 ? "bad" : "mid"), !x.delays.length ? "—" : x.avg < 1 ? T("Puntuale") : Tn(dd, "in media {0} giorno dopo", "in media {0} giorni dopo")));
         g4.append(r);
@@ -1989,7 +1989,7 @@ function editReminder(rem) {
         }
         body.append(ge);
         const l2 = lastOcc(spec());
-        body.append(el("div", "secfoot", d.endMode === "mai" ? T("Continua finché non lo metti in pausa o lo elimini.") : !l2 ? T("Con questa data non arriva nessun avviso: scegline una più avanti.") : T("Ultimo avviso: {0}.", fmtDate(l2)) + " " + (sequence(spec()).filter((x) => x > now()).length ? T("Ne restano {0}, poi si ferma da solo.", sequence(spec()).filter((x) => x > now()).length) : T("Il promemoria è già finito."))));
+        body.append(el("div", "secfoot", d.endMode === "mai" ? T("Continua finché non lo metti in pausa o lo elimini.") : !l2 ? T("Con questa data non arriva nessun avviso: scegline una più avanti.") : T("Ultimo avviso: {0}.", fmtDate(l2)) + " " + (sequence(spec()).filter((x) => x > now()).length ? Tn(sequence(spec()).filter((x) => x > now()).length, "Ne resta {0}, poi si ferma da solo.", "Ne restano {0}, poi si ferma da solo.") : T("Il promemoria è già finito."))));
       }
       // fine settimana
       body.append(el("div", "sechead", T("Se cade di sabato o domenica")));
@@ -2197,8 +2197,9 @@ function openBackup() {
     if (tooDeep(j)) { toast(T("Questo file non è un backup di Remabo (troppo annidato)")); return; }
     dropBadKeys(j);
     const when = j.exportedAt ? fmtDate(new Date(j.exportedAt)) : T("data sconosciuta");
+    const nPay = Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0);
     openSheet(T("Importa backup"), (body) => {
-      body.append(el("div", "secfoot", T("Backup del {0}: {1} abbonamenti, {2} pagamenti e {3} promemoria.", when, j.subs.length, Object.values(j.payments || {}).reduce((a, o) => a + (o && typeof o === "object" ? Object.keys(o).length : 0), 0), (j.reminders || []).length)),
+      body.append(el("div", "secfoot", T("Backup del {0}: {1}, {2} e {3}.", when, Tn(j.subs.length, "{0} abbonamento", "{0} abbonamenti"), Tn(nPay, "{0} pagamento", "{0} pagamenti"), T("{0} promemoria", (j.reminders || []).length))),
         el("div", "secfoot", T("Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup.")));
     }, () => { const keep = lockOnly(S.settings), seen = S.settings.tutorialSeen; const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt;
       if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyTheme(); toast(save() ? T("Backup importato") : T("Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta")); }, T("Sostituisci"));

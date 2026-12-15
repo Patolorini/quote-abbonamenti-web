@@ -446,11 +446,25 @@ function confrontaRegistri(atteso, ottenuto) {
         const o = await vedi("Statistiche (web)", "tab = 'statistiche'; render()", 12);
         L.eq("Statistiche: titolo, KPI, titoli delle sezioni, legenda con i nomi dei tipi tradotti (catName), grafico, plurali di 'in media N giorno/giorni dopo' (Tn)", ha(o, "DE:Statistiche", "DE:La tua parte", "DE:al mese", "DE:La tua spesa per tipo", "DE:Video", "DE:Musica", "DE:Cloud", "DE:Incassi degli ultimi 6 mesi (CHF)", "DE:Incassato", "DE:Mancante", "DE:Puntualità", "DE:Più cari (al mese)", "DE:Il ritardo si conta dalla scadenza: il giorno del primo promemoria del mese.", "DE:in media 1 giorno dopo"), []);
         L.check("Statistiche: il KPI mensile e annuale (un testo ciascuno, valori intatti)", o.de.some((t) => /^DE:CHF [\d.]+ all'anno ·$/.test(t)) && o.de.some((t) => /^DE:risparmi CHF [\d.]+$/.test(t)) && o.de.some((t) => /^DE:In tutto ≈ CHF [\d.]+ al mese$/.test(t)), o.de.slice(0, 20));
-        L.check("Statistiche: 'N pagamenti · M scaduti non pagati' in un'unica frase e il grafico ha il suo aria-label", o.de.some((t) => /^DE:\d+ pagamenti(?: · \d+ scaduti non pagati)?$/.test(t)) && o.de.includes("DE:La tua spesa per tipo") && o.de.includes("DE:Incassi degli ultimi 6 mesi"), o.de.filter((t) => /pagament/.test(t)));
+        L.check("Statistiche: 'N pagamenti · M scaduti non pagati' in un'unica frase e il grafico ha il suo aria-label", o.de.some((t) => /^DE:\d+ pagament[oi](?: · DE:\d+ scadut[oi] non pagat[oi])?$/.test(t)) && o.de.includes("DE:La tua spesa per tipo") && o.de.includes("DE:Incassi degli ultimi 6 mesi"), o.de.filter((t) => /pagament/.test(t)));
         L.eq("Statistiche (it): il testo italiano di sempre (plurale 'giorno'/'giorni' e legenda in italiano)", [o.it.includes("in media 1 giorno dopo"), o.it.includes("Video"), o.it.includes("Più cari (al mese)")], [true, true, true]);
         // senza abbonamenti: stato vuoto
         const v = await ev(() => { const sv = S.subs; S.subs = []; tab = "statistiche"; render(); const r = [...document.querySelectorAll("#view .empty b, #view .empty span, #view .empty button")].map((e) => e.textContent); S.subs = sv; render(); return r; });
         L.eq("Statistiche vuote (de finto): titolo, testo e pulsante", v, ["DE:Ancora niente da mostrare", "DE:Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale.", "DE:Prova con dati di esempio"]);
+      }
+      // plurali corretti (giro 3e): Statistiche "N pagamento/i · M scaduto/i non pagato/i" e "Ne resta/restano N"
+      {
+        const st = await ev(() => { setLang("it"); const sv = [S.subs, S.payments]; const out = [];
+          const prova = (pag) => { S.subs = [{ ...sv[0][0], members: [{ name: "Marta", share: 5 }], createdAt: new Date(2026, 4, 1, 12).toISOString(), startDay: "2026-05-01", renewalAlert: false }]; S.payments = pag; tab = "statistiche"; render(); return [...document.querySelectorAll("#view .row .sub")].map((e) => e.textContent).filter((t) => /pagament/.test(t)); };
+          out.push(prova({ "2026-05": { "s1|marta": { on: new Date(2026, 4, 6, 9).toISOString(), amount: 5 } } }));
+          out.push(prova({ "2026-05": { "s1|marta": { on: new Date(2026, 4, 6, 9).toISOString(), amount: 5 } }, "2026-06": { "s1|marta": { on: new Date(2026, 5, 6, 9).toISOString(), amount: 5 } } }));
+          out.push(prova({}));
+          S.subs = sv[0]; S.payments = sv[1]; setLang("de"); return out; });
+        L.eq("Statistiche (it): 1 pagamento / 1 scaduto non pagato, 2 pagamenti, 0 pagamenti / 1 scaduto (Tn)", st, [["1 pagamento · 1 scaduto non pagato"], ["2 pagamenti"], ["0 pagamenti · 2 scaduti non pagati"]]);
+        const nr = await ev(() => { setLang("it"); const sv = S.reminders; const out = [];
+          for (const cnt of [3, 4, 2]) { S.reminders = [{ id: "rz", on: true, all: true, subs: [], rep: "mese", day: 5, h: 9, m: 0, we: "no", label: "", endMode: "dopo", endCount: cnt, endDate: null, start: new Date(2026, 4, 1).toISOString(), onceY: 2026, onceM: 5 }]; editReminder(S.reminders[0]); out.push([...document.querySelectorAll("#sheet .secfoot")].map((e) => e.textContent).filter((t) => /Ultimo avviso/.test(t))[0]); closeSheet(); }
+          S.reminders = sv; setLang("de"); return out; });
+        L.check("Promemoria (it): 'Ne resta 1' / 'Ne restano 2' / il promemoria gia' finito (Tn)", /Ne resta 1, poi si ferma da solo\.$/.test(nr[0]) && /Ne restano 2, poi si ferma da solo\.$/.test(nr[1]) && /Il promemoria è già finito\.$/.test(nr[2]), nr);
       }
       // Promemoria: elenco e calendario
       {
@@ -533,8 +547,8 @@ function confrontaRegistri(atteso, ottenuto) {
         // CSV: intestazioni in italiano (decisione), nome del file intatto, contenuto senza testo tradotto
         const csv = await ev(() => { const t = paymentsCSV(); return { h: t.split("\r\n")[0], nome: [...document.querySelectorAll("x")].length, de: t.includes("DE:") }; });
         L.check("CSV: intestazioni sempre in italiano e nessun testo tradotto nel file", csv.h === "﻿Mese;Persona;Abbonamento;Importo CHF;Pagato il" && csv.de === false, csv);
-        const fl = await ev(() => { const salvati = []; window.saveFile = (n, m, c) => salvati.push(n); const a = [...document.querySelectorAll("#view .row .link")]; const esp = a.find((e) => e.textContent === "DE:Esporta pagamenti per Excel (CSV)"); esp.parentElement.click(); const j = S.settings.lastBackup; return { n: salvati, ok: typeof j === "string" }; });
-        L.check("CSV: l'azione 'Esporta pagamenti per Excel (CSV)' usa un nome di file italiano fisso", Array.isArray(fl.n) && (fl.n.length === 0 || /^Remabo-pagamenti-\d{4}-\d{2}-\d{2}\.csv$/.test(fl.n[0])), fl);
+        const fl = await ev(() => { const salvati = []; const orig = window.saveFile; window.saveFile = (n, m, c) => salvati.push(n); try { const a = [...document.querySelectorAll("#view .row .link")]; const esp = a.find((e) => e.textContent === "DE:Esporta pagamenti per Excel (CSV)"); esp.parentElement.click(); } finally { window.saveFile = orig; } return salvati; });
+        L.check("CSV: 'Esporta pagamenti per Excel (CSV)' chiama saveFile una volta, con un nome di file italiano fisso (fallisce se saveFile non e' intercettato)", fl.length === 1 && /^Remabo-pagamenti-\d{4}-\d{2}-\d{2}\.csv$/.test(fl[0]), fl);
       }
       // dati cancellati / dati di esempio
       {
@@ -591,13 +605,18 @@ function confrontaRegistri(atteso, ottenuto) {
         L.eq("Importa backup: i tre messaggi di errore (file non valido, formato, troppo annidato)", errori, ["DE:Questo file non è un backup di Remabo", "DE:Questo file non è un backup di Remabo", "DE:Questo file non è un backup di Remabo (troppo annidato)"]);
         const imp = await evq(() => { tab = "impostazioni"; render(); openBackup(); const bk = { v: 1, exportedAt: new Date(2026, 4, 20, 12).toISOString(), subs: [{ id: "x1", name: "Netflix", cat: "video", total: 10, cycle: 1, renewal: 1, split: "rate", members: [], history: [], createdAt: new Date(2026, 0, 1).toISOString() }], payments: { "2026-05": { "x1|luca": { on: new Date(2026, 4, 6).toISOString(), amount: 5 } } }, reminders: [], contacts: {}, settings: {} };
           window.__onFile(JSON.stringify(bk)); const r = { foglio: [...document.querySelectorAll("#sheet .secfoot")].map((e) => e.textContent), titolo: $("shTitle").textContent, salva: $("shSave").textContent, annulla: $("shCancel").textContent }; return r; });
-        L.eq("Importa backup: foglio con data, conteggi e testo del pulsante 'Sostituisci'", imp, { foglio: [`DE:Backup del ${await evq(() => fmtDate(new Date(2026, 4, 20, 12)))}: 1 abbonamenti, 1 pagamenti e 0 promemoria.`, "DE:Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."], titolo: "DE:Importa backup", salva: "DE:Sostituisci", annulla: "DE:Annulla" });
+        L.eq("Importa backup: foglio con data, conteggi e testo del pulsante 'Sostituisci'", imp, { foglio: [`DE:Backup del ${await evq(() => fmtDate(new Date(2026, 4, 20, 12)))}: DE:1 abbonamento, DE:1 pagamento e DE:0 promemoria.`, "DE:Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup."], titolo: "DE:Importa backup", salva: "DE:Sostituisci", annulla: "DE:Annulla" });
         const ok = await evq(() => { sheetSave(); const a = [$("toast").textContent, S.subs.length, JSON.stringify(S).includes("DE:")]; return a; });
         L.eq("Importa backup: 'Backup importato', i dati nuovi, senza testo tradotto", ok, ["DE:Backup importato", 1, false]);
         const pieno = await evq(() => { const orig = Storage.prototype.setItem; tab = "impostazioni"; render(); openBackup(); window.__onFile(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: {} })); window.__saveOk = false; Storage.prototype.setItem = () => { throw new Error("pieno"); }; try { sheetSave(); } finally { Storage.prototype.setItem = orig; window.__saveOk = true; } return [$("toast").textContent]; });
         L.eq("Importa backup con spazio pieno: avviso 'NON salvato' tradotto", pieno, ["DE:Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"]);
         const senzaData = await evq(() => { window.__saveOk = true; tab = "impostazioni"; render(); openBackup(); window.__onFile(JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: {} })); const r = [...document.querySelectorAll("#sheet .secfoot")].map((e) => e.textContent); closeSheet(); return r[0]; });
-        L.eq("Importa backup senza data: 'data sconosciuta' tradotta dentro la frase", senzaData, "DE:Backup del DE:data sconosciuta: 0 abbonamenti, 0 pagamenti e 0 promemoria.");
+        L.eq("Importa backup senza data: 'data sconosciuta' tradotta dentro la frase", senzaData, "DE:Backup del DE:data sconosciuta: DE:0 abbonamenti, DE:0 pagamenti e DE:0 promemoria.");
+        const conta = await evq(() => { setLang("it"); const r = []; for (const [ns, np, nr] of [[0, 0, 0], [1, 1, 1], [2, 2, 2], [1, 2, 0]]) { tab = "impostazioni"; render(); openBackup();
+          const pay = {}; for (let i = 0; i < np; i++) { pay["2026-0" + (i + 1)] = { ["x|p" + i]: { on: new Date(2026, 0, 5).toISOString(), amount: 1 } }; }
+          window.__onFile(JSON.stringify({ v: 1, exportedAt: new Date(2026, 4, 20, 12).toISOString(), subs: Array.from({ length: ns }, (_, i) => ({ id: "z" + i, name: "N" + i })), payments: pay, reminders: Array.from({ length: nr }, (_, i) => ({ id: "q" + i })), contacts: {}, settings: {} }));
+          r.push([...document.querySelectorAll("#sheet .secfoot")][0].textContent.replace(/^Backup del [^:]+: /, "")); closeSheet(); } setLang("de"); return r; });
+        L.eq("Importa backup (it): conteggi con 0, 1, 2 (Tn per abbonamenti e pagamenti: '1 abbonamento', '1 pagamento'; 'promemoria' invariabile)", conta, ["0 abbonamenti, 0 pagamenti e 0 promemoria.", "1 abbonamento, 1 pagamento e 1 promemoria.", "2 abbonamenti, 2 pagamenti e 2 promemoria.", "1 abbonamento, 2 pagamenti e 0 promemoria."]);
         const exp = await evq(() => { tab = "impostazioni"; render(); const rows = [...document.querySelectorAll("#view .row .link")]; rows.find((e) => e.textContent === "DE:Esporta backup").parentElement.click(); rows.find((e) => e.textContent === "DE:Esporta pagamenti per Excel (CSV)").parentElement.click(); return window.__files; });
         L.check("Esporta backup e CSV: nomi dei file in italiano e fissi", exp.length === 2 && /^Remabo-backup-\d{4}-\d{2}-\d{2}\.json$/.test(exp[0]) && /^Remabo-pagamenti-\d{4}-\d{2}-\d{2}\.csv$/.test(exp[1]), exp);
       }
