@@ -1,7 +1,7 @@
 # Dubbi iOS (en)
 
 - "Tocca due volte per segnare come (non) pagato" → "Double-tap to mark as (un)paid" → è un suggerimento di VoiceOver: "double-tap" è il gesto ufficiale Apple, non "tap" come nel glossario.
-- "Usa il codice del telefono" → "Use phone passcode" → titolo del pulsante di riserva di Face ID/Touch ID; "phone passcode" distingue dal "passcode" dell'app (stesso criterio in "…o il codice del telefono").
+- RISOLTO: "Usa il codice del telefono" → "Use iPhone passcode" (e "(or your iPhone passcode)" nel testo del blocco) → "iPhone passcode" è il termine Apple naturale per il codice del dispositivo e lo distingue dal "passcode" (codice di riserva) dell'app. Titolo del pulsante di riserva di Face ID/Touch ID.
 - "L'app si apre con la schermata d'entrata" → "opens on the welcome screen" → in Lock.swift è la schermata iniziale senza blocco; "welcome screen" è la resa più naturale.
 - "A {0} il {1} è {2}." → "In {0}, day {1} is a {2}." → nel web c'è "{1} is a" con {1} giorno nudo; qui ho aggiunto "day" (come "Day {0}" del glossario) per leggibilità. Senza <b> perché la chiave iOS non li ha.
 - "in media {0} {1} dopo" / "in ritardo di {0} {1} · {2}" / "{0} {1} prima" → "on average {0} {1} after" / "{0} {1} late · {2}" / "{0} {1} before" → {1} è la parola "day/days" (chiavi "giorno"/"giorni"), ordine invariato.
@@ -9,7 +9,13 @@
 - "Tema {0}" → "{0} theme" → etichetta VoiceOver; {0} è il nome del tema (es. "Forest theme").
 - "{0} di {1}{2}, …" → "{0} for {1}{2}, …" → "Netflix for March", "di" con il mese suona male in inglese; {2} è l'anno già preceduto da spazio.
 - "Numero troppo lungo: al massimo {0} cifre" → "Number too long: {0} digits at most".
-- "Mese;Persona;…" (intestazione CSV) → tradotta in inglese, separatore ";" invariato. Da verificare se l'intestazione deve restare uguale al web.
+- RISOLTO: "Mese;Persona;…" (intestazione CSV) → per decisione del coordinatore l'intestazione dell'export RESTA IN ITALIANO in tutte le lingue (come sul web): la chiave resta com'è nel file (traduzione inglese presente ma NON verrà usata).
 - Chiavi 3 g / 5 g / 7 g / 14 g → "3 d" ecc. (tabella 2.1 del glossario, "{0} d").
 - Tutte le 5 chiavi con "1 …" singolare (1 minuto, 1 persona in ritardo, 1 mese passato non pagato) tradotte al singolare.
 - Le chiavi duplicate nell'elenco (giorni, giorno, "Tocca due volte per segnare come pagato") compaiono una sola volta nel JSON (59 chiavi uniche su 64 voci).
+- RISOLTO (revisione): "A {0} l'ultimo giorno è il {1} ({2})." → aggiunta la virgola ("In {0}, the last day is day {1} ({2})."), come sul web.
+- RISOLTO (revisione): "tua {0}" → "your share {0}" (prima "your {0}" = "your CHF 5.75", incomprensibile); allineato a de/fr/es e al termine "share" del glossario.
+- RISOLTO (revisione): "da pagare" (VoiceOver) → "unpaid" (prima "to pay"), in contrasto naturale con "paid on {0}".
+- RISOLTO (revisione): "{0} di {1}{2}, {3}, da pagare, {4} giorni di ritardo" → "{0} for {1}{2}, {3}, unpaid, days late: {4}" (il codice passa sempre "giorni": "1 days late" sarebbe sbagliato, la forma "days late: N" regge ogni numero).
+- RISOLTO (revisione): "schermata di blocco" → "Lock Screen" (nome Apple, maiuscolo); "Video non disponibile" → "Video unavailable"; "Numero troppo lungo: …" → "{0} digits max"; frasi sui mesi passati, sul backup e sulle notifiche riformulate in inglese più naturale.
+- APERTO: in SettingsView.swift:264 la parte " Se attivi il blocco dell'app, vengono nascosti." è concatenata nel codice e non è nell'elenco (chiave "string-non-localizzabile"): resterà in italiano finché non diventa una chiave a parte. Frase suggerita in inglese: " If you turn on app lock, they're hidden."
