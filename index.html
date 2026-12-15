@@ -1256,7 +1256,7 @@ function buildScheduleRaw() {
       from = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
       const at = alertDate(c, s.notice, s.alertDays || 3), dl = cancelDeadline(c, s.notice);
       if (at > n) list.push({ at: +at, title: hide ? T("Un abbonamento si rinnova {0}", fmtShort(c)) : T("{0} si rinnova {1}", s.name, fmtShort(c)),
-        body: hide ? T("Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", fmtDate(dl)) : s.notice ? T("Costo {0}. Per disdire hai tempo fino a {1} (preavviso di {2} giorni).", price, fmtDate(dl), s.notice) : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", price, fmtDate(dl)), actions: [] });
+        body: hide ? T("Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", fmtDate(dl)) : s.notice ? Tn(s.notice, "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", price, fmtDate(dl)) : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", price, fmtDate(dl)), actions: [] });
     }
   }
   return list.filter((x) => x.at > +n).sort((a, b) => a.at - b.at).slice(0, 60);
@@ -1299,12 +1299,15 @@ function setTop(title, ...buttons) {
 function topBtn(text, onClick, big, label) { const b = el("button", "iconbtn" + (big ? " big" : ""), text); if (label) b.setAttribute("aria-label", label); b.addEventListener("click", onClick); return b; }
 /** Testi fissi del guscio: nell'HTML sono vuoti e si scrivono qui (a ogni render, cosi' seguono la lingua). Sblocca e Salva non ci sono: li scrivono showLock/showIntro e openSheet. */
 function shellTexts() {
-  $("tabbar").setAttribute("aria-label", T("Schede"));
-  $("shCancel").textContent = T("Annulla");
-  $("lock").setAttribute("aria-label", T("Sblocco di Remabo"));
-  $("usePinBtn").textContent = T("Usa il codice");
-  $("lockNote").textContent = T("I tuoi dati restano solo su questo telefono.");
-  $("tut").setAttribute("aria-label", T("Come funziona"));
+  // scrive solo se il valore cambia: a ogni render() non si toccano i nodi gia' giusti (niente rumore per gli screen reader, il focus resta dov'e')
+  const attr = (id, name, v) => { const e = $(id); if (e.getAttribute(name) !== v) e.setAttribute(name, v); };
+  const txt = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+  attr("tabbar", "aria-label", T("Schede"));
+  txt("shCancel", T("Annulla"));
+  attr("lock", "aria-label", T("Sblocco di Remabo"));
+  txt("usePinBtn", T("Usa il codice"));
+  txt("lockNote", T("I tuoi dati restano solo su questo telefono."));
+  attr("tut", "aria-label", T("Come funziona"));
 }
 function render() {
   shellTexts(); applyTheme(); renderTabbar();

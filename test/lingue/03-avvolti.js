@@ -251,7 +251,7 @@ function confrontaRegistri(atteso, ottenuto) {
 
       const chiavi = ["Ciao {0}! Quote abbonamenti di {1} {2}:", "Ciao {0}! Quote abbonamenti ancora da pagare:", "Mesi passati ancora da pagare:", "Totale: {0}.", "Era da pagare entro {0}.", "Puoi mandarmeli qui: {0}. Grazie!", "Puoi mandarmeli quando riesci? Grazie!",
         "Da incassare: {0}", "Tocca per segnare chi ha pagato.", "Quote da incassare", "Apri l'app per vedere chi deve pagare.", "Segna tutto pagato", "{0} ha pagato", "Hanno pagato tutti", "Ancora da incassare: {0}", "Ancora da incassare", "Tocca per mandare un sollecito.", "Apri l'app per mandare un sollecito.",
-        "La prova di {0} finisce {1}", "{0} si rinnova {1}", "Un abbonamento si rinnova {0}", "Costo {0}. Se vuoi disdire, fallo entro {1}.", "Costo {0}. Per disdire hai tempo fino a {1} (preavviso di {2} giorni).", "Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", "Buongiorno, {0}", "Buon pomeriggio, {0}", "Buonasera, {0}", "Buongiorno", "Buon pomeriggio", "Buonasera",
+        "La prova di {0} finisce {1}", "{0} si rinnova {1}", "Un abbonamento si rinnova {0}", "Costo {0}. Se vuoi disdire, fallo entro {1}.", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", "Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", "Buongiorno, {0}", "Buon pomeriggio, {0}", "Buonasera, {0}", "Buongiorno", "Buon pomeriggio", "Buonasera",
         "al mese", "Rinnovo abbonamenti", "Apri l'app per i dettagli.", "È l'ultimo promemoria: l'abbonamento sta per scadere."];
       await ev((ks) => { for (const k of ks) I18N.de[k] = "DE:" + k; }, chiavi);
       const de = await calcola();
@@ -604,6 +604,43 @@ function confrontaRegistri(atteso, ottenuto) {
       L.check("area d, pagina Android (de finto): nessun errore JS", erroriQ.length === 0, erroriQ);
       await ctx.close();
 
+      // plurale del preavviso (1 giorno / 30 giorni) in italiano e con dizionario (Tn) + testi dei rinnovi
+      {
+        const t = await ev(() => { const s = S.subs[0]; const out = [];
+          for (const [n, lang] of [[1, "it"], [30, "it"], [1, "de"], [30, "de"]]) { setLang(lang); s.notice = n; s.renewalAlert = true; const r = buildSchedule().filter((x) => /si rinnova|rinnova/.test(x.title) && /preavviso/.test(x.body)).map((x) => x.body); out.push(r[0]); }
+          setLang("de"); return out; });
+        L.check("preavviso: '1 giorno' (non '1 giorni') e '30 giorni', in italiano", /\(preavviso di 1 giorno\)\.$/.test(t[0]) && /\(preavviso di 30 giorni\)\.$/.test(t[1]), t.slice(0, 2));
+        L.check("preavviso: stessa frase nel dizionario finto (chiave del singolare e del plurale)", /^DE:Costo CHF [\d.]+ DE:al mese\. Per disdire hai tempo fino a .* \(preavviso di 1 giorno\)\.$/.test(t[2]) && /\(preavviso di 30 giorni\)\.$/.test(t[3]), t.slice(2));
+      }
+    } finally { await b.close(); srv.close(); }
+  }
+
+  // ---------------------------------------------------------------- (ix) shellTexts(): scrive solo quando il valore cambia (niente rumore per gli screen reader, il focus resta)
+  {
+    const { srv, url } = await L.serve(), b = await L.launch();
+    try {
+      const dati = L.base(); dati.settings.lang = "de";
+      const p = await L.open(b, url, { time: "2026-06-15T10:00:00+02:00", seed: dati });
+      const ev = (fn, arg) => p.evaluate(fn, arg).catch((e) => "ERRORE: " + String(e.message).split("\n")[0]);
+      const r = await ev(() => {
+        const nodi = ["tabbar", "shCancel", "lock", "usePinBtn", "lockNote", "tut"].map((id) => $(id));
+        let n = 0; const mo = new MutationObserver((l) => { n += l.length; });
+        const opz = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] };
+        // tutta la barra delle schede viene ridisegnata da renderTabbar(): qui si osservano solo i testi del guscio scritti da shellTexts()
+        const guscio = nodi.filter((e) => e.id !== "tabbar"); const barra = $("tabbar");
+        render(); // assestamento
+        for (const e of guscio) mo.observe(e, opz); mo.observe(barra, { attributes: true, attributeFilter: ["aria-label"] });
+        render(); render();
+        const dopoSecondo = mo.takeRecords().length + n; n = 0;
+        shellTexts(); const dopoDirette = mo.takeRecords().length + n; n = 0;
+        I18N.de["Annulla"] = "DE:Annulla"; I18N.de["Schede"] = "DE:Schede"; setLang("de"); const dopoCambio = mo.takeRecords().length + n; n = 0;
+        const testi = [$("shCancel").textContent, $("tabbar").getAttribute("aria-label")];
+        mo.disconnect();
+        return { dopoSecondo, dopoDirette, dopoCambio, testi };
+      });
+      L.eq("shellTexts: render() due volte di fila non tocca nessun testo ne' aria-label del guscio (0 mutazioni)", [r.dopoSecondo, r.dopoDirette], [0, 0]);
+      L.check("shellTexts: cambiando il testo (lingua) il nodo viene scritto (la prova delle mutazioni funziona) e segue la lingua", r.dopoCambio > 0 && r.testi[0] === "DE:Annulla" && r.testi[1] === "DE:Schede", r);
+      L.check("shellTexts: nessun errore in console", p.errors.length === 0, p.errors);
     } finally { await b.close(); srv.close(); }
   }
 
