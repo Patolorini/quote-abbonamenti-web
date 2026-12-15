@@ -691,8 +691,11 @@ async function visita(page, opzioni = {}) {
 }
 
 // ---------------------------------------------------------------- visita registrata (per le prove 03)
-/** Server come test/funzionali/lib.js serve(), ma con `dizionarioVuoto` il blocco I18N di index.html e' sostituito da dizionari vuoti. */
-function serveIndice(L, dizionarioVuoto) {
+/** Per le prove che confrontano il tedesco di prova con l'italiano (03): in index.html la lingua "de" usa le tabelle dei mesi e dei giorni italiane, cosi' che
+    l'unica differenza fra le due schermate resti il testo (le date vere per lingua le prova 04-date.js). */
+const dateItalianeInTedesco = (html) => { const da = "const calL = () => CAL[LANG] || CAL.it;"; if (!html.includes(da)) throw new Error("calL non trovato in index.html"); return html.replace(da, 'const calL = () => (LANG === "de" ? CAL.it : CAL[LANG]) || CAL.it;'); };
+/** Server come test/funzionali/lib.js serve(), ma con `dizionarioVuoto` il blocco I18N di index.html e' sostituito da dizionari vuoti; con `dateItaliane` il tedesco ha le date italiane. */
+function serveIndice(L, dizionarioVuoto, dateItaliane = dizionarioVuoto) {
   const http = require("http"), fs = require("fs"), path = require("path");
   const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".mp4": "video/mp4", ".svg": "image/svg+xml" };
   return new Promise((res) => {
@@ -700,7 +703,7 @@ function serveIndice(L, dizionarioVuoto) {
       const u = decodeURIComponent(req.url.split("?")[0]); const f = path.join(L.ROOT, u === "/" ? "index.html" : u);
       if (!f.startsWith(L.ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end("nf"); return; }
       rsp.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-cache" });
-      if (dizionarioVuoto && path.basename(f) === "index.html") rsp.end(fs.readFileSync(f, "utf8").replace(/\/\*I18N-START\*\/[\s\S]*?\/\*I18N-END\*\//, "/*I18N-START*/\nconst I18N = {en:{}, de:{}, fr:{}, es:{}};\n/*I18N-END*/"));
+      if ((dizionarioVuoto || dateItaliane) && path.basename(f) === "index.html") { let h = fs.readFileSync(f, "utf8"); if (dizionarioVuoto) h = h.replace(/\/\*I18N-START\*\/[\s\S]*?\/\*I18N-END\*\//, "/*I18N-START*/\nconst I18N = {en:{}, de:{}, fr:{}, es:{}};\n/*I18N-END*/"); if (dateItaliane) h = dateItalianeInTedesco(h); rsp.end(h); }
       else fs.createReadStream(f).pipe(rsp);
     }).listen(0, "127.0.0.1", () => res({ srv, url: `http://localhost:${srv.address().port}/` }));
   });
@@ -726,4 +729,6 @@ async function visitaRegistrata(L, { lang = "it", locale = "it-CH", dizionarioVu
   } finally { await b.close(); srv.close(); }
 }
 
-module.exports = { visita, visitaRegistrata, PASSI, passo, aiuti };
+/** Server di prova per 03: come lib.serve() ma con le date italiane nel tedesco. */
+const serveProva = (L) => serveIndice(L, false, true);
+module.exports = { serveProva, visita, visitaRegistrata, PASSI, passo, aiuti };

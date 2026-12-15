@@ -14,7 +14,8 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "../..");
 const L = require("../funzionali/lib.js");
 const E = require(path.join(ROOT, "lingue", "estrai.js"));
-const { visitaRegistrata } = require("./visita.js");
+const { visitaRegistrata, serveProva } = require("./visita.js");
+L.serve = () => serveProva(L); // in queste prove il tedesco ha i mesi e i giorni italiani (le date per lingua: 04-date.js)
 
 /** Le regioni di ogni area. Il marcatore `da` e' cercato dall'inizio del file, `a` dopo `da`. */
 const AREE = {
@@ -48,7 +49,7 @@ const AREE = {
   // (d) tutto il resto dello <script>: utilita' e icone, temi (ACCENTS, BACKS, THEMES: K), dati, promemoria sul calendario (subsLabel, dayText, whenText),
   //     "chi deve pagare", Statistiche, calendario, scheda Promemoria e foglio del promemoria, Impostazioni, backup/CSV/importa, dati di esempio
   d: [
-    { nome: "utilita', I18N, T/Tn/K, MONTHS/WD (Task 4), icone (fino a CATS)", da: /^<script>/, a: /^const CATS = / },
+    { nome: "utilita', I18N, T/Tn/K, CAL, months(), wd() (Task 4), icone (fino a CATS)", da: /^<script>/, a: /^const CATS = / },
     { nome: "icone, temi (ACCENTS, BACKS, THEMES: K), dati, sanitize (da icon() a load())", da: /^const icon = /, a: /^function load\(\)/ },
     { nome: "salvataggio (save, saveTimer)", da: /^let saveTimer/, a: /^\/\*\* Avviso fisso/ },
     { nome: "listener 'storage'", da: /^window\.addEventListener\("storage"/, a: /^\/\/ ---------- abbonamenti: prezzi/ },
@@ -76,11 +77,6 @@ const ECCEZIONI = [
   { testo: "Marco", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
   { testo: "Giulia", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
   { testo: "Luca", perche: "loadSample: nome di persona di esempio (dato dell'utente: non si traduce)" },
-  { testo: "lunedì", perche: "WDL (nomi dei giorni): Task 4 (date nella lingua dell'app)" },
-  { testo: "martedì", perche: "WDL (nomi dei giorni): Task 4" },
-  { testo: "mercoledì", perche: "WDL (nomi dei giorni): Task 4" },
-  { testo: "giovedì", perche: "WDL (nomi dei giorni): Task 4" },
-  { testo: "venerdì", perche: "WDL (nomi dei giorni): Task 4" },
 ];
 /** Chiavi che la visita deve aver incontrato per ogni area fatta (testi che passano da T/Tn a tempo di esecuzione). */
 const CHIAVI_ATTESE = {

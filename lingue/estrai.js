@@ -26,7 +26,7 @@ function decodifica(s) {
   });
 }
 
-/** Una copia del testo, della stessa lunghezza, in cui commenti, espressioni regolari e tutto cio' che non e' dentro <script> sono bianchi (a capo conservati). Le stringhe restano. */
+/** Una copia del testo, della stessa lunghezza, in cui commenti, espressioni regolari e tutto cio' che non e' dentro <script> sono bianchi (a capo conservati). Le stringhe restano. Anche le tabelle dei nomi di mesi e giorni per lingua (fra i marcatori CAL-START e CAL-END) sono bianche. */
 function maschera(html) {
   const out = html.split("");
   const blank = (a, b) => { for (let k = a; k < b; k++) if (out[k] !== "\n" && out[k] !== "\r") out[k] = " "; };
@@ -35,6 +35,9 @@ function maschera(html) {
     if (/\ssrc\s*=/.test(m[1] || "")) continue;
     const a = m.index + m[0].length, b = html.indexOf("</script", a), fine = b < 0 ? html.length : b;
     blank(pos, a); lessico(html, a, fine, blank); pos = fine; re.lastIndex = fine;
+    // tabelle dei nomi di mesi e giorni per lingua (dati, non testi traducibili): fra /*CAL-START*/ e /*CAL-END*/
+    const c0 = html.indexOf("/*CAL-START*/", a), c1 = html.indexOf("/*CAL-END*/", a);
+    if (c0 >= 0 && c1 > c0 && c1 < fine) blank(c0, c1 + "/*CAL-END*/".length);
   }
   blank(pos, html.length);
   return out.join("");

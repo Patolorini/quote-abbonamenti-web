@@ -138,7 +138,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 button.d { cursor: pointer }
 .d.we { color: var(--ink2) }
 .d.today { font-weight: 800; color: var(--accent-ink) }
-.d.today::before { content: "oggi"; position: absolute; top: 1px; font-size: .5rem; font-weight: 700 }
+.d.today::before { content: attr(data-today); position: absolute; top: 1px; font-size: .5rem; font-weight: 700 }
 .d.dot::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink2) }
 .d.on { background: var(--accent); color: var(--on-accent); font-weight: 800 }
 .d.on::after { background: var(--on-accent) }
@@ -491,9 +491,30 @@ function setLang(code) {
   document.documentElement.lang = LANG;
   save(); render(); scheduleNotifications();
 }
-const MONTHS = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-const WD = ["dom","lun","mar","mer","gio","ven","sab"];
-const WDL = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+/* Mesi, giorni e date per lingua: sono DATI (non testi traducibili), per questo stanno fuori dal blocco I18N. Il giorno 0 e' la domenica (come getDay()).
+   dot: punto dopo il giorno ("19." in tedesco); sep: virgola dopo il giorno della settimana nella data lunga; di: "de " (spagnolo) prima del mese e dell'anno. */
+/*CAL-START*/
+const CAL = {
+  it: { m: ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"], ms: ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"],
+    wd: ["dom","lun","mar","mer","gio","ven","sab"], wdl: ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"], dot: "", sep: "", di: "" },
+  en: { m: ["January","February","March","April","May","June","July","August","September","October","November","December"], ms: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+    wd: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], wdl: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], dot: "", sep: "", di: "" },
+  de: { m: ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"], ms: ["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"],
+    wd: ["So","Mo","Di","Mi","Do","Fr","Sa"], wdl: ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"], dot: ".", sep: ",", di: "" },
+  fr: { m: ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"], ms: ["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"],
+    wd: ["dim","lun","mar","mer","jeu","ven","sam"], wdl: ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"], dot: "", sep: "", di: "" },
+  es: { m: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"], ms: ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],
+    wd: ["dom","lun","mar","mié","jue","vie","sáb"], wdl: ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"], dot: "", sep: ",", di: "de " },
+};
+/*CAL-END*/
+const calL = () => CAL[LANG] || CAL.it;
+/** Nomi dei mesi (12, minuscoli: inglese e tedesco con la maiuscola), dei mesi in breve, dei giorni (7, dalla domenica) lunghi e brevi, nella lingua in uso. */
+const months = () => calL().m;
+const monthsShort = () => calL().ms;
+const wd = () => calL().wd;
+const wdl = () => calL().wdl;
+/** Le iniziali dei giorni nell'intestazione del calendario, da lunedi' a domenica (il calendario parte dal lunedi'). */
+const wdInitials = () => [1, 2, 3, 4, 5, 6, 0].map((i) => wd()[i].charAt(0).toUpperCase());
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const now = () => new Date();
 const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
@@ -502,8 +523,11 @@ const endOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23,
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const mkey = (y, m) => `${y}-${two(m + 1)}`;
 const keyOf = (d) => mkey(d.getFullYear(), d.getMonth());
-const fmtShort = (d) => `${WD[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
-const fmtDate = (d) => `${WDL[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+/** Le date nella lingua in uso: fmtShort "gio 19 nov" / "Thu 19 Nov" / "Do 19. Nov"; fmtDM "19 nov"; fmtLong "19 novembre" / "19. November" / "19 de noviembre"; fmtDate con giorno e anno. */
+const dayNum = (d) => d.getDate() + calL().dot;
+const fmtShort = (d) => `${wd()[d.getDay()]} ${dayNum(d)} ${monthsShort()[d.getMonth()]}`;
+const fmtLong = (d) => `${dayNum(d)} ${calL().di}${months()[d.getMonth()]}`;
+const fmtDate = (d) => `${wdl()[d.getDay()]}${calL().sep} ${fmtLong(d)} ${calL().di}${d.getFullYear()}`;
 const withYear = (d) => `${fmtShort(d)} ${d.getFullYear()}`;
 const personKey = (n) => n.trim().toLowerCase();
 const MAX_AMOUNT = 100000; // CHF per abbonamento: oltre è quasi di sicuro un errore di battitura
@@ -1144,9 +1168,9 @@ function arrearsBefore(y, m) {
   return out;
 }
 function messageFor(p, owed, y, m, past = []) {
-  const lines = [T("Ciao {0}! Quote abbonamenti di {1} {2}:", p.name, MONTHS[m], y), ...owed.map((i) => `• ${i.sub.name}: ${chf(i.share)}`)];
+  const lines = [T("Ciao {0}! Quote abbonamenti di {1} {2}:", p.name, months()[m], y), ...owed.map((i) => `• ${i.sub.name}: ${chf(i.share)}`)];
   if (!owed.length) lines[0] = T("Ciao {0}! Quote abbonamenti ancora da pagare:", p.name);
-  if (past.length) { if (owed.length) lines.push(T("Mesi passati ancora da pagare:")); past.forEach((i) => lines.push(`• ${i.sub.name} (${MONTHS[i.m]}${i.y !== y ? " " + i.y : ""}): ${chf(i.share)}`)); }
+  if (past.length) { if (owed.length) lines.push(T("Mesi passati ancora da pagare:")); past.forEach((i) => lines.push(`• ${i.sub.name} (${months()[i.m]}${i.y !== y ? " " + i.y : ""}): ${chf(i.share)}`)); }
   lines.push(T("Totale: {0}.", chf([...owed, ...past].reduce((a, i) => a + i.share, 0))));
   if (owed.some((i) => i.late > 0)) lines.push(T("Era da pagare entro {0}.", fmtShort(new Date(Math.min(...owed.map((i) => i.due))))));
   const t = S.settings.twint.trim();
@@ -1223,16 +1247,16 @@ function buildScheduleRaw() {
   }
   // solleciti: un mese alla volta, solo chi non ha ancora pagato
   if (fu > 0) {
-    const months = new Map();
+    const mesiVisti = new Map();
     for (const r of S.reminders.filter((x) => x.on)) for (let k = -1; k <= 2; k++) {
       const b = new Date(n.getFullYear(), n.getMonth() + k, 1), d = belonging(r, b.getFullYear(), b.getMonth());
       if (!d) continue;
       const f = new Date(d.getFullYear(), d.getMonth(), d.getDate() + fu, d.getHours(), d.getMinutes());
       if (f <= n) continue;
-      const mk = mkey(b.getFullYear(), b.getMonth()), e = months.get(mk) || { at: f, y: b.getFullYear(), m: b.getMonth(), subs: new Set() };
-      if (f < e.at) e.at = f; subsOf(r).forEach((s) => e.subs.add(s)); months.set(mk, e);
+      const mk = mkey(b.getFullYear(), b.getMonth()), e = mesiVisti.get(mk) || { at: f, y: b.getFullYear(), m: b.getMonth(), subs: new Set() };
+      if (f < e.at) e.at = f; subsOf(r).forEach((s) => e.subs.add(s)); mesiVisti.set(mk, e);
     }
-    for (const e of months.values()) {
+    for (const e of mesiVisti.values()) {
       const unpaid = peopleFor(e.y, e.m).map((p) => ({ p, items: p.items.filter((i) => !i.paid && e.subs.has(i.sub)) })).filter((x) => x.items.length);
       if (!unpaid.length) continue;
       const tot = unpaid.reduce((a, x) => a + x.items.reduce((b, i) => b + i.share, 0), 0);
@@ -1332,7 +1356,7 @@ const expandedPast = new Set();
 const expandedPaid = new Set(); // persone "In pari" aperte (solo in memoria)
 // istantanea di chi è in pari: si calcola entrando nella scheda o cambiando mese, così una spunta non sposta nessuno
 let settledSnap = { key: "", set: new Set() };
-const fmtDM = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+const fmtDM = (d) => `${dayNum(d)} ${monthsShort()[d.getMonth()]}`;
 function savePhone(pk, val, fromMonth) {
   const vv = val.trim();
   if (!phoneOk(vv)) { toast(T("Numero non valido: scrivi un solo numero")); render(); return; }
@@ -1352,7 +1376,7 @@ function monthItemRow(p, it, y, m, hdr) {
     // una sola riga secondaria: nuovo prezzo > scadenza diversa > rata
     let line = null;
     const nk = keyOf(new Date(y, m + 1, 1)), h = (it.sub.history || []).find((c) => c.from === nk);
-    if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(termsOf(it.sub, h), ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004) line = el("div", "change", T("Da {0}: {1} (nuovo prezzo)", MONTHS[(m + 1) % 12], chf(nv))); }
+    if (h) { const ns = h.members.find((x) => personKey(x.name) === p.key); const nv = ns ? dueShare(termsOf(it.sub, h), ns.share, (m + 1) % 12 + 1) : 0; if (Math.abs(nv - it.share) > .004) line = el("div", "change", T("Da {0}: {1} (nuovo prezzo)", months()[(m + 1) % 12], chf(nv))); }
     if (!line) {
       let txt = null;
       if (it.late) { if (!(hdr.late && it.late === hdr.late)) txt = T("scaduto il {0} · {1} g di ritardo", fmtDM(it.due), it.late); }
@@ -1376,7 +1400,7 @@ function renderMonth(v) {
   const btns = [topBtn("‹", () => { const d = new Date(y, m - 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, T("Mese precedente"))];
   if (!isCur) btns.push(topBtn(T("Oggi"), () => { view.y = now().getFullYear(); view.m = now().getMonth(); render(); }));
   btns.push(topBtn("›", () => { const d = new Date(y, m + 1, 1); view.y = d.getFullYear(); view.m = d.getMonth(); render(); }, true, T("Mese successivo")));
-  setTop(`${cap(MONTHS[m])} ${y}`, ...btns);
+  setTop(`${cap(months()[m])} ${y}`, ...btns);
   homeHint(v);
   if (!S.subs.length) {
     emptyState(v, T("Benvenuto!"), T("Aggiungi gli abbonamenti che dividi con altre persone: l'app ti ricorda chi deve pagare e quanto."),
@@ -1394,11 +1418,11 @@ function renderMonth(v) {
   if (!people.length || (total < .005 && !pastTotal)) { v.append(el("div", "secfoot", T("Questo mese nessuno deve pagare niente."))); return; }
   // card riassunto
   const sum = el("div", "group summary"), due = Math.max(0, total - paid);
-  if (due < .005 && !pastTotal) sum.innerHTML = `<small class="sub">${cap(MONTHS[m])}</small><div class="allok">✓ ${T("Tutti in pari")}</div><div class="sub">${T("Incassati {0}", chf(paid))}</div>`;
+  if (due < .005 && !pastTotal) sum.innerHTML = `<small class="sub">${cap(months()[m])}</small><div class="allok">✓ ${T("Tutti in pari")}</div><div class="sub">${T("Incassati {0}", chf(paid))}</div>`;
   else {
     let r2 = "";
     if (!isFuture && (lateCount || pastTotal)) r2 = (lateCount ? Tn(lateCount, "{0} persona in ritardo", "{0} persone in ritardo") : "") + (pastTotal ? (lateCount ? " · " : "") + T("{0} dai mesi passati", chf(pastTotal)) : "");
-    sum.innerHTML = `<small class="sub">${T("Da incassare a {0}", MONTHS[m])}</small><b class="hero">${chf(due)}</b><div class="bar"><i style="width:${total ? paid / total * 100 : 0}%"></i></div><div class="sub">${T("Incassati {0} su {1}", chf(paid), chf(total))}</div>${r2 ? `<div class="sub late">${r2}</div>` : ""}`;
+    sum.innerHTML = `<small class="sub">${T("Da incassare a {0}", months()[m])}</small><b class="hero">${chf(due)}</b><div class="bar"><i style="width:${total ? paid / total * 100 : 0}%"></i></div><div class="sub">${T("Incassati {0} su {1}", chf(paid), chf(total))}</div>${r2 ? `<div class="sub late">${r2}</div>` : ""}`;
   }
   v.append(sum);
   if (settledSnap.key !== key) settledSnap = { key, set: new Set(people.filter((p) => p.items.length && p.items.every((i) => i.paid) && !arr.has(p.key)).map((p) => p.key)) };
@@ -1430,10 +1454,10 @@ function renderMonth(v) {
       for (const it of open ? past : []) {
         const row = el("div", "row indent");
         const ck = el("button", "ck", "");
-        ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", T("{0}: {1} di {2} pagato", p.name, it.sub.name, MONTHS[it.m]));
-        ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(it.y, it.m, it.sub, p.key, it.share, true)); if (ok && A && A.vibrate) A.vibrate(); render(); if (ok) toast(T("{0}: {1} di {2} pagato", p.name, it.sub.name, MONTHS[it.m])); });
+        ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", "false"); ck.setAttribute("aria-label", T("{0}: {1} di {2} pagato", p.name, it.sub.name, months()[it.m]));
+        ck.addEventListener("click", () => { const ok = payAndSave(() => setPaid(it.y, it.m, it.sub, p.key, it.share, true)); if (ok && A && A.vibrate) A.vibrate(); render(); if (ok) toast(T("{0}: {1} di {2} pagato", p.name, it.sub.name, months()[it.m])); });
         const gr = el("div", "grow");
-        gr.append(el("div", null, `${it.sub.name} · ${MONTHS[it.m]}${it.y !== y ? " " + it.y : ""}`));
+        gr.append(el("div", null, `${it.sub.name} · ${months()[it.m]}${it.y !== y ? " " + it.y : ""}`));
         gr.append(el("div", "sub late one", T("{0} g di ritardo", it.late)));
         const t = el("span"); t.innerHTML = tile(it.sub.cat);
         row.append(ck, t.firstChild, gr, el("span", "amt", chf(it.share)));
@@ -1609,12 +1633,12 @@ function editSub(sub) {
         body.append(el("div", "sechead", T("Rinnovo")));
         const g = el("div", "group");
         const r = el("div", "row"); r.append(el("span", "grow", T("Mese del rinnovo")));
-        const sel = el("select", "in"); sel.setAttribute("aria-label", T("Mese del rinnovo")); MONTHS.forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
+        const sel = el("select", "in"); sel.setAttribute("aria-label", T("Mese del rinnovo")); months().forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
         sel.addEventListener("change", () => { d.renewal = +sel.value; draw(); }); r.append(sel); g.append(r);
         const r4 = el("div", "row"); const s2 = el("div", "seg");
         for (const [val, lab] of [["rate", T("Una rata al mese")], ["unica", T("Tutto al rinnovo")]]) { const b = el("button", d.split === val ? "sel" : null, lab); b.addEventListener("click", () => { d.split = val; draw(); }); s2.append(b); }
         r4.append(s2); g.append(r4); body.append(g);
-        body.append(el("div", "secfoot", d.split === "rate" ? T("La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.") : T("Nel mese del rinnovo ({0}) ognuno paga la quota intera; negli altri mesi niente.", MONTHS[d.renewal - 1])));
+        body.append(el("div", "secfoot", d.split === "rate" ? T("La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.") : T("Nel mese del rinnovo ({0}) ognuno paga la quota intera; negli altri mesi niente.", months()[d.renewal - 1])));
       }
       // tipo
       body.append(el("div", "sechead", T("Tipo")));
@@ -1717,11 +1741,11 @@ function editSub(sub) {
         box.append(el("div", "sechead", T("Da quando vale il cambio")));
         const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow", T("Vale da")));
         const sel = el("select", "in"); sel.setAttribute("aria-label", T("Da quando vale il cambio"));
-        for (let o = -6; o <= 12; o++) { const dd = new Date(now().getFullYear(), now().getMonth() + o, 1); const op = new Option(o === 0 ? T("Questo mese") : o === 1 ? T("Il prossimo mese") : `${cap(MONTHS[dd.getMonth()])} ${dd.getFullYear()}`, o); if (o === eff) op.selected = true; sel.append(op); }
+        for (let o = -6; o <= 12; o++) { const dd = new Date(now().getFullYear(), now().getMonth() + o, 1); const op = new Option(o === 0 ? T("Questo mese") : o === 1 ? T("Il prossimo mese") : `${cap(months()[dd.getMonth()])} ${dd.getFullYear()}`, o); if (o === eff) op.selected = true; sel.append(op); }
         sel.addEventListener("change", () => { eff = +sel.value; updateMine(); });
         r.append(sel); g.append(r); box.append(g);
         const from = new Date(now().getFullYear(), now().getMonth() + eff, 1), before = terms(sub, keyOf(new Date(from.getFullYear(), from.getMonth() - 1, 1)));
-        box.append(el("div", "secfoot", T("Fino a {0} resta {1}; da {2} {3} diventa {4}. I pagamenti già segnati non cambiano.", MONTHS[(from.getMonth() + 11) % 12], chf(before.total), MONTHS[from.getMonth()], from.getFullYear(), chf(d.total))));
+        box.append(el("div", "secfoot", T("Fino a {0} resta {1}; da {2} {3} diventa {4}. I pagamenti già segnati non cambiano.", months()[(from.getMonth() + 11) % 12], chf(before.total), months()[from.getMonth()], from.getFullYear(), chf(d.total))));
       }
     };
     const over = () => d.total - d.members.reduce((a, x) => a + (x.share || 0), 0) < -0.001; // quote oltre il costo: non si salva
@@ -1796,8 +1820,8 @@ function renderStats(v) {
   if (!slices.length) lg.append(el("span", "sub", T("La tua parte è zero: paghi tutto con gli altri.")));
   dn.append(lg); g2.append(dn); v.append(g2);
   // barre 6 mesi
-  const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(now().getFullYear(), now().getMonth() - i, 1); months.push([d.getFullYear(), d.getMonth()]); }
-  const data = months.map(([y, m]) => { const it = peopleFor(y, m).flatMap((p) => p.items); const p = it.filter((i) => i.paid).reduce((a, i) => a + i.share, 0); return { m, paid: p, miss: it.reduce((a, i) => a + i.share, 0) - p }; });
+  const mesiVisti = []; for (let i = 5; i >= 0; i--) { const d = new Date(now().getFullYear(), now().getMonth() - i, 1); mesiVisti.push([d.getFullYear(), d.getMonth()]); }
+  const data = mesiVisti.map(([y, m]) => { const it = peopleFor(y, m).flatMap((p) => p.items); const p = it.filter((i) => i.paid).reduce((a, i) => a + i.share, 0); return { m, paid: p, miss: it.reduce((a, i) => a + i.share, 0) - p }; });
   let maxV = Math.max(...data.map((d) => d.paid + d.miss), 1); if (!isFinite(maxV)) maxV = 1;
   let step = maxV > 160 ? 80 : maxV > 80 ? 40 : 20;
   if (maxV / step > 6) { const raw = maxV / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))); step = [1, 2, 5, 10].map((f) => f * mag).find((x) => x >= raw); } // passo proporzionale: sempre poche righe
@@ -1808,14 +1832,14 @@ function renderStats(v) {
   data.forEach((d, i) => { const x = L + i * bw + bw * .2, w = bw * .6, hp = d.paid / top * (H - B - PAD), hm = d.miss / top * (H - B - PAD), base = H - B;
     svg += `<rect x="${x}" y="${base - hp}" width="${w}" height="${hp}" rx="2" fill="var(--accent)"/>`;
     if (hm > .5) svg += `<rect x="${x}" y="${base - hp - hm}" width="${w}" height="${hm}" rx="2" fill="var(--track)"/>`;
-    svg += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--ink2)">${MONTHS[d.m].slice(0, 3)}</text>`; });
+    svg += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--ink2)">${monthsShort()[d.m]}</text>`; });
   v.append(el("div", "sechead", T("Incassi degli ultimi 6 mesi (CHF)")));
   const g3 = el("div", "group"); const ch = el("div", "chart"); ch.innerHTML = svg + "</svg>"; g3.append(ch);
   g3.insertAdjacentHTML("beforeend", `<div class="key"><span><i style="background:var(--accent)"></i>${esc(T("Incassato"))}</span><span><i style="background:var(--track)"></i>${esc(T("Mancante"))}</span></div>`);
   v.append(g3);
   // puntualità
   const st = new Map();
-  for (const [y, m] of months) for (const p of peopleFor(y, m)) for (const i of p.items) {
+  for (const [y, m] of mesiVisti) for (const p of peopleFor(y, m)) for (const i of p.items) {
     const e = st.get(p.key) || { name: p.name, delays: [], unpaid: 0 };
     if (i.paid) e.delays.push(Math.max(0, daysBetween(i.due, new Date(i.paid.on)))); else if (i.due < now()) e.unpaid++;
     st.set(p.key, e);
@@ -1848,20 +1872,20 @@ function calendar(container, cv, opts) {
   const pv = el("button", null, "‹"), nx = el("button", null, "›"); pv.setAttribute("aria-label", T("Mese precedente")); nx.setAttribute("aria-label", T("Mese successivo"));
   pv.addEventListener("click", () => { const d = new Date(y, m - 1, 1); cv.y = d.getFullYear(); cv.m = d.getMonth(); opts.redraw(); });
   nx.addEventListener("click", () => { const d = new Date(y, m + 1, 1); cv.y = d.getFullYear(); cv.m = d.getMonth(); opts.redraw(); });
-  head.append(pv, el("b", null, `${cap(MONTHS[m])} ${y}`), nx);
-  const wk = el("div", "wk"); "LMMGVSD".split("").forEach((c) => wk.append(el("span", null, c)));
+  head.append(pv, el("b", null, `${cap(months()[m])} ${y}`), nx);
+  const wk = el("div", "wk"); wdInitials().forEach((c) => wk.append(el("span", null, c)));
   const days = el("div", "days");
   const offset = (new Date(y, m, 1).getDay() + 6) % 7; for (let i = 0; i < offset; i++) days.append(el("span"));
   const n = daysIn(y, m);
   for (let d = 1; d <= n; d++) {
     const c = el(opts.onPick ? "button" : "span", "d", String(d)); const date = new Date(y, m, d), wd = date.getDay();
-    if (wd === 0 || wd === 6) c.classList.add("we"); if (sameDay(date, now())) c.classList.add("today");
+    if (wd === 0 || wd === 6) c.classList.add("we"); if (sameDay(date, now())) { c.classList.add("today"); c.setAttribute("data-today", T("oggi")); }
     const mk = opts.mark(d, n); mk.forEach((x) => c.classList.add(x));
     // lo stato di un giorno si dice anche a parole (non solo con il colore o il bordo)
     const STATE = { on: opts.onPick ? T("scelto") : T("promemoria in arrivo"), paused: T("promemoria in pausa"), past: T("promemoria già passato"), fires: T("qui arriva l'avviso"), dot: T("c'è un altro promemoria"), today: T("oggi") };
     const say = [...mk, ...(c.classList.contains("today") ? ["today"] : [])].map((x) => STATE[x]).filter(Boolean).join(", ");
-    if (opts.onPick) { c.setAttribute("aria-label", `${d} ${MONTHS[m]}${say ? ", " + say : ""}`); c.setAttribute("aria-pressed", mk.includes("on")); c.addEventListener("click", () => opts.onPick(d)); }
-    else if (say) { c.setAttribute("role", "img"); c.setAttribute("aria-label", `${d} ${MONTHS[m]}, ${say}`); }
+    if (opts.onPick) { c.setAttribute("aria-label", `${fmtLong(date)}${say ? ", " + say : ""}`); c.setAttribute("aria-pressed", mk.includes("on")); c.addEventListener("click", () => opts.onPick(d)); }
+    else if (say) { c.setAttribute("role", "img"); c.setAttribute("aria-label", `${fmtLong(date)}, ${say}`); }
     days.append(c);
   }
   if (opts.ghostTo && opts.ghostTo > n) for (let d = n + 1; d <= opts.ghostTo; d++) days.append(el("span", "d ghost", String(d)));
@@ -1902,7 +1926,7 @@ function renderReminders(v) {
   {
     const { y, m } = remView, n = now(), past = [];
     for (const r of S.reminders) for (const x of shownIn(r, y, m)) if (x < n) past.push(`${r.label || subsLabel(r)} · ${fmtShort(x)}, ${two(x.getHours())}:${two(x.getMinutes())}`);
-    if (past.length) { const pn = el("div", "calnote pastlist"); pn.innerHTML = `<div>${esc(T("Già passati a {0}", MONTHS[m]))}</div>` + past.map((t) => `<div>${esc(t)}</div>`).join(""); g.append(pn); }
+    if (past.length) { const pn = el("div", "calnote pastlist"); pn.innerHTML = `<div>${esc(T("Già passati a {0}", months()[m]))}</div>` + past.map((t) => `<div>${esc(t)}</div>`).join(""); g.append(pn); }
   }
   v.append(g, el("div", "sechead", T("I tuoi promemoria")));
   const list = el("div", "group");
@@ -1952,10 +1976,10 @@ function editReminder(rem) {
           const lb = el("button", "lastday" + (d.day === 0 ? " sel" : ""), T("Ultimo giorno del mese")); lb.addEventListener("click", () => { d.day = 0; if (d.rep === "una") { d.onceY = cv.y; d.onceM = cv.m; } draw(); }); w.append(lb);
           const nn = daysIn(cv.y, cv.m), nom = nominal(s, cv.y, cv.m), eff = occurrence(s, cv.y, cv.m);
           let note;
-          if (!active) note = s.rep === "una" ? T("Il promemoria è fissato a <b>{0} {1}</b>. Tocca un giorno qui per spostarlo.", MONTHS[s.onceM], s.onceY) : mEnd < startOfDay(new Date(s.start)) ? T("Il promemoria inizia a {0}.", MONTHS[new Date(s.start).getMonth()]) : T("Il promemoria è già finito: l'ultimo avviso è <b>{0}</b>.", last ? withYear(last) : "");
-          else if (d.day === 0) note = T("A {0} l'ultimo giorno è il <b>{1}</b> ({2}).", MONTHS[cv.m], nn, WD[nom.getDay()]);
-          else if (d.day > nn) note = T("{0} ha solo {1} giorni: l'avviso del {2} arriva <b>{3} {1}</b>.", cap(MONTHS[cv.m]), nn, d.day, WD[nom.getDay()]);
-          else note = T("A {0} il {1} è <b>{2}</b>.", MONTHS[cv.m], d.day, WDL[nom.getDay()]);
+          if (!active) note = s.rep === "una" ? T("Il promemoria è fissato a <b>{0} {1}</b>. Tocca un giorno qui per spostarlo.", months()[s.onceM], s.onceY) : mEnd < startOfDay(new Date(s.start)) ? T("Il promemoria inizia a {0}.", months()[new Date(s.start).getMonth()]) : T("Il promemoria è già finito: l'ultimo avviso è <b>{0}</b>.", last ? withYear(last) : "");
+          else if (d.day === 0) note = T("A {0} l'ultimo giorno è il <b>{1}</b> ({2}).", months()[cv.m], nn, wd()[nom.getDay()]);
+          else if (d.day > nn) note = T("{0} ha solo {1} giorni: l'avviso del {2} arriva <b>{3} {1}</b>.", cap(months()[cv.m]), nn, d.day, wd()[nom.getDay()]);
+          else note = T("A {0} il {1} è <b>{2}</b>.", months()[cv.m], d.day, wdl()[nom.getDay()]);
           if (active && !sameDay(nom, eff)) note += " " + T("Cade nel fine settimana: arriva <b>{0}</b>.", fmtShort(eff));
           const cn = el("div", "calnote"); cn.innerHTML = note; w.append(cn);
         },

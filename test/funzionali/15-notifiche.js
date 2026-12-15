@@ -11,7 +11,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
     reminders: [{ id: "r", day: 20, h: 9, m: 0, we: "no", rep: "mese", onceY: 2026, onceM: 5, endMode: "dopo", endCount: 7, endDate: null, start: D(2026, 0, 1), label: "", all: true, subs: [], on: true }],
     settings: { ...L.base().settings, fu: 5 },
   });
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH" }); const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
   await p.addInitScript((s) => { window.__calls = []; const st = { d: s }; window.Android = { loadData: () => st.d, saveData: (j) => (st.d = j), scheduleAll: (j) => window.__calls.push(j), setPrivacy() {}, vibrate() {}, notificationsAllowed: () => true, requestNotifications() {}, takePending: () => "[]", isNightMode: () => false, setBars() {}, hasLock: () => false }; }, JSON.stringify(seed));
   await p.clock.install({ time: new Date("2026-06-15T10:00:00+02:00") }); await p.goto(url); await L.enter(p); await p.waitForTimeout(600);
   const sch = JSON.parse(await p.evaluate(() => window.__calls[window.__calls.length - 1]));
@@ -40,7 +40,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   // --- "Nascondi importi nelle notifiche": di default attivo se c'è un blocco; senza blocco i testi restano completi
   const schedWith = async (settings, extra = {}) => {
     const sd = { ...seed, settings: { ...seed.settings, ...settings }, ...extra };
-    const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich" }); const q = await c2.newPage(); q.errors = []; q.on("pageerror", (e) => q.errors.push(e.message));
+    const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH" }); const q = await c2.newPage(); q.errors = []; q.on("pageerror", (e) => q.errors.push(e.message));
     await q.addInitScript((s) => { window.__calls = []; const st = { d: s }; window.Android = { loadData: () => st.d, saveData: (j) => (st.d = j), scheduleAll: (j) => window.__calls.push(j), setPrivacy() {}, vibrate() {}, notificationsAllowed: () => true, requestNotifications() {}, takePending: () => "[]", isNightMode: () => false, setBars() {}, hasLock: () => true, authenticate() { setTimeout(() => window.onAuthResult(true), 50); } }; }, JSON.stringify(sd));
     await q.clock.install({ time: new Date("2026-06-15T10:00:00+02:00") }); await q.goto(url); await q.waitForTimeout(1500);
     if (settings.lockMode === "bio") { await q.waitForFunction(() => document.getElementById("lock").hidden, null, { timeout: 8000 }).catch(() => {}); }
