@@ -483,8 +483,8 @@ function T(it, ...v) { regKey(it); return fillT(trad(it), v); }
 /** Marcatore d'identita' per i testi che stanno in una costante (TABS, THEMES, CATS...) o sono calcolati prima che LANG sia impostato: il testo italiano resta
     com'e' (non si traduce qui, perche' non seguirebbe setLang) ed e' una chiave per l'estrazione; si traduce con T(x) al momento di disegnare. */
 const K = (it) => it;
-/** Plurale: n === 1 usa `one`, altrimenti `many`; {0} = n, {1}... = gli eventuali valori dopo `many`. In francese anche 0 e' singolare. */
-function Tn(n, one, many, ...v) { regKey(one); regKey(many); return fillT(trad(n === 1 || (LANG === "fr" && n === 0) ? one : many), [n, ...v]); }
+/** Plurale: n === 1 usa `one`, altrimenti `many`; {0} = n, {1}... = gli eventuali valori dopo `many`. In francese anche 0 e' singolare, ma solo se `one` ha {0} (un singolare senza {0}, come "1 promemoria", direbbe "1" davanti a 0). */
+function Tn(n, one, many, ...v) { regKey(one); regKey(many); return fillT(trad(n === 1 || (LANG === "fr" && n === 0 && one.includes("{0}")) ? one : many), [n, ...v]); }
 function setLang(code) {
   S.settings.lang = code === "auto" || LANGS.includes(code) ? code : "auto";
   LANG = pickLang(S.settings.lang, navigator.language);
