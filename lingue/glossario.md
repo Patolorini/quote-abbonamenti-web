@@ -353,3 +353,5 @@ Le chiavi con il tag sono queste 7: la traduzione deve contenere esattamente un 
 3. **Scelte lessicali confermate**: es "Añadir", "seguimiento" (sollecito), "cuota" riservata a "rata"; fr "NIP"; de "Abo" e "Design" (tema); en "nudge".
 4. **Azioni di notifica** ("Ricordamelo domani", "Hanno pagato tutti", "… ha pagato"): la traduzione web usa la forma del glossario; Android/iPhone useranno gli stessi testi (Task 8 e 9).
 5. **Dove una traduzione è molto più lunga dell'italiano** meglio un sinonimo più corto, ma senza abbreviazioni con il punto, tranne quelle già in tabella.
+
+6. **Allineamenti dopo la revisione** (le revisioni sono più recenti della tabella): de "Segna tutto pagato" = "Alles bezahlt markieren"; fr "Non spostare" = "Ne pas décaler", "Tutto al rinnovo" = "En une fois", "Vale da" = "À partir de"; en "Fine del promemoria" = "When the reminder ends"; date brevi in fr/es con articolo ("le {0}", "el {0}") perché le date dell'app iniziano con il giorno della settimana. Fa fede il file `<lingua>.json`.
