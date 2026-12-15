@@ -356,7 +356,7 @@ struct SheetBar: View {
         HStack {
             Button(T("Annulla"), action: onCancel).foregroundStyle(pal.accentText)
             Spacer()
-            Text(title).fs(17, .bold).foregroundStyle(pal.fg).lineLimit(1)
+            ScorriSeLungo(title).fs(17, .bold).foregroundStyle(pal.fg)
             Spacer()
             if let saveTitle, let onSave {
                 Button(saveTitle, action: onSave).fs(17, .heavy).foregroundStyle(pal.accentText).disabled(!saveEnabled).opacity(saveEnabled ? 1 : 0.35)

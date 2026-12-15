@@ -45,7 +45,7 @@ struct SecHead: View {
     var strong: Bool = false
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(text).fs(FS.sub, .semibold).foregroundStyle(strong ? pal.fg : pal.ink2).lineLimit(1)
+            Group { if strong { Text(text).lineLimit(1) } else { ScorriSeLungo(text) } }.fs(FS.sub, .semibold).foregroundStyle(strong ? pal.fg : pal.ink2)
             Spacer(minLength: 0)
             if let trailing {
                 Text(trailing).fs(FS.sub, .semibold).foregroundStyle(trailingColor ?? pal.ink2).multilineTextAlignment(.trailing)
@@ -94,6 +94,80 @@ struct LinkText: View {
     var body: some View { Text(text).foregroundStyle(danger ? pal.late : pal.accentText).frame(maxWidth: .infinity, alignment: .leading) }
 }
 
+/// Testo tradotto di una sola riga: se entra nello spazio resta com'è (identico a un `Text` con `lineLimit(1)`), se non entra scorre piano avanti e indietro
+/// nella sua casella (~12 pt/s, sosta di 1,2 s agli estremi, come sul web) e si può scorrere anche a mano. Con "Riduci movimento" non si anima, resta scorrevole a mano.
+/// Font, colore e peso si danno da fuori (`.fs(…)`, `.foregroundStyle(…)`), come per un `Text`. Da usare solo per testi fissi tradotti, mai per nomi scritti dall'utente né per importi.
+struct ScorriSeLungo: View {
+    /// Velocità dello scorrimento (punti al secondo) e sosta agli estremi (secondi).
+    static let velocita: CGFloat = 12
+    static let sosta: Double = 1.2
+
+    /// Il testo non entra nello spazio (con 1 punto di tolleranza per gli arrotondamenti)?
+    static func serveScorrimento(larghezzaTesto: CGFloat, larghezzaDisponibile: CGFloat) -> Bool { larghezzaTesto > larghezzaDisponibile + 1 }
+    /// Di quanto deve spostarsi il testo per mostrare la fine (0 se entra).
+    static func distanza(larghezzaTesto: CGFloat, larghezzaDisponibile: CGFloat) -> CGFloat {
+        serveScorrimento(larghezzaTesto: larghezzaTesto, larghezzaDisponibile: larghezzaDisponibile) ? larghezzaTesto - larghezzaDisponibile : 0
+    }
+    /// Secondi di una corsa (andata o ritorno) per quella distanza.
+    static func durata(distanza: CGFloat) -> Double { Double(distanza / velocita) }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let testo: String
+    init(_ testo: String) { self.testo = testo }
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(testo).lineLimit(1).fixedSize(horizontal: true, vertical: false).accessibilityLabel(testo)
+            TestoScorrevole(testo: testo, fermo: reduceMotion)
+        }
+    }
+}
+
+private struct LarghezzaTestoChiave: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+private struct LarghezzaCasellaChiave: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Il ramo di `ScorriSeLungo` che si usa solo quando il testo non entra: casella a scorrimento orizzontale e, se il movimento non è ridotto, andata e ritorno con soste.
+/// Il ciclo è un `task` della vista: esiste solo mentre questa vista è a schermo (nessun timer se il testo entra).
+private struct TestoScorrevole: View {
+    let testo: String
+    let fermo: Bool
+    @State private var larghezzaTesto: CGFloat = 0
+    @State private var larghezzaCasella: CGFloat = 0
+    @State private var spostamento: CGFloat = 0
+    private var distanza: CGFloat { ScorriSeLungo.distanza(larghezzaTesto: larghezzaTesto, larghezzaDisponibile: larghezzaCasella) }
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            Text(testo).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel(testo)
+                .background(GeometryReader { g in Color.clear.preference(key: LarghezzaTestoChiave.self, value: g.size.width) })
+                .offset(x: spostamento)
+        }
+        .background(GeometryReader { g in Color.clear.preference(key: LarghezzaCasellaChiave.self, value: g.size.width) })
+        .onPreferenceChange(LarghezzaTestoChiave.self) { larghezzaTesto = $0 }
+        .onPreferenceChange(LarghezzaCasellaChiave.self) { larghezzaCasella = $0 }
+        .task(id: [Double(distanza), fermo ? 1 : 0]) { await corri(distanza) }
+    }
+    @MainActor private func corri(_ dist: CGFloat) async {
+        spostamento = 0
+        guard !fermo, dist > 0 else { return }
+        let corsa = ScorriSeLungo.durata(distanza: dist)
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: UInt64(ScorriSeLungo.sosta * 1_000_000_000))
+            if Task.isCancelled { return }
+            withAnimation(.linear(duration: corsa)) { spostamento = -dist }
+            try? await Task.sleep(nanoseconds: UInt64((corsa + ScorriSeLungo.sosta) * 1_000_000_000))
+            if Task.isCancelled { return }
+            withAnimation(.linear(duration: corsa)) { spostamento = 0 }
+            try? await Task.sleep(nanoseconds: UInt64(corsa * 1_000_000_000))
+        }
+    }
+}
+
 /// Controllo segmentato nello stile dell'app.
 struct Seg<T: Hashable>: View {
     @Environment(\.pal) private var pal
@@ -106,7 +180,7 @@ struct Seg<T: Hashable>: View {
                 let v = options[i].0, lab = options[i].1
                 let sel = v == value
                 Button { if !disabled.contains(v) { withMotion(.easeOut(duration: 0.15)) { value = v } } } label: {
-                    Text(lab).fs(14, sel ? .bold : .regular).lineLimit(1).minimumScaleFactor(0.7)
+                    ScorriSeLungo(lab).fs(14, sel ? .bold : .regular)
                         .frame(maxWidth: .infinity).padding(.vertical, 7)
                         .background(sel ? pal.cellSolid : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .shadow(color: sel ? .black.opacity(0.12) : .clear, radius: 2, y: 1)
@@ -164,7 +238,7 @@ struct ActPill: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).fs(FS.sub, .semibold).lineLimit(1)
+            ScorriSeLungo(title).fs(FS.sub, .semibold)
                 .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 34)
                 .background(pal.accentSoft, in: Capsule())
                 .foregroundStyle(pal.actText)
@@ -181,7 +255,7 @@ struct TopBar<Trailing: View>: View {
     init(_ title: String, @ViewBuilder trailing: () -> Trailing) { self.title = title; self.trailing = trailing() }
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).fs(FS.title, .heavy).foregroundStyle(pal.fg).lineLimit(1).minimumScaleFactor(0.7)
+            ScorriSeLungo(title).fs(FS.title, .heavy).foregroundStyle(pal.fg)
             Spacer()
             trailing.foregroundStyle(pal.accentText)
         }

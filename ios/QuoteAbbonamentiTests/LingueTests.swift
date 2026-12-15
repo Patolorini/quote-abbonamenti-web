@@ -604,6 +604,28 @@ final class LingueTests: XCTestCase {
         for k in chiavi { XCTAssertNotNil(en[k], "manca la traduzione di \(k)") }
     }
 
+    /// Scorrimento dei testi che non entrano (ScorriSeLungo): la decisione e le misure sono funzioni pure; con testo corto non si crea nessuno scorrimento.
+    func testScorrimentoDeiTestiLunghi() {
+        // entra: nessuno scorrimento, distanza 0
+        XCTAssertFalse(ScorriSeLungo.serveScorrimento(larghezzaTesto: 60, larghezzaDisponibile: 80))
+        XCTAssertFalse(ScorriSeLungo.serveScorrimento(larghezzaTesto: 80, larghezzaDisponibile: 80))
+        XCTAssertFalse(ScorriSeLungo.serveScorrimento(larghezzaTesto: 80.9, larghezzaDisponibile: 80)) // tolleranza di 1 punto
+        XCTAssertEqual(ScorriSeLungo.distanza(larghezzaTesto: 60, larghezzaDisponibile: 80), 0)
+        XCTAssertEqual(ScorriSeLungo.distanza(larghezzaTesto: 0, larghezzaDisponibile: 0), 0)
+        // non entra: scorre della differenza
+        XCTAssertTrue(ScorriSeLungo.serveScorrimento(larghezzaTesto: 81.1, larghezzaDisponibile: 80))
+        XCTAssertTrue(ScorriSeLungo.serveScorrimento(larghezzaTesto: 140, larghezzaDisponibile: 80))
+        XCTAssertEqual(ScorriSeLungo.distanza(larghezzaTesto: 140, larghezzaDisponibile: 80), 60)
+        // circa 12 punti al secondo, sosta di 1,2 s agli estremi (come sul web)
+        XCTAssertEqual(ScorriSeLungo.velocita, 12)
+        XCTAssertEqual(ScorriSeLungo.sosta, 1.2)
+        XCTAssertEqual(ScorriSeLungo.durata(distanza: 60), 5, accuracy: 0.0001)
+        XCTAssertEqual(ScorriSeLungo.durata(distanza: 0), 0)
+        // il componente tiene il testo intero (anche tradotto) per VoiceOver
+        XCTAssertEqual(ScorriSeLungo(T("Segna tutto pagato", lang: .de)).testo, "Alles bezahlt markieren")
+        XCTAssertEqual(ScorriSeLungo("Segna tutto pagato").testo, "Segna tutto pagato")
+    }
+
     func testOgniLinguaHaTutteLeChiaviDellaLogica() {
         let en = LINGUE_TESTI["en"] ?? [:]
         XCTAssertFalse(en.isEmpty)

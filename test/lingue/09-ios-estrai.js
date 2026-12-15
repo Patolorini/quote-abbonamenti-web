@@ -233,6 +233,12 @@ struct Demo: View {
     const t = mk(); fs.writeFileSync(path.join(t, "V.swift"), 'Text(t.title)\nText(T(t.title))\nlet TABS: [(id: String, title: String, icon: String)] = []\n');
     eq("verificaTabelle: t.title di TABS senza T viene segnalato (riga 1), con T no", est.verificaTabelle(t, ["V.swift"]).map((x) => +x.split(":")[1].split(" ")[0]), [1]);
   }
+  {
+    // ScorriSeLungo(testo) e' un componente con un testo visibile: un letterale diretto va avvolto in T, con T non resta nulla
+    const a = est.analizzaFile('ScorriSeLungo("Segna tutto pagato")\nScorriSeLungo(T("Segna tutto pagato"))\nScorriSeLungo(T("{0} g di ritardo", it.late))\n', "X.swift");
+    eq("ScorriSeLungo(\"letterale\") e' un testo non avvolto (contesto ScorriSeLungo); ScorriSeLungo(T(...)) no", a.voci.map((v) => [v.chiave, v.contesto, v.riga]), [["Segna tutto pagato", "ScorriSeLungo", 1]]);
+    check("ScorriSeLungo e TestoScorrevole sono classificati in COMPONENTI", !!est.COMPONENTI.ScorriSeLungo && !!est.COMPONENTI.TestoScorrevole);
+  }
   eq("le tabelle di testi (PER, COST, CATS, THEMES, ACCENTS, BACKS) sono avvolte in T nei file completi", est.verificaTabelle(IOS), []);
   {
     // verificaTabelle: riconosce le tabelle non avvolte e accetta quelle avvolte

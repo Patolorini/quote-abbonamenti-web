@@ -47,7 +47,7 @@ const COMPONENTI = {
   SecHead: { text: {}, trailing: {} }, SecFoot: { _0: {}, text: {} }, LinkText: { _0: {}, text: {} }, ActPill: { title: {} }, TopBar: { _0: {}, title: {} },
   EmptyState: { title: {}, text: {}, actions: { tupla: 0 } }, Badge: { text: {} }, ToastView: { text: {} }, AmountField: { placeholder: {} },
   SheetBar: { title: {}, saveTitle: {}, disabledHint: {} }, Seg: { options: { tupla: 1 } }, chip: { _0: {} }, item: { _0: {} },
-  ThemeDef: { name: {} }, CatInfo: { name: {} },
+  ThemeDef: { name: {} }, CatInfo: { name: {} }, ScorriSeLungo: { _0: {}, testo: {} }, TestoScorrevole: { testo: {} },
 };
 /** Parametri String dei componenti che NON sono testi visibili (etichette di stato, nomi di immagini...): verificaComponenti() li richiede espliciti. */
 const NON_VISIBILI = { Badge: ["kind"], Tile: ["cat"], Seg: [], PhoneRow: ["name", "phone", "pk"], PhoneField: ["name", "pk"], ThemeIcon: ["id", "accent"] };

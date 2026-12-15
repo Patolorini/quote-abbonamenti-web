@@ -41,7 +41,8 @@ struct SubsView: View {
                             Text(s.name).fontWeight(.semibold).foregroundStyle(pal.fg).lineLimit(1)
                             if inTrial(s), let e = parseISO(s.trialEnd) { Badge(text: T("prova fino {0}", fmtDM(e)), kind: "mid") }
                         }
-                        Text(subLine(s, t)).fs(FS.sub).foregroundStyle(pal.ink2).lineLimit(1).truncationMode(.tail)
+                        // riga tutta di testo fisso (nessuna persona): scorre se non entra; con i nomi delle persone resta tagliata in fondo, così l'importo si legge sempre
+                        Group { if t.members.isEmpty { ScorriSeLungo(subLine(s, t)) } else { Text(subLine(s, t)).lineLimit(1).truncationMode(.tail) } }.fs(FS.sub).foregroundStyle(pal.ink2)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(chf(t.total)).monospacedDigit().foregroundStyle(pal.fg)

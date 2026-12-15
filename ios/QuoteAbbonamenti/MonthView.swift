@@ -283,7 +283,7 @@ struct MonthView: View {
                     Tile(cat: it.sub.cat)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(it.sub.name) · \(MONTHS[it.m])\(it.y != y ? " \(it.y)" : "")").foregroundStyle(pal.fg)
-                        Text(T("{0} g di ritardo", it.late)).fs(FS.sub).foregroundStyle(pal.late).lineLimit(1)
+                        ScorriSeLungo(T("{0} g di ritardo", it.late)).fs(FS.sub).foregroundStyle(pal.late)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Text(chf(it.share)).monospacedDigit().foregroundStyle(pal.fg)
                 }

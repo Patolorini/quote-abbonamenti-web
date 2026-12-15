@@ -123,7 +123,7 @@ struct TabBar: View {
                 Button { store.tab = t.id } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon).fs(21, .regular).frame(height: 26).accessibilityHidden(true)
-                        Text(T(t.title)).fs(10.5, on ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.6)
+                        ScorriSeLungo(T(t.title)).fs(10.5, on ? .semibold : .regular)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 4)
                     .foregroundStyle(on ? pal.accentText : pal.ink2)
