@@ -2,7 +2,9 @@
 // Controlla le traduzioni: node lingue/controlla.js [lingua…]   (senza argomenti: en de fr es)
 // Esce con 1 se, in una lingua: manca una chiave di fonte-it.json, c'e' una chiave in piu, un valore e' vuoto,
 // i segnaposto {n} differiscono dall'italiano, un valore e' uguale all'italiano senza essere in uguali.json,
-// il tedesco contiene "ß" (si scrive sempre "ss"). Esce con 1 anche se il json di una lingua richiesta manca.
+// il tedesco contiene "ß" (si scrive sempre "ss"), i tag HTML (<b>…</b>) non sono identici a quelli dell'italiano
+// (stessi tag, stesso ordine) o il numero di "<", ">" e "&" fuori dai tag differisce dall'italiano (le frasi con tag
+// vanno in innerHTML: un tag rotto o un "<" in piu rovina la pagina o inietta HTML). Esce con 1 anche se il json di una lingua richiesta manca.
 // Cartella dei dati: env LINGUE_DIR (predefinita: la cartella di questo script).
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -10,6 +12,9 @@ const DIR = process.env.LINGUE_DIR ? path.resolve(process.env.LINGUE_DIR) : __di
 const TUTTE = ["en", "de", "fr", "es"];
 
 const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort().join(" ");
+const RE_TAG = /<\/?[a-z][a-z0-9]*\s*\/?>/gi;
+const tag = (s) => (String(s).match(RE_TAG) || []).map((t) => t.toLowerCase().replace(/\s+/g, ""));
+const speciali = (s) => { const r = String(s).replace(RE_TAG, ""); return { "<": r.split("<").length - 1, ">": r.split(">").length - 1, "&": r.split("&").length - 1 }; };
 function leggi(file) { return JSON.parse(fs.readFileSync(path.join(DIR, file), "utf8")); }
 
 /** Restituisce l'elenco dei problemi (stringhe) per una lingua. */
@@ -24,6 +29,9 @@ function controllaLingua(lang, fonte, uguali, dict) {
     if (typeof v !== "string") { err.push(`valore non testuale: ${JSON.stringify(k)}`); continue; }
     if (!v.trim()) { err.push(`valore vuoto: ${JSON.stringify(k)}`); continue; }
     if (segnaposto(v) !== segnaposto(k)) err.push(`segnaposto diversi: ${JSON.stringify(k)} ha [${segnaposto(k)}], la traduzione ${JSON.stringify(v)} ha [${segnaposto(v)}]`);
+    if (tag(v).join(" ") !== tag(k).join(" ")) err.push(`tag HTML diversi: ${JSON.stringify(k)} ha [${tag(k).join(" ")}], la traduzione ${JSON.stringify(v)} ha [${tag(v).join(" ")}]`);
+    const sk = speciali(k), sv = speciali(v);
+    for (const c of ["<", ">", "&"]) if (sk[c] !== sv[c]) err.push(`"${c}" fuori dai tag: ${JSON.stringify(k)} ne ha ${sk[c]}, la traduzione ${JSON.stringify(v)} ne ha ${sv[c]}`);
     if (v === k && !uguali.has(k)) err.push(`valore uguale all'italiano e non in uguali.json: ${JSON.stringify(k)}`);
     if (lang === "de" && v.includes("ß")) err.push(`"ß" nel tedesco (si scrive "ss"): ${JSON.stringify(v)}`);
   }

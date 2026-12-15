@@ -89,6 +89,55 @@ const ctl = (d, args = []) => run("controlla.js", { LINGUE_DIR: d }, args);
     check("controlla: piu errori in lingue diverse sono tutti riportati", r.code === 1 && /en/.test(r.out) && /de/.test(r.out) && /Straße/.test(r.out) && /Save/.test(r.out) || (r.code === 1 && (r.out.match(/\ben\b/g) || []).length >= 1 && (r.out.match(/\bde\b/g) || []).length >= 1), r); }
   { const d = fixture(); wj(d, "fonte-it.json", []); r = ctl(d); check("controlla: senza chiavi di fonte tutto cio' che c'e' e' in piu -> exit 1", r.code === 1, r); }
 
+  { // tag HTML e caratteri < > & (le chiavi con <b> finiscono in innerHTML, le altre in textContent)
+    const KB = "A {0} il {1} è <b>{2}</b>.", KC = "Tocca <b>Condividi</b> e poi <b>Aggiungi</b>.", KP = "Solo testo {0}", KA = "Tom & Jerry {0}", KM = "a < b {0}";
+    const F = [...FONTE, KB, KC, KP];
+    const T = (ben, bc, bp) => ({ "A {0} il {1} è <b>{2}</b>.": ben, "Tocca <b>Condividi</b> e poi <b>Aggiungi</b>.": bc, "Solo testo {0}": bp });
+    const OK = ["On {0} the {1} is <b>{2}</b>.", "Tap <b>Share</b> then <b>Add</b>.", "Only text {0}"];
+    const tutte = (x) => ({ en: x, de: x, fr: x, es: x });
+    const prova = (nome, i, val, atteso, re) => {
+      const o = [...OK]; o[i] = val; const rr = ctl(fixture({ fonte: F, set: tutte(T(...o)) }));
+      check(`controlla tag: ${nome} -> ${atteso ? "exit 1" : "exit 0"}`, atteso ? rr.code === 1 && (!re || re.test(rr.out)) : rr.code === 0, rr);
+    };
+    prova("stessa sequenza di tag dell'italiano", 0, "On {0} the {1} is <b>{2}</b>.", false);
+    prova("tag in posizioni diverse ma stessa sequenza", 1, "<b>Share</b> and then <b>Add</b>, tap.", false);
+    prova("tag maiuscoli e spazi interni equivalenti", 0, "On {0} the {1} is <B >{2}</b >.", false);
+    prova("tag mancante (<b> e </b> assenti)", 0, "On {0} the {1} is {2}.", true, /tag/i);
+    prova("tag mancante (uno dei due <b>)", 1, "Tap <b>Share</b> then Add.", true, /tag/i);
+    prova("tag in piu", 1, "Tap <b>Share</b> then <b>Add</b> <b>now</b>.", true, /tag/i);
+    prova("tag non chiuso", 0, "On {0} the {1} is <b>{2}.", true, /tag/i);
+    prova("tag di chiusura mancante in fondo", 1, "Tap <b>Share</b> then <b>Add.", true, /tag/i);
+    prova("tag in ordine diverso (</b> prima di <b>)", 0, "On {0} the {1} is </b>{2}<b>.", true, /tag/i);
+    prova("tag diverso (<i> al posto di <b>)", 0, "On {0} the {1} is <i>{2}</i>.", true, /tag/i);
+    prova("chiave italiana senza tag e traduzione con <b>", 2, "Only <b>text</b> {0}", true, /tag/i);
+    prova("<script> in una chiave senza tag", 2, "Only <script>alert(1)</script> {0}", true);
+    prova("<script> in una chiave con tag", 0, "On {0} the {1} is <b>{2}</b><script>x</script>.", true);
+    prova("& isolato dove l'italiano non ne ha", 2, "Tom & Jerry {0}", true, /[<>&]/);
+    prova("& isolato in una chiave con tag", 0, "On {0} the {1} is <b>{2}</b> & more.", true, /[<>&]/);
+    prova("entita' &amp; dove l'italiano non ne ha", 2, "Fish &amp; chips {0}", true, /[<>&]/);
+    prova("< isolato (a < b)", 2, "a < b {0}", true, /[<>&]/);
+    prova("> isolato", 2, "a > b {0}", true, /[<>&]/);
+    prova("< e > che formano un tag non consentito per la chiave", 2, "x <u>{0}</u>", true);
+    prova("attributo iniettato nel tag (<b onclick=...>)", 0, "On {0} the {1} is <b onclick=\"x()\">{2}</b>.", true, /[<>&]/);
+    // (e) < e & gia' presenti nell'italiano: ammessi solo in pari numero
+    const FA = [...FONTE, KA, KM];
+    const TA = (a, m) => ({ "Tom & Jerry {0}": a, "a < b {0}": m });
+    let rr = ctl(fixture({ fonte: FA, set: tutte(TA("Tim & Jerry {0}", "b < a {0}")) }));
+    check("controlla tag: & e < presenti nell'italiano e nella traduzione, stesso numero -> exit 0", rr.code === 0, rr);
+    rr = ctl(fixture({ fonte: FA, set: tutte(TA("Tim Jerry {0}", "b < a {0}")) }));
+    check("controlla tag: & perso nella traduzione -> exit 1", rr.code === 1 && /[<>&]/.test(rr.out), rr);
+    rr = ctl(fixture({ fonte: FA, set: tutte(TA("Tim & Jerry & Co {0}", "b < a {0}")) }));
+    check("controlla tag: & in piu rispetto all'italiano -> exit 1", rr.code === 1, rr);
+    rr = ctl(fixture({ fonte: FA, set: tutte(TA("Tim & Jerry {0}", "b < a < c {0}")) }));
+    check("controlla tag: < in piu rispetto all'italiano -> exit 1", rr.code === 1, rr);
+    rr = ctl(fixture({ fonte: FA, set: tutte(TA("Tim & Jerry {0}", "b a {0}")) }));
+    check("controlla tag: < perso nella traduzione -> exit 1", rr.code === 1, rr);
+    // le funzioni esportate: nessun errore su una traduzione corretta, errori su una rotta
+    const { controllaLingua } = require(path.join(LING, "controlla.js"));
+    eq("controllaLingua: tag identici -> nessun errore", controllaLingua("en", [KB], new Set(), { [KB]: "On {0} the {1} is <b>{2}</b>." }), []);
+    check("controllaLingua: tag mancante -> un errore che cita la chiave", (() => { const e = controllaLingua("en", [KB], new Set(), { [KB]: "On {0} the {1} is {2}." }); return e.length === 1 && e[0].includes("A {0} il {1}"); })());
+  }
+
   // ---------------- inserisci.js
   const HTML = "<!doctype html><html><body>\n<script>\nlet a = 1;\n/*I18N-START*/\nconst I18N = {en:{}, de:{}, fr:{}, es:{}};\n/*I18N-END*/\nlet b = 2;\n</script>\n</body></html>\n";
   const ins = (d, html, extra = {}) => run("inserisci.js", { LINGUE_DIR: d, INDEX_HTML: html, ...extra });
