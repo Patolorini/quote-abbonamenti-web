@@ -136,8 +136,8 @@ final class LingueTests: XCTestCase {
         .it: "Ciao Luca! Quote abbonamenti di novembre 2026:\n• Netflix: CHF 10.00\n• Spotify: CHF 5.75\nMesi passati ancora da pagare:\n• Hulu (settembre): CHF 5.75\n• Disney (dicembre 2025): CHF 3.00\nTotale: CHF 24.50.\nEra da pagare entro gio 5 nov.\nPuoi mandarmeli qui: 079 123 45 67. Grazie!\nPiero",
         .en: "Hi Luca! Subscription shares for November 2026:\n• Netflix: CHF 10.00\n• Spotify: CHF 5.75\nPast months still to pay:\n• Hulu (September): CHF 5.75\n• Disney (December 2025): CHF 3.00\nTotal: CHF 24.50.\nIt was due by Thu 5 Nov.\nYou can send it to me here: 079 123 45 67. Thanks!\nPiero",
         .de: "Hallo Luca! Abo-Anteile für November 2026:\n• Netflix: CHF 10.00\n• Spotify: CHF 5.75\nFrühere Monate, die noch offen sind:\n• Hulu (September): CHF 5.75\n• Disney (Dezember 2025): CHF 3.00\nTotal: CHF 24.50.\nWar bis Do 5. Nov fällig.\nDu kannst sie mir hier schicken: 079 123 45 67. Danke!\nPiero",
-        .fr: "Salut Luca ! Parts d'abonnements de novembre 2026 :\n• Netflix: CHF 10.00\n• Spotify: CHF 5.75\nMois passés encore à payer :\n• Hulu (septembre): CHF 5.75\n• Disney (décembre 2025): CHF 3.00\nTotal : CHF 24.50.\nIl fallait payer avant le jeu 5 nov.\nTu peux me les envoyer ici : 079 123 45 67. Merci !\nPiero",
-        .es: "¡Hola Luca! Partes de suscripciones de noviembre 2026:\n• Netflix: CHF 10.00\n• Spotify: CHF 5.75\nMeses pasados aún por pagar:\n• Hulu (septiembre): CHF 5.75\n• Disney (diciembre 2025): CHF 3.00\nTotal: CHF 24.50.\nHabía que pagar antes del jue 5 nov.\nPuedes enviármelos aquí: 079 123 45 67. ¡Gracias!\nPiero"
+        .fr: "Salut Luca ! Parts d'abonnements de novembre 2026 :\n• Netflix: CHF 10.00\n• Spotify: CHF 5.75\nMois passés encore à payer :\n• Hulu (septembre): CHF 5.75\n• Disney (décembre 2025): CHF 3.00\nTotal : CHF 24.50.\nIl fallait payer au plus tard le jeu 5 nov.\nTu peux me les envoyer ici : 079 123 45 67. Merci !\nPiero",
+        .es: "¡Hola Luca! Partes de suscripciones de noviembre 2026:\n• Netflix: CHF 10.00\n• Spotify: CHF 5.75\nMeses pasados aún por pagar:\n• Hulu (septiembre): CHF 5.75\n• Disney (diciembre 2025): CHF 3.00\nTotal: CHF 24.50.\nHabía que pagar a más tardar el jue 5 nov.\nPuedes enviármelos aquí: 079 123 45 67. ¡Gracias!\nPiero"
     ]
     /// Niente da pagare nel mese, un mese passato, senza TWINT né firma.
     private let messaggioB: [AppLang: String] = [
@@ -380,7 +380,7 @@ final class LingueTests: XCTestCase {
         .en: "Price {0}. If you want to cancel, do it by {1}.",
         .de: "Preis {0}. Wenn du kündigen willst, tu das bis {1}.",
         .fr: "Prix {0}. Si tu veux résilier, fais-le d'ici le {1}.",
-        .es: "Precio {0}. Si quieres darla de baja, hazlo antes del {1}."
+        .es: "Precio {0}. Si quieres darla de baja, hazlo a más tardar el {1}."
     ]
     private let rinnovoUnGiorno: [AppLang: String] = [
         .it: "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).",
