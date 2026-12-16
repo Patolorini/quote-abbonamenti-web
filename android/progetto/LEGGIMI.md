@@ -54,4 +54,4 @@ Dalla versione 3.8 (versionCode 32) l'APK è firmato con una **chiave nuova**: l
 Impronta SHA-256 del certificato: `2F:3F:87:7B:D3:E7:06:4E:70:9C:59:88:97:3B:99:86:FF:06:D9:7E:4D:9F:7D:9D:6C:A1:CA:34:54:A7:36:4D`.
 Chi aveva una versione precedente deve esportare il backup, disinstallare, installare la 3.8 e importare il backup.
 Il keystore e la sua password **non** sono nel repository: li conserva il proprietario dell'app.
-Per compilare: copiare il keystore in `keystore/quote-abbonamenti.jks` e lanciare `VERSION_CODE=35 VERSION_NAME=3.11 KS_PASS=… ./build.sh`.
+Per compilare: copiare il keystore in `keystore/quote-abbonamenti.jks` e lanciare `VERSION_CODE=36 VERSION_NAME=3.12 KS_PASS=… ./build.sh`.
