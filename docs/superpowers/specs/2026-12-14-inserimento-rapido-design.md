@@ -1,6 +1,6 @@
 # Remabo 4.0: inserimento rapido degli abbonamenti
 
-Data: 2026-12-14 · Stato: **da approvare** · Piattaforme: web, Android (stesso codice del web), iPhone (SwiftUI)
+Data: 2026-12-14 · Stato: **approvato dall'utente (2026-12-16: "Introduciamo l'automazione dell'inserimento degli abbonamenti")** · Piattaforme: web, Android (stesso codice del web), iPhone (SwiftUI)
 
 ## Perché
 Oggi per aggiungere un abbonamento si compila tutto a mano (nome, tipo, costo, ciclo, data, persone). L'utente vuole **aggiungere un abbonamento in pochi secondi**, senza collegare banca o email e senza che i dati lascino il telefono.
@@ -82,3 +82,12 @@ Sono i servizi più diffusi in Svizzera e in Italia. Il catalogo è un elenco un
 
 ## Lasciato al costruttore
 Disposizione esatta delle schermate nello stile già usato, animazioni, testi di aiuto e messaggi di errore (in italiano, semplici).
+
+## Aggiornamenti del 2026-12-16 (dopo le lingue 3.10–3.14)
+- **Versione**: l'app è alla 3.14 (APK versionCode 38, cache `quote-v41`). Questa funzione esce come **4.0**, versionCode **39**, cache `quote-v42`.
+- **Lingue**: l'app parla anche spagnolo. Le parole chiave della ricevuta coprono it, de, en, fr **e es** (mes, mensual, año, anual, total, importe); i testi nuovi dell'interfaccia vanno in tutte e 5 le lingue (`lingue/`, `controlla.js`).
+- **Niente finestre annidate**: `editSub` è già l'unico foglio dell'app. Le due scorciatoie lavorano **dentro il foglio**: il catalogo e l'incolla sono pannelli che sostituiscono temporaneamente il modulo (con "‹ Indietro"), non nuove finestre.
+- **Data di addebito**: si usa solo il **giorno** della ricevuta, applicato al mese corrente (mai una data nel passato: eviterebbe di creare mesi arretrati senza che l'utente lo veda). Per i cicli lunghi, il mese letto diventa il "Mese del rinnovo".
+- **iPhone per ultimo**: web e Android prima; la parte SwiftUI si fa alla fine con lo stesso file di casi.
+- **Prove**: ogni singola prova al massimo 5 minuti; una grande prova finale a parte.
+- Il testo incollato non viene salvato né registrato né inviato: vive solo nel campo di testo finché si chiude il foglio.
