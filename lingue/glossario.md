@@ -129,7 +129,7 @@ Ordine: prodotto (abbonamenti, soldi, pagamenti) → persone → rinnovo e disde
 | Venerdì prima / Lunedì dopo | Friday before / Monday after | Freitag davor / Montag danach | Vendredi avant / Lundi après | Viernes antes / Lunes después | [BREVE] pulsanti a 3 vie con "Non spostare". Nomi dei giorni: stesse grafie della tabella `CAL` (maiuscola solo all'inizio dell'etichetta). |
 | Ora | Time | Uhrzeit | Heure | Hora | [1→2] "Ora" = orario del promemoria (questa chiave); "Ora conferma con {0}" usa "Ora" = adesso (frase a parte: "Now confirm with {0}"). |
 | Subito | Instant | Sofort | Immédiat | Inmediato | [BREVE] "Richiedi il codice: Subito / 1 min / 5 min" (dopo quanto tempo l'app si blocca). |
-| Mattina 08:00 / Pranzo 12:30 / Sera 18:30 | Morning 08:00 / Noon 12:30 / Evening 18:30 | Morgen 08:00 / Mittag 12:30 / Abend 18:30 | Matin 08:00 / Midi 12:30 / Soir 18:30 | Mañana 08:00 / Mediodía 12:30 / Tarde 18:30 | [BREVE] chip per l'ora. Tenere l'orario dopo il nome. In es "Mañana" qui è la mattina (non "domani"). |
+| Mattina 08:00 / Pranzo 12:30 / Sera 18:30 | Morning 08:00 / Noon 12:30 / Evening 18:30 | Morgens 08:00 / Mittag 12:30 / Abend 18:30 | Matin 08:00 / Midi 12:30 / Soir 18:30 | Mañana 08:00 / Mediodía 12:30 / Tarde 18:30 | [BREVE] chip per l'ora. Tenere l'orario dopo il nome. In es "Mañana" qui è la mattina (non "domani"). |
 | minuti / secondi | minutes / seconds | Minuten / Sekunden | minutes / secondes | minutos / segundos | "1 min" e "5 min" restano "1 min", "5 min". "{0} minuto" tiene `{0}`. |
 | Ripetizione | Repeat | Wiederholung | Répétition | Repetición | Sezione del promemoria. Opzioni: Ogni mese / Solo una volta = Every month / Once; Jeden Monat / Einmalig; Chaque mois / Une seule fois; Cada mes / Una sola vez. |
 | Mai / Dopo N volte / In una data | Never / After N times / On a date | Nie / Nach N Mal / Bis Datum | Jamais / Après N fois / À une date | Nunca / Tras N veces / En una fecha | [BREVE] pulsanti a 3 vie sulla fine del promemoria. "N" resta la lettera N. |
@@ -203,7 +203,7 @@ Una chiave condivisa tra tab e titolo di schermata ("Abbonamenti", "Statistiche"
 | Rata (2 vie) | Una rata al mese / Tutto al rinnovo | Monthly installments / All at renewal | Monatliche Raten / Alles bei Verlängerung | Une par mois / Tout au renouvellement | Cuota mensual / Todo en la renovación |
 | Blocco (3 vie) | Nessuno / Dito / Codice | None / Finger / Passcode | Keine / Finger / Code | Aucun / Doigt / Code | Ninguno / Huella / Código |
 | Blocco, ritardo | Subito / 1 min / 5 min | Instant / 1 min / 5 min | Sofort / 1 Min. / 5 Min. | Immédiat / 1 min / 5 min | Inmediato / 1 min / 5 min |
-| Chip orario | Mattina 08:00 / Pranzo 12:30 / Sera 18:30 | Morning 08:00 / Noon 12:30 / Evening 18:30 | Morgen 08:00 / Mittag 12:30 / Abend 18:30 | Matin 08:00 / Midi 12:30 / Soir 18:30 | Mañana 08:00 / Mediodía 12:30 / Tarde 18:30 |
+| Chip orario | Mattina 08:00 / Pranzo 12:30 / Sera 18:30 | Morning 08:00 / Noon 12:30 / Evening 18:30 | Morgens 08:00 / Mittag 12:30 / Abend 18:30 | Matin 08:00 / Midi 12:30 / Soir 18:30 | Mañana 08:00 / Mediodía 12:30 / Tarde 18:30 |
 | Badge | Puntuale | On time | Pünktlich | Ponctuel | Puntual |
 | Badge | prova fino {0} | trial until {0} | Test bis {0} | essai jusqu'au {0} | prueba hasta {0} |
 | Badge | entro {0} | by {0} | bis {0} | d'ici le {0} | antes del {0} |
