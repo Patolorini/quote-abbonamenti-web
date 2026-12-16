@@ -8,7 +8,7 @@ const L = require("./lib.js");
   await p.reload(); await L.enter(p);
   L.check("pagina controllata dal service worker dopo il ricarico", await p.evaluate(() => !!navigator.serviceWorker.controller));
   const cached = await p.evaluate(async () => { const ks = await caches.keys(); const c = await caches.open(ks[0]); return [ks, (await c.keys()).map((r) => new URL(r.url).pathname)]; });
-  L.eq("cache creata con versione", cached[0], ["quote-v36"]);
+  L.eq("cache creata con versione", cached[0], ["quote-v37"]);
   L.check("cache contiene index, manifest, icone", ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"].every((x) => cached[1].includes(x)), cached[1]);
   // offline
   await p.context().setOffline(true);
