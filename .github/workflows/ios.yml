@@ -3,7 +3,7 @@ name: App iPhone
 on:
   push:
     branches: [main, claude/ios-native, correzioni-3.8, senza-twint, claude/wizardly-goldberg-dv59q8]
-    paths: ["ios/**", "!ios/**/*.md", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "!ios/**/*.md", ".github/workflows/ios.yml", "lingue/**", "index.html", "test/lingue/08-ios-logica.js", "test/lingue/09-ios-estrai.js"]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,15 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_16.4.app 2>/dev/null || true
           xcodebuild -version
+
+      - name: Controllo delle traduzioni e dei testi (node)
+        run: |
+          node --version
+          node lingue/controlla.js
+          node lingue/controlla.js --ios
+          node lingue/ios-estrai.js
+          node test/lingue/08-ios-logica.js
+          node test/lingue/09-ios-estrai.js
 
       - name: Genera il progetto
         working-directory: ios

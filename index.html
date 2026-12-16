@@ -4213,7 +4213,7 @@ function renderSettings(v) {
   let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", T("Cancella tutti i dati")); r9.append(l9);
   tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = T("Tocca di nuovo per cancellare tutto"); return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast(T("Dati cancellati")); });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "3.9") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "3.9", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
+  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "3.10") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "3.10", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];

@@ -61,7 +61,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   await L.tab(ap, "Statistiche"); L.eq("Android: Indietro da Statistiche torna a Questo mese", await ap.evaluate(() => [window.onBack(), tab]), [true, "mese"]);
   await L.tab(ap, "Abbonamenti"); await ap.click('button[aria-label="Nuovo abbonamento"]');
   L.eq("Android: Indietro chiude il foglio", await ap.evaluate(() => [window.onBack(), document.getElementById("sheet").hidden]), [true, true]);
-  L.check("Android: Impostazioni mostra 'Sollecito automatico', 'Nascondi importi nelle notifiche' e versione 3.9", await (async () => { await L.tab(ap, "Impostazioni"); const t = await L.txt(ap); return /Sollecito automatico/.test(t) && /Nascondi importi nelle notifiche/.test(t) && /Android · versione 3\.9/.test(t); })());
+  L.check("Android: Impostazioni mostra 'Sollecito automatico', 'Nascondi importi nelle notifiche' e versione 3.10", await (async () => { await L.tab(ap, "Impostazioni"); const t = await L.txt(ap); return /Sollecito automatico/.test(t) && /Nascondi importi nelle notifiche/.test(t) && /Android · versione 3\.10/.test(t); })());
   L.check("Android: nessun errore JS", ap.errors.length === 0, ap.errors);
   await ctx2.close();
   // --- suggerimento web promemoria
