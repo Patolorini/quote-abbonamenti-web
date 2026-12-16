@@ -18,6 +18,9 @@ Settings › Pages › Source: **Deploy from a branch** › Branch **main**, car
 - Esporta ogni tanto un **backup** (Impostazioni › Backup): se cancelli i dati di Safari o l'app dalla Home, i dati vanno persi.
 - Nella versione web non ci sono notifiche programmate né blocco con Face ID: per quelle serve l'app nativa.
 
+## Lingue
+Italiano, English, Deutsch (svizzero), Français (svizzero) e Español. Su web e Android si sceglie in Impostazioni › Lingua (di base segue il telefono); sull'iPhone segue la lingua di sistema. I messaggi agli amici e le notifiche escono nella lingua dell'app. Le traduzioni stanno in `lingue/` (`fonte-it.json` è la fonte; `node lingue/controlla.js` le verifica).
+
 ## File
 - `index.html` — tutta l'app (HTML, CSS e JavaScript, nessuna libreria esterna)
 - `manifest.webmanifest`, `icons/` — nome e icone per la schermata Home
