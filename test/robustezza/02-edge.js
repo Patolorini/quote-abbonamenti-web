@@ -12,7 +12,7 @@ async function overflow(page) {
     const W = innerWidth, res = { page: document.documentElement.scrollWidth - W, views: [], out: [], clipped: [] };
     for (const id of ['view', 'shBody']) { const e = document.getElementById(id); if (e && e.offsetParent !== null) res.views.push(id + ':' + (e.scrollWidth - e.clientWidth)); }
     const dentroScorri = (e) => { const b = e.parentElement && e.parentElement.closest('.scorri'); return !!b; }; // il testo che scorre dentro la sua casella (.scorri > .sc-in) non esce dallo schermo: la casella e' tagliata, e la casella stessa e' controllata
-    const skip = (e) => e.closest('#deco, .tiles, #lock, .toast') || getComputedStyle(e).visibility === 'hidden';
+    const skip = (e) => e.closest('#deco, .tiles, #lock, .toast') || e.tagName === 'OPTION' || getComputedStyle(e).visibility === 'hidden'; // le voci di un menu a tendina chiuso (select) non hanno una posizione nella pagina
     for (const e of document.querySelectorAll('#app *, #sheet *')) {
       if (skip(e) || e.closest('[hidden]')) continue;
       const r = e.getBoundingClientRect(); if (!r.width) continue;

@@ -37,7 +37,7 @@ const FONTE = require("../../lingue/fonte-it.json"); // le chiavi italiane che o
   L.check("blocco I18N con marcatori (uno solo, START prima di END)", a > 0 && z > a && txt.indexOf("/*I18N-START*/", a + 1) < 0 && txt.indexOf("/*I18N-END*/", z + 1) < 0);
   L.check("blocco I18N: 'const I18N = {' con en, de, fr, es in questo ordine", /\/\*I18N-START\*\/\nconst I18N = \{\nen:\{\n[\s\S]*\n\},\nde:\{\n[\s\S]*\n\},\nfr:\{\n[\s\S]*\n\},\nes:\{\n[\s\S]*\n\}\n\};\n\/\*I18N-END\*\//.test(txt.slice(a, z + 12)));
   L.eq("I18N: lingue en, de, fr, es (nessuna 'it')", await ev(() => Object.keys(I18N)), ["en", "de", "fr", "es"]);
-  L.check("fonte-it.json: " + FONTE.length + " chiavi, senza doppioni", FONTE.length === 474 && new Set(FONTE).size === FONTE.length);
+  L.check("fonte-it.json: " + FONTE.length + " chiavi, senza doppioni", FONTE.length === 476 && new Set(FONTE).size === FONTE.length);
   for (const l of ["en", "de", "fr", "es"]) {
     const r = await ev(([l, fonte]) => { const d = I18N[l], ks = Object.keys(d); return { n: ks.length, mancano: fonte.filter((k) => !Object.prototype.hasOwnProperty.call(d, k)), inPiu: ks.filter((k) => !fonte.includes(k)), nonTesto: ks.filter((k) => typeof d[k] !== "string" || !d[k]) }; }, [l, FONTE]);
     L.eq("I18N." + l + ": " + FONTE.length + " chiavi = fonte-it.json (nessuna mancante, nessuna in piu', tutte testi non vuoti)", [r.n, r.mancano, r.inPiu, r.nonTesto], [FONTE.length, [], [], []]);

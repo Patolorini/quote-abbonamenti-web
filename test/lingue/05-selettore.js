@@ -1,9 +1,9 @@
 // Prove del selettore "Lingua" in Impostazioni, del backup con `lang` e del cambio lingua con un foglio aperto (Task 5 delle lingue).
 // Uso: NODE_PATH=$(npm root -g) node test/lingue/05-selettore.js
 //
-//  (i)   la riga "Lingua": sei scelte scritte nella propria lingua, etichettata, con la scelta attuale, "In uso: ..." in automatico;
+//  (i)   la riga "Lingua": UN menu a tendina (select nativo) con sei voci scritte nella propria lingua, nome accessibile "Lingua", voce attuale, "In uso: ..." in automatico;
 //  (ii)  scegliere Deutsch cambia Impostazioni e scheda corrente senza ricaricare (dizionario finto "DE:" per OGNI chiave: I18N.de e' un Proxy);
-//  (iii) tastiera: frecce, Invio e Spazio scelgono; il fuoco resta sulla scelta;
+//  (iii) tastiera: le frecce (e Home/Fine) cambiano la voce del menu, il fuoco resta sul menu ridisegnato; Tab esce;
 //  (iv)  "Automatica" torna alla lingua del telefono (it-CH, de-CH, ja-JP -> English);
 //  (v)   backup: l'esportazione contiene lang quando scelta (e non quando non c'e'); import senza lang -> automatica; con lang "fr" -> applicata; lang non valida -> automatica;
 //        un'altra scheda che cambia lang si applica senza ricaricare;
@@ -39,9 +39,9 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
   };
   const htmlLang = (p) => p.evaluate(() => document.documentElement.lang);
   const lingua = async (p) => (await L.S(p)).settings.lang;
-  const impostazioni = async (p) => { await p.click('#tabbar button:nth-child(5)'); await p.waitForSelector('[role=radiogroup]'); };
-  const scegli = async (p, nome) => { await p.click(`[role=radiogroup] [role=radio]:has-text("${nome}")`); await p.waitForTimeout(150); };
-  const radio = (p) => p.evaluate(() => [...document.querySelectorAll('[role=radiogroup] [role=radio]')].map((e) => [e.textContent.trim(), e.getAttribute("aria-checked"), e.getAttribute("lang"), e.tabIndex]));
+  const impostazioni = async (p) => { await p.click('#tabbar button:nth-child(5)'); await p.waitForSelector('select#langSel'); };
+  const scegli = async (p, nome) => { await p.selectOption("#langSel", { value: CODICI[NOMI.indexOf(nome)] }); await p.waitForTimeout(150); }; // il menu a tendina: cambia la voce (eventi input e change come dal selettore del telefono)
+  const radio = (p) => p.evaluate(() => [...document.querySelectorAll("select#langSel option")].map((e) => [e.textContent.trim(), String(e.selected), e.getAttribute("lang"), e.value])); // [testo, scelta?, lang, valore]
   const titoli = (p) => p.evaluate(() => [...document.querySelectorAll("#view .sechead")].map((e) => e.textContent.trim()));
   const esporta = (p) => p.evaluate(() => { const salvati = []; const orig = window.saveFile; window.saveFile = (n, m, c) => salvati.push([n, c]); try { exportBackup(); } finally { window.saveFile = orig; } return salvati; });
   const importa = async (p, oggetto) => {
@@ -53,13 +53,18 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
   // =================================================================== (i) la riga "Lingua"
   const p = await nuova("it-CH", seed());
   await impostazioni(p);
-  L.eq("Lingua (it-CH, automatica): sei scelte, ognuna nella propria lingua, scelta attuale = Automatica", (await radio(p)).map((r) => [r[0], r[1]]),
+  L.eq("Lingua (it-CH, automatica): un menu con sei voci, ognuna nella propria lingua, voce attuale = Automatica", (await radio(p)).map((r) => [r[0], r[1]]),
     NOMI.map((n, i) => [n, i === 0 ? "true" : "false"]));
   L.eq("Lingua: l attributo lang di ogni scelta e la sua lingua (Automatica non ne ha: usa quella della pagina)", (await radio(p)).map((r) => r[2]), [null, "it", "en", "de", "fr", "es"]);
   L.eq("Lingua: la sezione 'Lingua' sta fra 'Aspetto' e 'Accesso'", (await titoli(p)).filter((t) => ["Aspetto", "Lingua", "Accesso"].includes(t)), ["Aspetto", "Lingua", "Accesso"]);
-  L.eq("Lingua: il gruppo ha il nome accessibile 'Lingua' (aria-labelledby) e ruolo radiogroup", await p.evaluate(() => { const g = document.querySelector("[role=radiogroup]"); const l = document.getElementById(g.getAttribute("aria-labelledby")); return [l && l.textContent, g.getAttribute("role")]; }), ["Lingua", "radiogroup"]);
+  L.eq("Lingua: e' un <select> nativo con il nome accessibile 'Lingua' (aria-labelledby sul titolo di sezione)", await p.evaluate(() => { const g = document.getElementById("langSel"); const l = document.getElementById(g.getAttribute("aria-labelledby")); return [g.tagName, l && l.textContent, l && l.classList.contains("sechead")]; }), ["SELECT", "Lingua", true]);
+  L.eq("Lingua: il lettore di schermo lo trova come menu (combobox) di nome 'Lingua', uno solo", await p.getByRole("combobox", { name: "Lingua" }).count(), 1);
+  L.eq("Lingua: niente piu' radiogroup/radio in Impostazioni (le sei righe sono sparite)", await p.evaluate(() => document.querySelectorAll('[role=radiogroup], [role=radio]').length), 0);
+  L.eq("Lingua: il valore delle voci e' il codice salvato (auto, it, en, de, fr, es)", (await radio(p)).map((r) => r[3]), CODICI);
+  L.eq("Lingua: stile coerente: riga toccabile alta almeno 44 px, un solo gruppo con una riga, sfondo trasparente (colore del gruppo)", await p.evaluate(() => { const s = document.getElementById("langSel"), r = s.closest(".row"), g = s.closest(".group"); const bs = s.getBoundingClientRect(), br = r.getBoundingClientRect(); return [bs.height >= 44, Math.abs(bs.width - br.width) < 1, g.querySelectorAll(".row").length, getComputedStyle(s).backgroundColor]; }), [true, true, 1, "rgba(0, 0, 0, 0)"]);
+  L.check("Lingua: la freccia e' disegnata dal CSS (pseudo-elemento della riga) e non cattura i tocchi", await p.evaluate(() => { const a = getComputedStyle(document.getElementById("langSel").closest(".row"), "::after"); return a.content !== "none" && a.pointerEvents === "none"; }));
   L.eq("Lingua: in automatico 'In uso: Italiano' (nella propria lingua)", await p.evaluate(() => [...document.querySelectorAll("#view .secfoot")].map((e) => e.textContent).filter((t) => /^In uso/.test(t))), ["In uso: Italiano"]);
-  L.eq("Lingua: una sola scelta nell'ordine di tabulazione (la scelta attuale), le altre sono raggiunte con le frecce", (await radio(p)).map((r) => r[3]), [0, -1, -1, -1, -1, -1]);
+  L.eq("Lingua: una sola tappa nell'ordine di tabulazione (il menu), focalizzabile", await p.evaluate(() => [document.getElementById("langSel").tabIndex, document.getElementById("langSel").disabled]), [0, false]);
   L.check("Lingua: nei dati non c'e' ancora lang (italiano di prima) e la pagina e' in italiano", (await lingua(p)) === undefined && (await htmlLang(p)) === "it");
 
   // =================================================================== (ii) Deutsch senza ricaricare
@@ -72,9 +77,9 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
   L.eq("Deutsch: i testi di Impostazioni cambiano (titoli di sezione)", await titoli(p), prima.map((t) => "DE:" + t));
   L.eq("Deutsch: titolo e barra delle schede cambiano", await p.evaluate(() => [document.querySelector("#top h1").textContent, document.getElementById("tabbar").getAttribute("aria-label"), [...document.querySelectorAll("#tabbar button > span")].map((e) => e.textContent)]),
     ["DE:Impostazioni", "DE:Schede", ["DE:Questo mese", "DE:Abbonamenti", "DE:Statistiche", "DE:Promemoria", "DE:Impostazioni"]]);
-  L.eq("Deutsch: la riga Lingua cambia scelta (Deutsch selezionato) e i nomi delle lingue NON si traducono", (await radio(p)).map((r) => [r[0], r[1]]), [["DE:Automatica", "false"], ["Italiano", "false"], ["English", "false"], ["Deutsch", "true"], ["Français", "false"], ["Español", "false"]]);
+  L.eq("Deutsch: il menu Lingua cambia voce (Deutsch selezionato) e i nomi delle lingue NON si traducono", (await radio(p)).map((r) => [r[0], r[1]]), [["DE:Automatica", "false"], ["Italiano", "false"], ["English", "false"], ["Deutsch", "true"], ["Français", "false"], ["Español", "false"]]);
   L.check("Deutsch: scelto esplicitamente, niente 'In uso'", !(await p.evaluate(() => [...document.querySelectorAll("#view .secfoot")].some((e) => /In uso/.test(e.textContent)))));
-  L.eq("Deutsch: il fuoco e' tornato sulla scelta Deutsch (la riga e' stata ridisegnata)", await p.evaluate(() => document.activeElement.textContent.trim()), "Deutsch");
+  L.eq("Deutsch: il fuoco e' tornato sul menu Lingua (ridisegnato) che mostra Deutsch", await p.evaluate(() => [document.activeElement.id, document.activeElement.value, document.activeElement.selectedOptions[0].textContent]), ["langSel", "de", "Deutsch"]);
   await p.click('#tabbar button:nth-child(1)'); await p.waitForTimeout(150);
   L.eq("Deutsch: la scheda corrente (Questo mese) e' tradotta (titolo del mese in tedesco, testi dal dizionario), senza ricaricare", await p.evaluate(() => [document.querySelector("#top h1").textContent, [...document.querySelectorAll("#view .sechead, #view .secfoot, #view .row .grow")].map((e) => e.textContent.trim()).filter((t) => /^DE:/.test(t)).length > 0, window.__nonRicaricata]), ["Juni 2026", true, 1]);
   L.check("Deutsch: nessun testo italiano dell'interfaccia di Impostazioni rimasto (ogni testo e' passato dal dizionario)", await (async () => {
@@ -124,27 +129,23 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
 
   // =================================================================== (iii) tastiera
   await p.evaluate(() => { I18N.de = {}; setLang("auto"); });
-  await p.waitForSelector('[role=radiogroup]'); await p.waitForTimeout(100);
-  await p.focus('[role=radio][aria-checked=true]');
-  await p.keyboard.press("ArrowDown"); await p.waitForTimeout(100);
-  L.eq("tastiera: Freccia giu' da Automatica sceglie Italiano e il fuoco segue", await p.evaluate(() => [document.activeElement.textContent.trim(), document.activeElement.getAttribute("aria-checked")]), ["Italiano", "true"]);
-  await p.keyboard.press("ArrowRight"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(100);
-  L.eq("tastiera: altre due frecce -> Deutsch (lingua e fuoco)", [await lingua(p), await p.evaluate(() => document.activeElement.textContent.trim())], ["de", "Deutsch"]);
-  await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(100);
-  L.eq("tastiera: tre frecce su -> Automatica (da Deutsch: English, Italiano, Automatica)", [await lingua(p), await p.evaluate(() => document.activeElement.textContent.trim())], ["auto", "Automatica"]);
-  await p.keyboard.press("ArrowUp"); await p.waitForTimeout(100);
-  L.eq("tastiera: sopra la prima si riparte dall'ultima (Español)", [await lingua(p), await p.evaluate(() => document.activeElement.textContent.trim())], ["es", "Español"]);
-  await p.keyboard.press("ArrowDown"); await p.waitForTimeout(100);
-  L.eq("tastiera: sotto l'ultima si riparte dalla prima (Automatica)", await lingua(p), "auto");
-  // Invio e Spazio su una scelta che ha il fuoco ma non e' selezionata
-  await p.evaluate(() => [...document.querySelectorAll("[role=radio]")].find((e) => e.textContent.trim() === "Français").focus());
-  await p.keyboard.press("Enter"); await p.waitForTimeout(100);
-  L.eq("tastiera: Invio sceglie la scelta col fuoco (Français)", [await lingua(p), await p.evaluate(() => document.activeElement.textContent.trim())], ["fr", "Français"]);
-  await p.evaluate(() => [...document.querySelectorAll("[role=radio]")].find((e) => e.textContent.trim() === "English").focus());
-  await p.keyboard.press(" "); await p.waitForTimeout(100);
-  L.eq("tastiera: Spazio sceglie la scelta col fuoco (English)", [await lingua(p), await htmlLang(p)], ["en", "en"]);
+  await p.waitForSelector("select#langSel"); await p.waitForTimeout(100);
+  const attivo = (q) => q.evaluate(() => [document.activeElement.id, document.activeElement.selectedOptions ? document.activeElement.selectedOptions[0].textContent : ""]);
+  await p.focus("#langSel");
+  await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
+  L.eq("tastiera: Freccia giu' da Automatica sceglie Italiano e il fuoco resta sul menu", [await lingua(p), await attivo(p)], ["it", ["langSel", "Italiano"]]);
+  await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
+  L.eq("tastiera: altre due frecce -> Deutsch (lingua e fuoco)", [await lingua(p), await attivo(p)], ["de", ["langSel", "Deutsch"]]);
+  await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(150);
+  L.eq("tastiera: tre frecce su -> Automatica (da Deutsch: English, Italiano, Automatica)", [await lingua(p), await attivo(p)], ["auto", ["langSel", "Automatica"]]);
+  await p.keyboard.press("End"); await p.waitForTimeout(150);
+  L.eq("tastiera: Fine sceglie l'ultima voce (Español)", [await lingua(p), await attivo(p)], ["es", ["langSel", "Español"]]);
+  await p.keyboard.press("Home"); await p.waitForTimeout(150);
+  L.eq("tastiera: Inizio torna alla prima voce (Automatica)", [await lingua(p), await attivo(p)], ["auto", ["langSel", "Automatica"]]);
+  await p.keyboard.type("Fr"); await p.waitForTimeout(150);
+  L.eq("tastiera: scrivendo \"Fr\" si salta a Français", [await lingua(p), await htmlLang(p)], ["fr", "fr"]);
   await p.keyboard.press("Tab");
-  L.check("tastiera: Tab esce dal gruppo (non scorre le sei scelte)", await p.evaluate(() => !document.activeElement.closest("[role=radiogroup]")));
+  L.check("tastiera: Tab esce dal menu (un'unica tappa)", await p.evaluate(() => document.activeElement.id !== "langSel"));
   L.check("tastiera: nessun errore JS", p.errors.length === 0, p.errors);
   await p.ctx.close();
 

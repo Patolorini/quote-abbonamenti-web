@@ -116,6 +116,7 @@ main(async (browser, base) => {
     await page.waitForTimeout(200);
     await page.evaluate(() => document.querySelectorAll("#tabbar button")[4].click());
     await page.fill("#set-twint", p); await page.fill("#set-sign", p); await page.dispatchEvent("#set-twint", "change"); await page.dispatchEvent("#set-sign", "change");
+    await page.click("#phonesBtn"); // la sezione "Numeri di telefono" e' chiusa all'avvio
     await page.evaluate(() => { const i = document.querySelector('input[id^="phs-"]'); if (i) { i.value = '<img src=x onerror="window.__x=9">'; i.dispatchEvent(new Event("change")); } });
     await page.waitForTimeout(100);
     await page.evaluate(() => document.querySelectorAll("#tabbar button")[3].click());

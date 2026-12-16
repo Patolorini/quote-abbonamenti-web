@@ -40,7 +40,9 @@ async function contrastAudit(page) {
     }
     return out;
   });
-  await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;animation-play-state:paused!important;caret-color:transparent!important} ::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important}' }).then(async (h) => { await page.waitForTimeout(60); (contrastAudit._h = h); });
+  // Petali, foglie, fiocchi e bolle dei temi con sfondo animato (#deco .p, #deco .bub) sono elementi in movimento che passano dietro al testo per un istante: dopo aver tolto le bande semitrasparenti
+  // dietro alle scritte (scelta dell'utente) non si misurano; restano nello sfondo misurato il colore di fondo, i rami, le onde, le luci e le stelle (fissi o quasi).
+  await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;animation-play-state:paused!important;caret-color:transparent!important} #deco .p,#deco .bub{visibility:hidden!important} ::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important}' }).then(async (h) => { await page.waitForTimeout(60); (contrastAudit._h = h); });
   const png = (await page.screenshot({ type: 'png' })).toString('base64');
   await page.evaluate(() => { document.querySelectorAll('style').forEach((s) => { if (s.textContent.startsWith('*,*::before,*::after{color:transparent')) s.remove(); }); });
   const res = await page.evaluate(async ({ png, items }) => {

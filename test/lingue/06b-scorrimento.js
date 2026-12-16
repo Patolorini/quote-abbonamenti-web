@@ -251,6 +251,7 @@ const seed = () => L.base({
   {
     const p = await nuova({ lang: "it" });
     await p.click("#tabbar button:nth-child(5)"); await p.waitForTimeout(200);
+    await p.click("#phonesBtn"); await p.waitForTimeout(300); // "Numeri di telefono": chiusa all'avvio, le righe delle persone si aprono con un tocco
     const lab = await p.evaluate((nome) => { const e = [...document.querySelectorAll(".row > label")].find((x) => x.textContent.trim().startsWith(nome)); if (!e) return null; return { scorri: e.classList.contains("scorri"), to: getComputedStyle(e).textOverflow, anim: e.getAnimations({ subtree: true }).length, tx: e.textContent.trim() }; }, "Maximiliane");
     L.check("italiano 320 (g): l'etichetta del numero con il nome lungo (Impostazioni) scorre, niente puntini", lab && lab.scorri && lab.anim >= 1 && lab.to !== "ellipsis" && lab.tx === NOME_PERSONA, lab);
     await p.ctx.close();

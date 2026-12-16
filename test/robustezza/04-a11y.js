@@ -31,6 +31,7 @@ async function oneCombo(browser, theme, mode, sheets) {
   };
   for (let t = 0; t < 5; t++) { await L.goTab(page, t); await page.waitForTimeout(150); await audit('scheda ' + TABS[t]); }
   if (sheets) {
+    await page.evaluate(() => { tab = 'impostazioni'; phonesOpen = true; render(); }); await page.waitForTimeout(300); await audit('scheda impostazioni con i numeri aperti'); await page.evaluate(() => { phonesOpen = false; render(); });
     await page.evaluate(() => { tab = 'abbonamenti'; render(); editSub(null); }); await page.waitForTimeout(400); await audit('foglio nuovo abbonamento'); await page.evaluate(() => closeSheet());
     await page.evaluate(() => { editSub(S.subs[0]); }); await page.waitForTimeout(400); await audit('foglio modifica abbonamento'); await page.evaluate(() => closeSheet());
     await page.evaluate(() => { tab = 'promemoria'; render(); editReminder(null); }); await page.waitForTimeout(400); await audit('foglio nuovo promemoria'); await page.evaluate(() => closeSheet());

@@ -357,6 +357,7 @@ passo("Impostazioni: aspetto chiaro/scuro", "tema", async (p, h) => {
   for (let k = 0; k < (await segs.count()); k++) { if (await segs.nth(k).locator("button").count() === 2 && !(await segs.nth(k).evaluate((e) => e.id === "lockSeg"))) { await h.clic(`#view .seg >> nth=${k} >> button >> nth=1`); await h.clic(`#view .seg >> nth=${k} >> button >> nth=0`); break; } }
 });
 passo("Impostazioni: messaggi, firma, numeri", null, async (p, h) => {
+  await h.clic("#phonesBtn", { attesa: 150 }); // la sezione "Numeri di telefono" e' chiusa all'avvio
   await h.compila("#set-twint", "079 123 45 67", { cambia: true }); await h.compila("#set-sign", "Ugo", { cambia: true });
   await h.compila("#view input[type=tel] >> nth=0", "079 123 45 67 078 123 45 67", { cambia: true }); await h.compila("#view input[type=tel] >> nth=0", "+41 78 000 00 00", { cambia: true });
 });
