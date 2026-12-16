@@ -7,6 +7,9 @@ struct StatsView: View {
     @Environment(\.pal) private var pal
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = FS.hero
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = FS.body
+    /// Elenchi lunghi aperti (Puntualità, Più cari): solo in memoria, chiusi a ogni avvio.
+    @State private var puntualitaAperta = false
+    @State private var piuCariAperto = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,11 +86,11 @@ struct StatsView: View {
         punctuality(months)
 
         SecHead(text: T("Più cari (al mese)"))
-        let ranked = data.subs.map { ($0, monthly(effSub($0, k), terms($0, k).total)) }.sorted { $0.1 > $1.1 }.prefix(5)
+        let ranked = data.subs.map { ($0, monthly(effSub($0, k), terms($0, k).total)) }.sorted { $0.1 > $1.1 }
         let mx: Double = max(0.01, ranked.first?.1 ?? 1)
         Card {
-            ForEach(Array(ranked.enumerated()), id: \.offset) { i, r in
-                Row(last: i == ranked.count - 1) {
+            ElencoATendina(voci: ranked, aperto: $piuCariAperto) { r, last in
+                Row(last: last) {
                     Tile(cat: r.0.cat)
                     VStack(alignment: .leading, spacing: 5) {
                         HStack { Text(r.0.name).foregroundStyle(pal.fg); Spacer(); Text(chf(r.1)).monospacedDigit().foregroundStyle(pal.fg) }
@@ -113,8 +116,8 @@ struct StatsView: View {
         if !rows.isEmpty {
             SecHead(text: T("Puntualità"))
             Card {
-                ForEach(Array(rows.enumerated()), id: \.offset) { i, x in
-                    Row(last: i == rows.count - 1) {
+                ElencoATendina(voci: rows, aperto: $puntualitaAperta) { x, last in
+                    Row(last: last) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(x.name).fontWeight(.bold).foregroundStyle(pal.fg)
                             Text(Tn(x.n, "{0} pagamento", "{0} pagamenti") + (x.unpaid > 0 ? " · " + Tn(x.unpaid, "{0} scaduto non pagato", "{0} scaduti non pagati") : "")).fs(13).foregroundStyle(x.unpaid > 0 ? pal.late : pal.ink2)

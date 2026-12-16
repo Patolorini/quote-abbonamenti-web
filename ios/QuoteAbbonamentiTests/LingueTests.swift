@@ -646,6 +646,27 @@ final class LingueTests: XCTestCase {
         XCTAssertEqual(T("Ricordamelo domani", lang: .it), "Ricordamelo domani")
     }
 
+    /// Elenchi lunghi (Puntualità, Più cari, Promemoria): oltre 5 righe le altre stanno sotto "Mostra altri N".
+    func testElenchiATendina() {
+        XCTAssertEqual(RIGHE_PER_TENDINA, 5)
+        XCTAssertEqual(righeNascoste(totale: 0), 0)
+        XCTAssertEqual(righeNascoste(totale: 5), 0)   // 5 righe: nessuna tendina
+        XCTAssertEqual(righeNascoste(totale: 6), 1)   // "Mostra altri 1"
+        XCTAssertEqual(righeNascoste(totale: 8), 3)   // "Mostra altri 3"
+        XCTAssertEqual(righeVisibili(totale: 5, aperto: false), 5)
+        XCTAssertEqual(righeVisibili(totale: 6, aperto: false), 5)
+        XCTAssertEqual(righeVisibili(totale: 8, aperto: false), 5)
+        XCTAssertEqual(righeVisibili(totale: 8, aperto: true), 8)   // aperto: tutte
+        XCTAssertEqual(righeVisibili(totale: 3, aperto: true), 3)
+        XCTAssertEqual(righeVisibili(totale: 0, aperto: false), 0)
+        let altri: [AppLang: String] = [.it: "Mostra altri 3", .en: "Show 3 more", .de: "Weitere 3 anzeigen", .fr: "Afficher 3 de plus", .es: "Mostrar 3 más"]
+        let meno: [AppLang: String] = [.it: "Mostra meno", .en: "Show less", .de: "Weniger anzeigen", .fr: "Afficher moins", .es: "Mostrar menos"]
+        for l in tutte {
+            XCTAssertEqual(T("Mostra altri {0}", lang: l, 3), altri[l], "altri \(l)")
+            XCTAssertEqual(T("Mostra meno", lang: l), meno[l], "meno \(l)")
+        }
+    }
+
     /// Scheda Abbonamenti: i gruppi per tipo (ordine di CAT_ORDER, solo non vuoti, tipo sconosciuto in "altro") e i totali al mese.
     func testGruppiPerTipo() {
         XCTAssertEqual(gruppiPerTipo([]), [])

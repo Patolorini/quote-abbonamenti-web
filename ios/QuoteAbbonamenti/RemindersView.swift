@@ -73,6 +73,8 @@ struct RemindersView: View {
     @Environment(\.pal) private var pal
     @State private var editing: Reminder? = nil
     @State private var newOne = false
+    /// Elenco lungo aperto: solo in memoria, chiuso a ogni avvio.
+    @State private var elencoAperto = false
     @State private var auth: UNAuthorizationStatus = .authorized
 
     var body: some View {
@@ -144,9 +146,9 @@ struct RemindersView: View {
             rank(a) != rank(b) ? rank(a) < rank(b) : (nextOcc(a, 1).first ?? .distantFuture) < (nextOcc(b, 1).first ?? .distantFuture)
         }
         Card {
-            ForEach(Array(sorted.enumerated()), id: \.element.id) { i, r in
+            ElencoATendina(voci: sorted, aperto: $elencoAperto) { r, last in
                 let ended = isEnded(r)
-                Row(last: i == sorted.count - 1) {
+                Row(last: last) {
                     Button { editing = r } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.label.isEmpty ? whenText(r) : r.label).fontWeight(.semibold).foregroundStyle(pal.fg)

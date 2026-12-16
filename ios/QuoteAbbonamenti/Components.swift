@@ -190,6 +190,38 @@ private struct TestoScorrevole: View {
     }
 }
 
+/// Oltre queste righe un elenco (Puntualità, Più cari, Promemoria) mostra le prime e le altre stanno sotto un pulsante "Mostra altri N".
+let RIGHE_PER_TENDINA = 5
+
+/// Quante righe si vedono: tutte se non sono più di RIGHE_PER_TENDINA o se la tendina è aperta, altrimenti le prime RIGHE_PER_TENDINA.
+func righeVisibili(totale: Int, aperto: Bool) -> Int { totale <= RIGHE_PER_TENDINA || aperto ? totale : RIGHE_PER_TENDINA }
+/// Quante righe stanno nella tendina (0 = nessuna tendina).
+func righeNascoste(totale: Int) -> Int { max(0, totale - RIGHE_PER_TENDINA) }
+
+/// Righe di un elenco dentro una `Card`: le prime RIGHE_PER_TENDINA, poi (se ce ne sono altre) una riga-pulsante "Mostra altri N" / "Mostra meno"
+/// e, solo se aperta, le restanti (come sul web). Con 5 righe o meno è identico a un semplice elenco. `riga` riceve la voce e se è l'ultima riga della card.
+/// Lo stato aperto/chiuso sta in chi la usa (solo in memoria): le righe chiuse non sono nella vista.
+struct ElencoATendina<Voce, Riga: View>: View {
+    @Environment(\.pal) private var pal
+    let voci: [Voce]
+    @Binding var aperto: Bool
+    @ViewBuilder let riga: (Voce, Bool) -> Riga
+    var body: some View {
+        let n = voci.count, nasc = righeNascoste(totale: n), fisse = n - nasc
+        ForEach(0..<fisse, id: \.self) { i in riga(voci[i], nasc == 0 && i == n - 1) }
+        if nasc > 0 {
+            Row(last: !aperto, action: { withMotion(.easeInOut(duration: 0.2)) { aperto.toggle() } }) {
+                ScorriSeLungo(aperto ? T("Mostra meno") : T("Mostra altri {0}", nasc), inBottone: true).foregroundStyle(pal.accentText)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").fs(14, .semibold).foregroundStyle(pal.ink2)
+                    .rotationEffect(.degrees(aperto ? 90 : 0)).accessibilityHidden(true)
+            }
+            .accessibilityAddTraits(.isButton)
+            if aperto { ForEach(fisse..<n, id: \.self) { i in riga(voci[i], i == n - 1) } }
+        }
+    }
+}
+
 /// Controllo segmentato nello stile dell'app.
 struct Seg<T: Hashable>: View {
     @Environment(\.pal) private var pal
