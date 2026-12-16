@@ -2684,6 +2684,179 @@ const catSvg = (cat, skinId) => {
 const catBg = (cat) => { const sk = iconSkin(); const [a, b] = sk ? sk.grad[cat] || sk.grad.altro : CAT_GRAD[cat] || CAT_GRAD.altro; return mix(a, b, .5); };
 const tile = (cat, size) => { const k = CATS[cat] ? cat : "altro"; return `<span class="tile art" style="background:transparent${size ? `;width:${size}px;height:${size}px;border-radius:${Math.round(size * .27)}px` : ""}">${catSvg(k)}</span>`; };
 const guessCat = (name) => { const n = name.toLowerCase(); for (const [k, c] of Object.entries(CATS)) if (c.keys.some((x) => n.includes(x))) return k; return "altro"; };
+/**
+ * Catalogo dei servizi più diffusi in Svizzera e in Italia (spec "inserimento rapido"). Una riga per servizio.
+ * `ciclo`: 1 mese (salvo 12 per Microsoft 365 e gli abbonamenti FFS). `sin`: sinonimi per la ricerca e per l'incolla.
+ * NESSUN prezzo: cambiano, e un importo sbagliato è peggio di un campo vuoto.
+ */
+const CATALOGO = [
+  // Musica
+  { nome: "Spotify", cat: "musica", ciclo: 1, sin: [] },
+  { nome: "Apple Music", cat: "musica", ciclo: 1, sin: [] },
+  { nome: "Amazon Music", cat: "musica", ciclo: 1, sin: ["Amazon Music Unlimited"] },
+  { nome: "YouTube Music", cat: "musica", ciclo: 1, sin: ["YT Music"] },
+  { nome: "Deezer", cat: "musica", ciclo: 1, sin: [] },
+  { nome: "Tidal", cat: "musica", ciclo: 1, sin: [] },
+  { nome: "SoundCloud Go", cat: "musica", ciclo: 1, sin: ["SoundCloud", "SoundCloud Go Plus"] },
+  { nome: "Qobuz", cat: "musica", ciclo: 1, sin: [] },
+  { nome: "Napster", cat: "musica", ciclo: 1, sin: [] },
+  { nome: "Audible", cat: "musica", ciclo: 1, sin: [] },
+  { nome: "Storytel", cat: "musica", ciclo: 1, sin: [] },
+  // Video
+  { nome: "Netflix", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Disney+", cat: "video", ciclo: 1, sin: ["Disney Plus"] },
+  { nome: "Prime Video", cat: "video", ciclo: 1, sin: ["Amazon Prime Video", "Amazon Video"] },
+  { nome: "Apple TV+", cat: "video", ciclo: 1, sin: ["Apple TV Plus"] },
+  { nome: "Sky Show", cat: "video", ciclo: 1, sin: ["Sky Schweiz", "Sky Italia", "Sky TV"] },
+  { nome: "DAZN", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Paramount+", cat: "video", ciclo: 1, sin: ["Paramount Plus"] },
+  { nome: "Max", cat: "video", ciclo: 1, sin: ["HBO Max", "HBO"] },
+  { nome: "YouTube Premium", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Crunchyroll", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Infinity+", cat: "video", ciclo: 1, sin: ["Infinity Plus", "Infinity TV"] },
+  { nome: "discovery+", cat: "video", ciclo: 1, sin: ["Discovery Plus"] },
+  { nome: "MUBI", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Blue (Swisscom)", cat: "video", ciclo: 1, sin: ["Swisscom Blue", "Blue TV"] },
+  { nome: "Teleclub", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Zattoo", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Wilmaa", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Teleboy", cat: "video", ciclo: 1, sin: [] },
+  { nome: "Joyn", cat: "video", ciclo: 1, sin: [] },
+  // Cloud
+  { nome: "iCloud+", cat: "cloud", ciclo: 1, sin: ["iCloud Plus"] },
+  { nome: "Google One", cat: "cloud", ciclo: 1, sin: [] },
+  { nome: "Dropbox", cat: "cloud", ciclo: 1, sin: [] },
+  { nome: "OneDrive", cat: "cloud", ciclo: 1, sin: ["Microsoft OneDrive"] },
+  { nome: "Proton", cat: "cloud", ciclo: 1, sin: ["Proton Drive", "Proton Mail"] },
+  { nome: "pCloud", cat: "cloud", ciclo: 1, sin: [] },
+  { nome: "MEGA", cat: "cloud", ciclo: 1, sin: ["MEGA.nz"] },
+  { nome: "Backblaze", cat: "cloud", ciclo: 1, sin: [] },
+  // Giochi
+  { nome: "PlayStation Plus", cat: "giochi", ciclo: 1, sin: ["PS Plus", "PSN Plus", "PlayStation Network"] },
+  { nome: "Xbox Game Pass", cat: "giochi", ciclo: 1, sin: ["Game Pass", "Xbox Live"] },
+  { nome: "Nintendo Switch Online", cat: "giochi", ciclo: 1, sin: ["Nintendo Online"] },
+  { nome: "EA Play", cat: "giochi", ciclo: 1, sin: [] },
+  { nome: "Ubisoft+", cat: "giochi", ciclo: 1, sin: ["Ubisoft Plus"] },
+  { nome: "Apple Arcade", cat: "giochi", ciclo: 1, sin: [] },
+  { nome: "Google Play Pass", cat: "giochi", ciclo: 1, sin: [] },
+  { nome: "GeForce Now", cat: "giochi", ciclo: 1, sin: ["Nvidia GeForce Now"] },
+  { nome: "Twitch", cat: "giochi", ciclo: 1, sin: ["Twitch Turbo"] },
+  { nome: "Discord Nitro", cat: "giochi", ciclo: 1, sin: [] },
+  { nome: "Roblox Premium", cat: "giochi", ciclo: 1, sin: ["Roblox"] },
+  { nome: "Fortnite Crew", cat: "giochi", ciclo: 1, sin: ["Fortnite"] },
+  // Notizie e lettura
+  { nome: "NZZ", cat: "notizie", ciclo: 1, sin: ["Neue Zürcher Zeitung"] },
+  { nome: "Tages-Anzeiger", cat: "notizie", ciclo: 1, sin: ["Tagesanzeiger", "Tagi"] },
+  { nome: "Blick+", cat: "notizie", ciclo: 1, sin: ["Blick Plus"] },
+  { nome: "Le Temps", cat: "notizie", ciclo: 1, sin: [] },
+  { nome: "Corriere della Sera", cat: "notizie", ciclo: 1, sin: [] },
+  { nome: "La Repubblica", cat: "notizie", ciclo: 1, sin: ["Repubblica"] },
+  { nome: "Il Sole 24 Ore", cat: "notizie", ciclo: 1, sin: ["Sole 24 Ore"] },
+  { nome: "La Stampa", cat: "notizie", ciclo: 1, sin: [] },
+  { nome: "Corriere del Ticino", cat: "notizie", ciclo: 1, sin: ["CdT"] },
+  { nome: "The Economist", cat: "notizie", ciclo: 1, sin: ["Economist"] },
+  { nome: "Financial Times", cat: "notizie", ciclo: 1, sin: ["FT.com"] },
+  { nome: "The New York Times", cat: "notizie", ciclo: 1, sin: ["NYT", "NY Times", "New York Times"] },
+  { nome: "Medium", cat: "notizie", ciclo: 1, sin: [] },
+  { nome: "Kindle Unlimited", cat: "notizie", ciclo: 1, sin: [] },
+  { nome: "Apple News+", cat: "notizie", ciclo: 1, sin: ["Apple News Plus"] },
+  { nome: "Substack", cat: "notizie", ciclo: 1, sin: [] },
+  { nome: "Patreon", cat: "notizie", ciclo: 1, sin: [] },
+  // Fitness e benessere
+  { nome: "Palestra", cat: "fitness", ciclo: 1, sin: ["Gym"] },
+  { nome: "Migros Fitness", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Activ Fitness", cat: "fitness", ciclo: 1, sin: ["Activfitness"] },
+  { nome: "Update Fitness", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Fitnesspark", cat: "fitness", ciclo: 1, sin: ["Fitness Park"] },
+  { nome: "Basefit", cat: "fitness", ciclo: 1, sin: ["Base Fit"] },
+  { nome: "Holmes Place", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Strava", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Peloton", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Apple Fitness+", cat: "fitness", ciclo: 1, sin: ["Apple Fitness Plus"] },
+  { nome: "Fitbit Premium", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Headspace", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Calm", cat: "fitness", ciclo: 1, sin: [] },
+  { nome: "Freeletics", cat: "fitness", ciclo: 1, sin: [] },
+  // Software e app
+  { nome: "Microsoft 365", cat: "software", ciclo: 12, sin: ["Office 365", "Microsoft Office", "M365"] },
+  { nome: "Adobe Creative Cloud", cat: "software", ciclo: 1, sin: ["Creative Cloud", "Adobe CC", "Adobe"] },
+  { nome: "ChatGPT Plus", cat: "software", ciclo: 1, sin: ["ChatGPT", "OpenAI"] },
+  { nome: "Claude Pro", cat: "software", ciclo: 1, sin: ["Claude AI", "Anthropic"] },
+  { nome: "Google AI Pro", cat: "software", ciclo: 1, sin: ["Google One AI Premium", "Gemini Advanced", "Google Gemini"] },
+  { nome: "Perplexity Pro", cat: "software", ciclo: 1, sin: ["Perplexity"] },
+  { nome: "GitHub Copilot", cat: "software", ciclo: 1, sin: [] },
+  { nome: "Notion", cat: "software", ciclo: 1, sin: [] },
+  { nome: "1Password", cat: "software", ciclo: 1, sin: ["One Password"] },
+  { nome: "Bitwarden", cat: "software", ciclo: 1, sin: [] },
+  { nome: "Dashlane", cat: "software", ciclo: 1, sin: [] },
+  { nome: "Canva Pro", cat: "software", ciclo: 1, sin: ["Canva"] },
+  { nome: "Grammarly", cat: "software", ciclo: 1, sin: [] },
+  { nome: "NordVPN", cat: "software", ciclo: 1, sin: ["Nord VPN"] },
+  { nome: "ExpressVPN", cat: "software", ciclo: 1, sin: ["Express VPN"] },
+  { nome: "Proton VPN", cat: "software", ciclo: 1, sin: ["ProtonVPN"] },
+  { nome: "Duolingo", cat: "software", ciclo: 1, sin: ["Duolingo Super", "Super Duolingo"] },
+  { nome: "Babbel", cat: "software", ciclo: 1, sin: [] },
+  { nome: "LinkedIn Premium", cat: "software", ciclo: 1, sin: ["LinkedIn"] },
+  { nome: "Tinder", cat: "software", ciclo: 1, sin: ["Tinder Gold", "Tinder Plus"] },
+  { nome: "Bumble", cat: "software", ciclo: 1, sin: ["Bumble Boost"] },
+  { nome: "Apple One", cat: "software", ciclo: 1, sin: [] },
+  { nome: "Todoist", cat: "software", ciclo: 1, sin: [] },
+  { nome: "Evernote", cat: "software", ciclo: 1, sin: [] },
+  // Internet e telefono
+  { nome: "Swisscom", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "Sunrise", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "Salt", cat: "internet", ciclo: 1, sin: ["Salt Mobile"] },
+  { nome: "Wingo", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "Yallo", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "Lebara", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "Lycamobile", cat: "internet", ciclo: 1, sin: ["Lyca Mobile"] },
+  { nome: "Coop Mobile", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "M-Budget Mobile", cat: "internet", ciclo: 1, sin: ["M Budget", "Migros Mobile"] },
+  { nome: "Galaxus Mobile", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "Quickline", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "init7", cat: "internet", ciclo: 1, sin: ["Init Seven"] },
+  { nome: "TIM", cat: "internet", ciclo: 1, sin: ["TIM Italia", "Telecom Italia"] },
+  { nome: "Vodafone", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "WindTre", cat: "internet", ciclo: 1, sin: ["Wind Tre", "Wind 3"] },
+  { nome: "Iliad", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "Fastweb", cat: "internet", ciclo: 1, sin: [] },
+  { nome: "ho. Mobile", cat: "internet", ciclo: 1, sin: ["Ho Mobile"] },
+  // Altro
+  { nome: "Abbonamento generale FFS", cat: "altro", ciclo: 12, sin: ["GA FFS", "GA SBB", "Generalabonnement", "SBB Generalabonnement", "AG CFF"] },
+  { nome: "Mezza tariffa FFS", cat: "altro", ciclo: 12, sin: ["Mezza tariffa", "Halbtax", "Halbtax SBB", "Demi-tarif"] },
+  { nome: "Mobility", cat: "altro", ciclo: 1, sin: ["Mobility Carsharing"] },
+  { nome: "Amazon Prime", cat: "altro", ciclo: 1, sin: [] },
+  { nome: "Revolut Premium", cat: "altro", ciclo: 1, sin: ["Revolut"] },
+];
+/** Minuscole, senza accenti né segni, spazi singoli ("Disney+" -> "disney", "Zürich!" -> "zurich"). */
+const normalizza = (s) => String(s == null ? "" : s).toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Nomi e sinonimi già normalizzati, calcolati una volta sola (stessa lunghezza e ordine di CATALOGO). */
+const CATALOGO_TERMINI = CATALOGO.map((v) => [normalizza(v.nome), ...v.sin.map(normalizza)].filter(Boolean));
+/**
+ * Ricerca per nome e sinonimi, anche parziale. Ordine: nome che inizia con la ricerca, poi nome che la contiene, poi sinonimo.
+ * Ricerca vuota: tutto il catalogo (la UI lo raggruppa per tipo). Restituisce una copia: l'elenco non si altera.
+ */
+const cercaCatalogo = (q) => {
+  const s = normalizza(q);
+  if (!s) return CATALOGO.slice();
+  const trovati = [];
+  CATALOGO.forEach((v, i) => {
+    const [nome, ...sin] = CATALOGO_TERMINI[i];
+    const rango = nome.startsWith(s) ? 0 : nome.includes(s) ? 1 : sin.some((x) => x.includes(s)) ? 2 : -1;
+    if (rango >= 0) trovati.push([rango, i]);
+  });
+  return trovati.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => CATALOGO[i]);
+};
+/** La voce il cui nome o sinonimo compare come parola intera nel testo (la più lunga vince: "Amazon Prime Video" non è "Amazon Prime"), o null. */
+const trovaNelCatalogo = (testo) => {
+  const t = " " + normalizza(testo) + " ";
+  if (t.length < 3) return null;
+  let meglio = null, lung = 0;
+  CATALOGO.forEach((v, i) => {
+    for (const x of CATALOGO_TERMINI[i]) if (x.length > lung && t.includes(" " + x + " ")) { meglio = v; lung = x.length; }
+  });
+  return meglio;
+};
 // Icona dell'app nei colori del tema (schermata d'entrata e anteprima delle notifiche)
 let appGid = 0;
 const APP_SKINS = {
