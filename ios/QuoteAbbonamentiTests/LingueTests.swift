@@ -646,6 +646,16 @@ final class LingueTests: XCTestCase {
         XCTAssertEqual(T("Ricordamelo domani", lang: .it), "Ricordamelo domani")
     }
 
+    /// Riepilogo della riga "Numeri di telefono": quante persone hanno un numero salvato (non vuoto).
+    func testRiepilogoNumeriDiTelefono() {
+        XCTAssertEqual(numeriSalvati([], [:]), 0)
+        XCTAssertEqual(numeriSalvati(["anna", "marco", "lia"], ["anna": "+41 79 000 00 00", "lia": ""]), 1)
+        XCTAssertEqual(numeriSalvati(["anna", "marco"], ["anna": "1", "marco": "2", "altro": "3"]), 2)
+        XCTAssertEqual(T("{0} di {1}", numeriSalvati(["anna"], ["anna": "1"]), 3), "1 di 3")
+        XCTAssertEqual(T("{0} di {1}", 1, 3, lang: .en), "1 of 3")
+        XCTAssertEqual(T("Numeri di telefono", lang: .de), "Telefonnummern")
+    }
+
     /// Dopo un cambio di lingua le notifiche rimandate ("snooze-*") devono riavere i loro pulsanti: la categoria
     /// si ricostruisce dal suo identificatore, con "Ricordamelo domani" nella lingua attuale.
     func testCategoriaDellaNotificaRimandata() {

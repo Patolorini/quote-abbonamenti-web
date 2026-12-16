@@ -24,6 +24,8 @@ struct SettingsView: View {
     @State private var pendingImport: AppData? = nil
     @State private var wipeConfirm = false
     @State private var setPin: (() -> Void)? = nil
+    /// Sezione "Numeri di telefono" aperta? Solo in memoria (chiusa a ogni avvio, non nei dati né nel backup).
+    @State private var phonesOpen = false
     @State private var verifyPin: (() -> Void)? = nil
 
     var body: some View {
@@ -224,10 +226,24 @@ struct SettingsView: View {
                 Text(T("Firma"))
                 TextField(T("Il tuo nome"), text: $st.data.settings.sign).multilineTextAlignment(.trailing).foregroundStyle(pal.accentText)
             }
-            ForEach(Array(people.enumerated()), id: \.element.id) { i, person in
-                Row(last: i == people.count - 1) {
-                    Text(person.name).foregroundStyle(pal.fg).lineLimit(1)
-                    PhoneField(pk: person.key, name: person.name)
+            if !people.isEmpty {
+                // una sola riga "Numeri di telefono" con il riepilogo (numeri salvati / persone): tocca per aprire o chiudere le righe delle persone
+                Row(last: !phonesOpen, action: { withMotion(.easeInOut(duration: 0.2)) { phonesOpen.toggle() } }) {
+                    ScorriSeLungo(T("Numeri di telefono"), inBottone: true).foregroundStyle(pal.fg)
+                    Spacer(minLength: 8)
+                    Text(T("{0} di {1}", numeriSalvati(people.map(\.key), st.data.contacts), people.count)).fs(FS.sub).foregroundStyle(pal.ink2).lineLimit(1)
+                    Image(systemName: "chevron.right").fs(14, .semibold).foregroundStyle(pal.ink2)
+                        .rotationEffect(.degrees(phonesOpen ? 90 : 0)).accessibilityHidden(true)
+                }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint(phonesOpen ? T("Chiudi") : "")
+                if phonesOpen {
+                    ForEach(Array(people.enumerated()), id: \.element.id) { i, person in
+                        Row(last: i == people.count - 1) {
+                            Text(person.name).foregroundStyle(pal.fg).lineLimit(1)
+                            PhoneField(pk: person.key, name: person.name)
+                        }
+                    }
                 }
             }
         }
@@ -319,6 +335,11 @@ struct SettingsView: View {
 }
 
 /// Persona nota, con la chiave usata per i contatti (nome in minuscolo).
+/// Quante delle persone (chiavi) hanno un numero salvato (non vuoto): il riepilogo "{0} di {1}" della riga "Numeri di telefono".
+func numeriSalvati(_ chiavi: [String], _ contatti: [String: String]) -> Int {
+    chiavi.filter { !(contatti[$0] ?? "").isEmpty }.count
+}
+
 struct KnownPerson: Identifiable {
     let key: String
     let name: String

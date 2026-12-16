@@ -1,7 +1,7 @@
 // GENERATO da lingue/ios-logica.js: non modificare a mano.
 // Si rigenera con: node lingue/ios-logica.js   (la prova test/lingue/08-ios-logica.js controlla che questo file sia aggiornato).
 // Fonti: lingue/{en,de,fr,es}.json, lingue/ios-{en,de,fr,es}.json, la tabella CAL di index.html e le stringhe native di Android (notif_action_snooze).
-// 418 chiavi: i testi italiani di T(…), Tn(…), Tx(…, web:) e PER in tutti i .swift di ios/QuoteAbbonamenti (tranne Lingue.swift).
+// 420 chiavi: i testi italiani di T(…), Tn(…), Tx(…, web:) e PER in tutti i .swift di ios/QuoteAbbonamenti (tranne Lingue.swift).
 import Foundation
 
 /// Mesi e giorni per lingua: la tabella CAL del web.
@@ -256,6 +256,7 @@ private let LT_EN: [String: String] = [
     "Non spostare": "Don't move",
     "Notifiche": "Notifications",
     "Notizie": "News",
+    "Numeri di telefono": "Phone numbers",
     "Numero": "Number",
     "Numero di avvisi: {0}": "Number of alerts: {0}",
     "Numero di {0}": "Number of {0}",
@@ -409,6 +410,7 @@ private let LT_EN: [String: String] = [
     "{0} attivato": "{0} turned on",
     "{0} compare due volte: usa nomi diversi.": "{0} appears twice: use different names.",
     "{0} dai mesi passati": "{0} from past months",
+    "{0} di {1}": "{0} of {1}",
     "{0} di {1}{2}, {3}, da pagare, {4}": "{0} for {1}{2}, {3}, unpaid, {4}",
     "{0} g di ritardo": "{0} d late",
     "{0} giorni di ritardo": "{0} days late",
@@ -677,6 +679,7 @@ private let LT_DE: [String: String] = [
     "Non spostare": "Nicht verschieben",
     "Notifiche": "Benachrichtigungen",
     "Notizie": "News",
+    "Numeri di telefono": "Telefonnummern",
     "Numero": "Nummer",
     "Numero di avvisi: {0}": "Anzahl Hinweise: {0}",
     "Numero di {0}": "Nummer von {0}",
@@ -830,6 +833,7 @@ private let LT_DE: [String: String] = [
     "{0} attivato": "{0} aktiviert",
     "{0} compare due volte: usa nomi diversi.": "{0} kommt doppelt vor: Verwende verschiedene Namen.",
     "{0} dai mesi passati": "{0} aus früheren Monaten",
+    "{0} di {1}": "{0} von {1}",
     "{0} di {1}{2}, {3}, da pagare, {4}": "{0} für {1}{2}, {3}, offen, {4}",
     "{0} g di ritardo": "{0} T überfällig",
     "{0} giorni di ritardo": "{0} Tage überfällig",
@@ -1098,6 +1102,7 @@ private let LT_FR: [String: String] = [
     "Non spostare": "Ne pas décaler",
     "Notifiche": "Notifications",
     "Notizie": "Actualités",
+    "Numeri di telefono": "Numéros de téléphone",
     "Numero": "Numéro",
     "Numero di avvisi: {0}": "Nombre d'alertes\u{A0}: {0}",
     "Numero di {0}": "Numéro de {0}",
@@ -1251,6 +1256,7 @@ private let LT_FR: [String: String] = [
     "{0} attivato": "{0} activé",
     "{0} compare due volte: usa nomi diversi.": "{0} apparaît deux fois\u{A0}: utilise des noms différents.",
     "{0} dai mesi passati": "{0} des mois passés",
+    "{0} di {1}": "{0} sur {1}",
     "{0} di {1}{2}, {3}, da pagare, {4}": "{0} en {1}{2}, {3}, à payer, {4}",
     "{0} g di ritardo": "{0} j de retard",
     "{0} giorni di ritardo": "{0} jours de retard",
@@ -1519,6 +1525,7 @@ private let LT_ES: [String: String] = [
     "Non spostare": "No mover",
     "Notifiche": "Notificaciones",
     "Notizie": "Noticias",
+    "Numeri di telefono": "Números de teléfono",
     "Numero": "Número",
     "Numero di avvisi: {0}": "Cantidad de avisos: {0}",
     "Numero di {0}": "Número de {0}",
@@ -1672,6 +1679,7 @@ private let LT_ES: [String: String] = [
     "{0} attivato": "{0} activado",
     "{0} compare due volte: usa nomi diversi.": "{0} aparece dos veces: usa nombres distintos.",
     "{0} dai mesi passati": "{0} de meses pasados",
+    "{0} di {1}": "{0} de {1}",
     "{0} di {1}{2}, {3}, da pagare, {4}": "{0} de {1}{2}, {3}, por pagar, {4}",
     "{0} g di ritardo": "{0} d de retraso",
     "{0} giorni di ritardo": "{0} días de retraso",
