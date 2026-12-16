@@ -330,7 +330,7 @@ struct SettingsView: View {
                 LinkText(wipeConfirm ? T("Tocca di nuovo per cancellare tutto") : T("Cancella tutti i dati"), danger: true)
             }
         }
-        SecFoot(T("Remabo per iPhone · versione {0}", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.10"))
+        SecFoot(T("Remabo per iPhone · versione {0}", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "3.11"))
     }
 }
 
