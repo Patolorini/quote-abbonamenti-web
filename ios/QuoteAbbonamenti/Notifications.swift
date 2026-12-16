@@ -195,7 +195,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         let content = response.notification.request.content
         if id == "snooze" {
             let c = content.mutableCopy() as! UNMutableNotificationContent
-            let req = UNNotificationRequest(identifier: "\(snoozePrefix)\(UUID().uuidString)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 24 * 3600, repeats: false))
+            let req = UNNotificationRequest(identifier: "\(Notifications.snoozePrefix)\(UUID().uuidString)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 24 * 3600, repeats: false))
             center.add(req)
             completionHandler(); return
         }
