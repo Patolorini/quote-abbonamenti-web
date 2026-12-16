@@ -202,9 +202,11 @@ passo("carica i dati di esempio da Impostazioni", "tab:impostazioni", async (p, 
   await h.clic("#view .row > span.grow.link >> nth=-1", { attesa: 300 });
   await h.aspetta("#view .row", "attached");
 });
+/** La riga di un abbonamento nella scheda Abbonamenti, per nome (le righe sono raggruppate per tipo: la posizione non basta). */
+const RIGA_ABB = (nome) => `#view .group .row:has(.ttl:has-text("${nome}"))`;
 passo("modifica abbonamento", "foglio:modifica-abbonamento", async (p, h) => {
   await h.tab(2); await h.aspetta("#view .group .row");
-  await h.clic("#view .group .row >> nth=0", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
+  await h.clic(RIGA_ABB("Disney+"), { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
   await h.registra("modifica: foglio aperto");
   await h.compila("#shBody input.in.num >> nth=0", "31.80"); // cambia il costo: compare "Da quando vale il cambio"
   await h.registra("modifica: nuovo costo");
@@ -221,10 +223,10 @@ passo("modifica abbonamento", "foglio:modifica-abbonamento", async (p, h) => {
   await h.clic("#shCancel", { attesa: 250 }); await h.aspetta("#sheet", "hidden");
 });
 passo("modifica abbonamento: salva ed elimina", "foglio:modifica-abbonamento", async (p, h) => {
-  await h.clic("#view .group .row >> nth=1", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
+  await h.clic(RIGA_ABB("iCloud+ 2 TB"), { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
   await h.compila("#shBody input.in.num >> nth=0", "12.95");
   await h.clic("#shSave", { attesa: 300 }); await h.aspetta("#sheet", "hidden");
-  await h.clic("#view .group .row >> nth=-1", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
+  await h.clic(RIGA_ABB("Spotify Family"), { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
   await h.clic("#shBody .danger", { attesa: 100 }); await h.clic("#shBody .danger", { attesa: 300 }); // conferma ed elimina
   await h.aspetta("#sheet", "hidden");
 });
@@ -254,7 +256,7 @@ passo("guscio: salvataggio non riuscito, altra scheda, copia e file", "errori-gu
   // un'altra scheda del browser salva: la pagina rilegge i dati (senza e con un foglio aperto)
   const altraScheda = (n) => h.valuta((n) => { const j = JSON.parse(localStorage.getItem("qa.data.v1")); j.__prova = n; localStorage.setItem("qa.data.v1", JSON.stringify(j)); window.dispatchEvent(new StorageEvent("storage", { key: "qa.data.v1" })); }, n);
   await altraScheda(1); await h.pausa(200);
-  await h.tab(2); await h.clic("#view .group .row >> nth=0", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
+  await h.tab(2); await h.clic(RIGA_ABB("Disney+"), { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
   await altraScheda(2); await h.pausa(200);
   // copia del messaggio senza permesso e salvataggio del file con la condivisione del telefono
   await h.tab(1); await h.aspetta("#view .group");
@@ -296,7 +298,19 @@ passo("Questo mese: mesi passati e futuri", "tab:mese", async (p, h) => {
   for (let i = 0; i < 12; i++) await h.clicSe("#view .group:has(.acts) > .row:has(> span.grow.link) >> nth=0", { attesa: 60 }); // "Segna tutto pagato" a tutti: Tutti in pari
   await h.aspetta("#view .summary");
 });
-passo("scheda Abbonamenti", "tab:abbonamenti", async (p, h) => { await h.tab(2); await h.aspetta("#view .group .row"); });
+passo("scheda Abbonamenti", "tab:abbonamenti", async (p, h) => {
+  await h.tab(2); await h.aspetta("#view .group .row");
+  await h.clic("#view .catbtn >> nth=0", { attesa: 150 }); await h.registra("un tipo chiuso"); await h.clic("#view .catbtn >> nth=0", { attesa: 150 }); // intestazione a tendina: chiude e riapre
+});
+passo("Questo mese con il menu delle persone", "tab:mese", async (p, h) => {
+  // piu' di 4 persone: compare il menu a tendina sotto il riassunto (si prova su dati ritoccati, poi si rimettono quelli di prima)
+  await h.valuta(() => { window.__prima = JSON.stringify(S); const m = (...n) => n.map((nm) => ({ name: nm, share: 5 })); S.subs.push({ ...JSON.parse(JSON.stringify(S.subs[0])), id: "vis-extra", name: "Prova gruppo", members: m("Anna", "Piero", "Sara"), total: 40 }); settledSnap.key = ""; save(); });
+  await h.tab(1); await h.aspetta("#monthSel");
+  await h.registra("menu delle persone: tutti");
+  await h.valuta(() => { const s = document.getElementById("monthSel"); s.value = s.options[2].value; s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await h.pausa(150); await h.registra("menu delle persone: una persona");
+  await h.valuta(() => { S = JSON.parse(window.__prima); monthPerson = null; expandedPaid.clear(); settledSnap.key = ""; save(); render(); });
+});
 passo("scheda Statistiche", "tab:statistiche", async (p, h) => { await h.tab(3); await h.aspetta("#view .donut"); await h.valuta(() => { document.getElementById("view").scrollTop = 9999; }); await h.pausa(200); });
 
 // ---------------------------------------------------------------- 5. Promemoria

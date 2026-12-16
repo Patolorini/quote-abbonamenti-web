@@ -1,5 +1,7 @@
 // Prove indipendenti sullo scorrimento dei testi (Task 6b, parte web). Non usano SCORRI_SEL ne' nessun elemento dell'implementazione: leggono i nodi di testo visibili.
 // Uso: NODE_PATH=$(npm root -g) node test/lingue/06c-visita-scorrimento.js
+//      Ogni visita dura ~1,5 minuti: per restare sotto i 5 minuti a prova si puo' scegliere (env PARTE, separate da virgola):
+//      A390, A320 (italiano), B320, B360, B320r (tedesco +30%; "r" = Riduci movimento). Esempio: PARTE=A390,A320 node test/lingue/06c-visita-scorrimento.js. Senza PARTE: tutte (circa 8 minuti).
 //
 //  (A) italiano: sull'INTERA visita (test/lingue/visita.js, 38 passi) a 390x844 e a 320x568 non compare mai una classe `scorri` ne' un `.sc-in`
 //      (un osservatore sul DOM li cattura nel momento in cui nascono: non basta guardare alla fine);
@@ -96,7 +98,9 @@ const SCANSIONE = () => {
   };
 
   // =================================================================== (A) italiano: nessuna casella che scorre in tutta la visita
+  const PARTE = process.env.PARTE ? process.env.PARTE.split(",").map((x) => x.trim()) : null, vuole = (x) => !PARTE || PARTE.includes(x);
   for (const [w, h] of [[390, 844], [320, 568]]) {
+    if (!vuole("A" + w)) continue;
     const { ctx, page, errori } = await apri(url, { w, h, lang: "it" });
     await visita(page);
     const trovati = await page.evaluate(() => window.__scorri), n = await page.evaluate(() => window.__scansioni);
@@ -110,6 +114,7 @@ const SCANSIONE = () => {
   L.check(`tedesco finto: ${Object.keys(DE).length} chiavi di fonte-it.json allungate (+30% per parola)`, Object.keys(DE).length > 400 && allunga("Abbonamenti") !== "Abbonamenti");
   const tutte = new Map();
   for (const [w, h, reduce] of [[320, 568, false], [360, 640, false], [320, 568, true]]) {
+    if (!vuole("B" + w + (reduce ? "r" : ""))) continue;
     const { ctx, page, errori } = await apri(deSrv.url, { w, h, lang: "de", reduce });
     await visita(page);
     const viol = await page.evaluate(() => Object.keys(window.__viol)), n = await page.evaluate(() => window.__scansioni), scorrono = await page.evaluate(() => document.querySelectorAll(".scorri").length);

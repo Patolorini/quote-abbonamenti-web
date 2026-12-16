@@ -2,6 +2,7 @@
 // Uso: NODE_PATH=$(npm root -g) node test/lingue/07-lingue.js
 //   SHOT_DIR=<cartella>  dove scrivere gli screenshot (default: la cartella scratch della sessione, altrimenti la cartella temporanea); non vanno nel repository.
 //   AXE_PATH=<axe.min.js> per la prova con axe.
+//   SOLO=A|B|...  solo alcune parti;  LINGUE_A=en,de  (con la parte A) solo alcune lingue: tutta la parte A dura piu' di 5 minuti, a due lingue per volta ~3.
 //
 //  (A) visita completa (test/lingue/visita.js) in ogni lingua a 320x568 e 360x640 e a 320x568 con "Riduci movimento": ogni nodo di testo visibile e' dentro lo schermo e dentro
 //      ogni antenato che taglia, salvo che un antenato `.scorri` lo faccia scorrere (animato, o a mano con "Riduci movimento": overflow-x:auto e raggiungibile), con la regola
@@ -315,7 +316,8 @@ const DATE_ATTESE = { // fmtDate(19 giugno 2026), fmtShort(1 giugno 2026), fmtDM
   const SOLO = process.env.SOLO || "ABCDEFGH", on = (x) => SOLO.includes(x);
   // -------------------------------------------------------------------------- (A)
   const compA = [];
-  for (const lang of LINGUE) for (const [sz, red] of [[SCHERMI[1], false], [SCHERMI[0], false], [SCHERMI[1], true]]) compA.push(() => proveVisita(b, url, lang, sz, red));
+  const SOLO_A = process.env.LINGUE_A ? process.env.LINGUE_A.split(",") : LINGUE; // per restare sotto i 5 minuti: LINGUE_A=en,de poi LINGUE_A=fr,es (con SOLO=A)
+  for (const lang of LINGUE.filter((l) => SOLO_A.includes(l))) for (const [sz, red] of [[SCHERMI[1], false], [SCHERMI[0], false], [SCHERMI[1], true]]) compA.push(() => proveVisita(b, url, lang, sz, red));
   const rA = on("A") ? await pool(compA, PARALLELE) : []; tempo("(A) visite finite");
   for (const r of rA) {
     if (r.errore) { L.check(`visita: la prova non e' partita (${r.errore})`, false); continue; }

@@ -121,7 +121,10 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .row.indent { padding-left: 44px }
 .phonebtn > .grow { overflow: hidden; white-space: nowrap } /* testo lungo: scorre nella casella (SCORRI_SEL) invece di andare a capo */
 .phonebtn .sub { flex: none; white-space: nowrap }
-.phonebox > .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep) }
+.catgroup + .catgroup, .monthsel { margin-top: 12px }
+.catbtn { border-top: 0 }
+.catbtn .amt { color: var(--fg); font-weight: 600 }
+.catbox > .row::before, .phonebox > .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep) }
 .row.selrow { padding: 0 } /* menu a tendina: tutta la riga e' il select, la freccia e' disegnata qui */
 .row.selrow::after { content: ""; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--ink2); border-bottom: 2px solid var(--ink2); transform: translateY(-70%) rotate(45deg); pointer-events: none }
 select.pick { appearance: none; -webkit-appearance: none; display: block; width: 100%; min-height: 48px; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); padding: 12px 44px 12px 16px; text-align: left; text-overflow: ellipsis; cursor: pointer }
@@ -799,6 +802,7 @@ en:{
 "Messaggio copiato":"Message copied",
 "Modifica":"Edit",
 "Modifica promemoria":"Edit reminder",
+"Mostra la persona":"Show person",
 "Musica":"Music",
 "Nascondi importi nelle notifiche":"Hide amounts in notifications",
 "Ne resta {0}, poi si ferma da solo.":"{0} left, then it stops on its own.",
@@ -940,6 +944,7 @@ en:{
 "Tramonto":"Sunset",
 "Troppi tentativi: aspetta {0}.":"Too many attempts: wait {0}.",
 "Troppo facile: scegline un altro.":"Too easy to guess: choose another one.",
+"Tutti ({0})":"All ({0})",
 "Tutti gli abbonamenti":"All subscriptions",
 "Tutti in pari":"All settled up",
 "Tutto al rinnovo":"All at renewal",
@@ -1277,6 +1282,7 @@ de:{
 "Messaggio copiato":"Nachricht kopiert",
 "Modifica":"Bearbeiten",
 "Modifica promemoria":"Erinnerung bearbeiten",
+"Mostra la persona":"Person anzeigen",
 "Musica":"Musik",
 "Nascondi importi nelle notifiche":"Beträge in Benachrichtigungen ausblenden",
 "Ne resta {0}, poi si ferma da solo.":"Noch {0}, dann hört es von selbst auf.",
@@ -1418,6 +1424,7 @@ de:{
 "Tramonto":"Sonnenuntergang",
 "Troppi tentativi: aspetta {0}.":"Zu viele Versuche: Warte {0}.",
 "Troppo facile: scegline un altro.":"Zu einfach: Wähle einen anderen.",
+"Tutti ({0})":"Alle ({0})",
 "Tutti gli abbonamenti":"Alle Abos",
 "Tutti in pari":"Alle beglichen",
 "Tutto al rinnovo":"Alles bei Verlängerung",
@@ -1755,6 +1762,7 @@ fr:{
 "Messaggio copiato":"Message copié",
 "Modifica":"Modifier",
 "Modifica promemoria":"Modifier le rappel",
+"Mostra la persona":"Afficher la personne",
 "Musica":"Musique",
 "Nascondi importi nelle notifiche":"Masquer les montants dans les notifications",
 "Ne resta {0}, poi si ferma da solo.":"Il en reste {0}, puis ça s'arrête tout seul.",
@@ -1896,6 +1904,7 @@ fr:{
 "Tramonto":"Coucher de soleil",
 "Troppi tentativi: aspetta {0}.":"Trop de tentatives : attends {0}.",
 "Troppo facile: scegline un altro.":"Trop facile : choisis-en un autre.",
+"Tutti ({0})":"Tous ({0})",
 "Tutti gli abbonamenti":"Tous les abonnements",
 "Tutti in pari":"Tous à jour",
 "Tutto al rinnovo":"En une fois",
@@ -2233,6 +2242,7 @@ es:{
 "Messaggio copiato":"Mensaje copiado",
 "Modifica":"Editar",
 "Modifica promemoria":"Editar recordatorio",
+"Mostra la persona":"Mostrar la persona",
 "Musica":"Música",
 "Nascondi importi nelle notifiche":"Ocultar importes en las notificaciones",
 "Ne resta {0}, poi si ferma da solo.":"Queda {0}, luego se detiene solo.",
@@ -2374,6 +2384,7 @@ es:{
 "Tramonto":"Atardecer",
 "Troppi tentativi: aspetta {0}.":"Demasiados intentos: espera {0}.",
 "Troppo facile: scegline un altro.":"Demasiado fácil: elige otro.",
+"Tutti ({0})":"Todos ({0})",
 "Tutti gli abbonamenti":"Todas las suscripciones",
 "Tutti in pari":"Todos al día",
 "Tutto al rinnovo":"Todo en la renovación",
@@ -3375,6 +3386,9 @@ const expandedPast = new Set();
 const expandedPaid = new Set(); // persone "In pari" aperte (solo in memoria)
 // istantanea di chi è in pari: si calcola entrando nella scheda o cambiando mese, così una spunta non sposta nessuno
 let settledSnap = { key: "", set: new Set() };
+/** Con piu' di tante persone sotto il riassunto compare un menu a tendina per vederne una sola. */
+const PERSONE_PER_TENDINA = 4;
+let monthPerson = null, monthPersonFor = ""; // persona scelta nel menu (chiave; null = tutti) e mese a cui si riferisce: solo in memoria, non in S ne' nel backup
 const fmtDM = (d) => `${dayNum(d)} ${monthsShort()[d.getMonth()]}`;
 function savePhone(pk, val, fromMonth) {
   const vv = val.trim();
@@ -3444,10 +3458,25 @@ function renderMonth(v) {
     sum.innerHTML = `<small class="sub">${T("Da incassare a {0}", months()[m])}</small><b class="hero">${chf(due)}</b><div class="bar"><i style="width:${total ? paid / total * 100 : 0}%"></i></div><div class="sub">${T("Incassati {0} su {1}", chf(paid), chf(total))}</div>${r2 ? `<div class="sub late">${r2}</div>` : ""}`;
   }
   v.append(sum);
+  // menu a tendina delle persone (solo se sono piu' di PERSONE_PER_TENDINA); la scelta vale per il mese mostrato e si azzera se la persona non c'e' piu'
+  if (monthPersonFor !== key) { monthPersonFor = key; monthPerson = null; }
+  const tendina = people.length > PERSONE_PER_TENDINA;
+  if (!tendina || !people.some((p) => p.key === monthPerson)) monthPerson = null;
   if (settledSnap.key !== key) settledSnap = { key, set: new Set(people.filter((p) => p.items.length && p.items.every((i) => i.paid) && !arr.has(p.key)).map((p) => p.key)) };
   const settled = [];
+  if (tendina) {
+    const gS = el("div", "group monthsel"), rS = el("div", "row selrow"), sS = el("select", "pick"); sS.id = "monthSel"; sS.setAttribute("aria-label", T("Mostra la persona"));
+    sS.append(new Option(T("Tutti ({0})", people.length), ""));
+    for (const p of people) { const o = new Option(p.name, p.key); o.selected = p.key === monthPerson; sS.append(o); }
+    sS.addEventListener("change", () => {
+      const pk = sS.value || null, sc = $("view").scrollTop; if (pk === monthPerson) return;
+      monthPerson = pk; if (pk && settledSnap.set.has(pk)) expandedPaid.add(pk); // una persona "In pari" scelta si vede subito aperta
+      render(); $("view").scrollTop = sc; const n = $("monthSel"); if (n) n.focus({ preventScroll: true });
+    });
+    rS.append(sS); gS.append(rS); v.insertBefore(gS, sum.nextSibling);
+  }
 
-  for (const p of people) {
+  for (const p of monthPerson ? people.filter((x) => x.key === monthPerson) : people) {
     if (settledSnap.set.has(p.key)) { settled.push(p); continue; }
     const past = arr.has(p.key) ? arr.get(p.key).items : [];
     const owed = p.items.filter((i) => !i.paid), owedSum = owed.reduce((a, i) => a + i.share, 0) + past.reduce((a, i) => a + i.share, 0), late = Math.max(0, ...owed.map((i) => i.late), ...past.map((i) => i.late));
@@ -3524,24 +3553,46 @@ function renderMonth(v) {
 function renderSubs(v) {
   setTop(T("Abbonamenti"), topBtn("+", () => editSub(null), true, T("Nuovo abbonamento")));
   if (!S.subs.length) { emptyState(v, T("Nessun abbonamento"), T("Aggiungi Spotify, Netflix o qualsiasi abbonamento che dividi."), [[T("Aggiungi abbonamento"), () => editSub(null)], [T("Prova con dati di esempio"), loadSample, true]]); return; }
-  const g = el("div", "group"); let tot = 0, mine = 0; const k = keyOf(now());
+  let mine = 0; const k = keyOf(now()), byCat = new Map();
   for (const s of [...S.subs].sort((a, b) => a.name.localeCompare(b.name))) {
-    const t = terms(s, k), my = myShareOf(t); tot += monthly(t, t.total); mine += monthly(t, my);
-    const row = el("div", "row"); const tl = el("span"); tl.innerHTML = tile(s.cat);
-    const gr = el("div", "grow");
-    // al massimo 2 righe: titolo (con l'eventuale prova gratuita) e una riga secondaria
-    const ttl = el("div", "ttl"); ttl.append(el("span", null, s.name));
-    if (inTrial(s)) ttl.append(el("span", "badge mid", T("prova fino {0}", fmtDM(new Date(s.trialEnd)))));
-    gr.append(ttl);
-    const who = t.members.length ? t.members.map((x) => x.name).join(", ") : T("Solo tu");
-    const c = !inTrial(s) && (t.cycle > 1 || s.renewalAlert) ? nextCharge(s) : null;
-    gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? T("rinnovo {0} · {1}", fmtDM(c), who) : T("{0} · rinnovo {1}", who, fmtDM(c))) : (t.members.length ? T("tua {0} · {1}", chf(my), who) : T("{0} · tua {1}", who, chf(my)))));
-    const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if (t.cycle > 1) right.append(el("span", "per", per(t.cycle)));
-    row.append(tl.firstChild, gr, right);
-    tappable(row, () => editSub(s));
-    g.append(row);
+    const t = terms(s, k), c = CATS[s.cat] ? s.cat : "altro";
+    mine += monthly(t, myShareOf(t));
+    if (!byCat.has(c)) byCat.set(c, { tot: 0, subs: [] });
+    const e = byCat.get(c); e.tot += monthly(t, t.total); e.subs.push(s);
   }
-  v.append(g, el("div", "secfoot", T("La tua parte ≈ {0} al mese", chf(mine))));
+  // un gruppo per tipo (nell'ordine di CATS, solo quelli con almeno un abbonamento): intestazione a tendina (nome, quanti, totale al mese) e sotto le righe
+  for (const c of Object.keys(CATS)) {
+    const e = byCat.get(c); if (!e) continue;
+    const open = !closedCats.has(c), g = el("div", "group catgroup");
+    const hb = el("button", "pastdrop catbtn" + (open ? " open" : "")); hb.type = "button"; hb.id = "catBtn-" + c; hb.setAttribute("aria-expanded", open); hb.setAttribute("aria-controls", "catBox-" + c);
+    const tl = el("span"); tl.innerHTML = tile(c);
+    const gr = el("div", "grow"), ttl = el("div", "ttl"); ttl.append(el("span", null, catName(c))); gr.append(ttl, el("div", "sub one", Tn(e.subs.length, "{0} abbonamento", "{0} abbonamenti")));
+    const chv = el("span", "chev", "›"); chv.setAttribute("aria-hidden", "true");
+    hb.append(tl.firstChild, gr, el("span", "amt", chf(e.tot)), chv);
+    const box = el("div", "catbox"); box.id = "catBox-" + c; box.hidden = !open;
+    const fill = () => { box.textContent = ""; if (!closedCats.has(c)) for (const s of e.subs) box.append(subRow(s, k)); box.hidden = closedCats.has(c); scorriPresto(); };
+    hb.addEventListener("click", () => { if (closedCats.has(c)) closedCats.delete(c); else closedCats.add(c); const o = !closedCats.has(c); hb.classList.toggle("open", o); hb.setAttribute("aria-expanded", o); fill(); });
+    g.append(hb, box); fill(); v.append(g);
+  }
+  v.append(el("div", "secfoot", T("La tua parte ≈ {0} al mese", chf(mine))));
+}
+const closedCats = new Set(); // tipi chiusi nella scheda Abbonamenti: solo in memoria (tutti aperti all'avvio, non nei dati ne' nel backup)
+/** Riga di un abbonamento nella scheda Abbonamenti (al tocco apre il foglio di modifica). */
+function subRow(s, k) {
+  const t = terms(s, k), my = myShareOf(t);
+  const row = el("div", "row"); const tl = el("span"); tl.innerHTML = tile(s.cat);
+  const gr = el("div", "grow");
+  // al massimo 2 righe: titolo (con l'eventuale prova gratuita) e una riga secondaria
+  const ttl = el("div", "ttl"); ttl.append(el("span", null, s.name));
+  if (inTrial(s)) ttl.append(el("span", "badge mid", T("prova fino {0}", fmtDM(new Date(s.trialEnd)))));
+  gr.append(ttl);
+  const who = t.members.length ? t.members.map((x) => x.name).join(", ") : T("Solo tu");
+  const c = !inTrial(s) && (t.cycle > 1 || s.renewalAlert) ? nextCharge(s) : null;
+  gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? T("rinnovo {0} · {1}", fmtDM(c), who) : T("{0} · rinnovo {1}", who, fmtDM(c))) : (t.members.length ? T("tua {0} · {1}", chf(my), who) : T("{0} · tua {1}", who, chf(my)))));
+  const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if (t.cycle > 1) right.append(el("span", "per", per(t.cycle)));
+  row.append(tl.firstChild, gr, right);
+  tappable(row, () => editSub(s));
+  return row;
 }
 
 // ---------- foglio a schermo intero ----------
