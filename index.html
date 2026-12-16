@@ -2689,7 +2689,7 @@ const guessCat = (name) => { const n = name.toLowerCase(); for (const [k, c] of 
  * `ciclo`: 1 mese (salvo 12 per Microsoft 365 e gli abbonamenti FFS). `sin`: sinonimi per la ricerca e per l'incolla.
  * NESSUN prezzo: cambiano, e un importo sbagliato è peggio di un campo vuoto.
  * `debole: true` (facoltativo): il nome è anche una parola comune o corta ("Max", "TIM", "Salt", "Calm", "Medium"...): nell'incolla
- * la voce vale solo se compare nella riga "Da:/From:/Von:/De:" o nella prima riga del testo (vedi `trovaNelCatalogo`).
+ * la voce vale solo se compare nella riga "Da:/From:/Von:/De:" o nella prima riga del testo, se questa INIZIA con il nome (vedi `leggiRicevuta`).
  */
 const CATALOGO = [
   // Musica
@@ -3023,7 +3023,7 @@ function leggiRicevuta(testo, oggi) {
     ciclo = ricCiclo(T.slice(scelto.fin, Math.min(scelto.fin + 80, le, dopo)), false) || ricCiclo(T.slice(Math.max(ls, scelto.ini - 80, prima), scelto.ini), true);
   }
   if (importo === null) valuta = null;
-  const cicloAssunto = (ciclo = ciclo || ricCiclo(T, false)) === null;
+  const cicloAssunto = (ciclo = ciclo || (multipli ? null : ricCiclo(T, false))) === null; // con importi diversi il ciclo di un altro importo non vale: meglio assumere e dirlo
   if (cicloAssunto) ciclo = 1;
   // ---- giorno e mese (la data vicina a una parola d'addebito, altrimenti la prima)
   const date = ricDate(F, cand);
@@ -3031,7 +3031,9 @@ function leggiRicevuta(testo, oggi) {
   // ---- nome: catalogo, poi "Da:/From:/Von:/De:", poi la prima riga
   const daRighe = []; ricEach(/^[ \t]*(?:da|from|von|de|van|mittente|sender|absender|expediteur|remitente)[ \t]*:[ \t]*(.*)$/gim, T, (m) => { if (daRighe.length < 5) daRighe.push(m[1]); });
   const primaRiga = righe.find((r) => r.trim() !== "") || "";
-  const voce = trovaNelCatalogo(T, primaRiga + "\n" + daRighe.join("\n"));
+  // una voce debole vale in "Da:" o se la prima riga INIZIA con il suo nome ("Max – ricevuta"; non "Hi Max," né "Your HBO Max plan…")
+  const pr = " " + normalizza(primaRiga) + " ", iniziaDebole = CATALOGO_TERMINI.some((ts, i) => CATALOGO[i].debole && ts.some((x) => pr.startsWith(" " + x + " ")));
+  const voce = trovaNelCatalogo(T, (iniziaDebole ? primaRiga : "") + "\n" + daRighe.join("\n"));
   let nome = "", cat = "altro";
   if (voce) { nome = voce.nome; cat = CATS[voce.cat] ? voce.cat : "altro"; }
   else { for (const r of daRighe) { nome = ricNomeDaRiga(r); if (nome) break; } if (!nome) nome = ricNomeDaPrimaRiga(primaRiga); }
