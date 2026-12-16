@@ -124,6 +124,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .catgroup + .catgroup, .monthsel { margin-top: 12px }
 .catbtn { border-top: 0 }
 .catbtn .amt { color: var(--fg); font-weight: 600 }
+.elencobtn > .grow { overflow: hidden; white-space: nowrap }
 .catbox > .row::before, .phonebox > .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep) }
 .row.selrow { padding: 0 } /* menu a tendina: tutta la riga e' il select, la freccia e' disegnata qui */
 .row.selrow::after { content: ""; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--ink2); border-bottom: 2px solid var(--ink2); transform: translateY(-70%) rotate(45deg); pointer-events: none }
@@ -489,7 +490,7 @@ const round2 = (x) => Math.round(x * 100) / 100;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 // ---------- testi che non entrano nella casella: scorrono (CSS: .scorri, .sc-in, @keyframes scorri) ----------
 /** Le caselle a una riga dove un testo tradotto (o scritto dall'utente) puo' essere piu' largo dello spazio: sono quelle che prima mostravano i puntini, piu' i pulsanti. */
-const SCORRI_SEL = ".top h1, .sechead .nm, .row > label:not(.grow), .phonebtn > .grow, .sub.one, .legend div > span, .ttl > span:first-child, .tabbar button > span, .sheet .bar2 .t, .seg button, .chip, .btn, .tut .tfoot .next, .tut .tfoot .alt, .lock .unlock, .badge, .iconbtn, .act, .cat > span, .theme > span:last-child";
+const SCORRI_SEL = ".top h1, .sechead .nm, .row > label:not(.grow), .phonebtn > .grow, .elencobtn > .grow, .sub.one, .legend div > span, .ttl > span:first-child, .tabbar button > span, .sheet .bar2 .t, .seg button, .chip, .btn, .tut .tfoot .next, .tut .tfoot .alt, .lock .unlock, .badge, .iconbtn, .act, .cat > span, .theme > span:last-child";
 const SCORRI_VEL = 12, SCORRI_SOSTA = 1.2; // px al secondo; sosta (s) a ciascun estremo, qualunque sia la lunghezza del testo
 const scorriKf = new Set(); let scorriStile = null;
 /** I keyframe di una casella: sosta p (in decimi di %) a ogni capo del giro. Le percentuali non accettano var(): una regola @keyframes per ogni valore (arrotondato) di p, create al bisogno. Ritorna il nome. */
@@ -802,7 +803,9 @@ en:{
 "Messaggio copiato":"Message copied",
 "Modifica":"Edit",
 "Modifica promemoria":"Edit reminder",
+"Mostra altri {0}":"Show {0} more",
 "Mostra la persona":"Show person",
+"Mostra meno":"Show less",
 "Musica":"Music",
 "Nascondi importi nelle notifiche":"Hide amounts in notifications",
 "Ne resta {0}, poi si ferma da solo.":"{0} left, then it stops on its own.",
@@ -1282,7 +1285,9 @@ de:{
 "Messaggio copiato":"Nachricht kopiert",
 "Modifica":"Bearbeiten",
 "Modifica promemoria":"Erinnerung bearbeiten",
+"Mostra altri {0}":"Weitere {0} anzeigen",
 "Mostra la persona":"Person anzeigen",
+"Mostra meno":"Weniger anzeigen",
 "Musica":"Musik",
 "Nascondi importi nelle notifiche":"Beträge in Benachrichtigungen ausblenden",
 "Ne resta {0}, poi si ferma da solo.":"Noch {0}, dann hört es von selbst auf.",
@@ -1762,7 +1767,9 @@ fr:{
 "Messaggio copiato":"Message copié",
 "Modifica":"Modifier",
 "Modifica promemoria":"Modifier le rappel",
+"Mostra altri {0}":"Afficher {0} de plus",
 "Mostra la persona":"Afficher la personne",
+"Mostra meno":"Afficher moins",
 "Musica":"Musique",
 "Nascondi importi nelle notifiche":"Masquer les montants dans les notifications",
 "Ne resta {0}, poi si ferma da solo.":"Il en reste {0}, puis ça s'arrête tout seul.",
@@ -2242,7 +2249,9 @@ es:{
 "Messaggio copiato":"Mensaje copiado",
 "Modifica":"Editar",
 "Modifica promemoria":"Editar recordatorio",
+"Mostra altri {0}":"Mostrar {0} más",
 "Mostra la persona":"Mostrar la persona",
+"Mostra meno":"Mostrar menos",
 "Musica":"Música",
 "Nascondi importi nelle notifiche":"Ocultar importes en las notificaciones",
 "Ne resta {0}, poi si ferma da solo.":"Queda {0}, luego se detiene solo.",
@@ -3362,6 +3371,26 @@ function shellTexts() {
   txt("lockNote", T("I tuoi dati restano solo su questo telefono."));
   attr("tut", "aria-label", T("Come funziona"));
 }
+/** Elenchi lunghi (Puntualita', Piu' cari, Promemoria): con piu' di RIGHE_PER_TENDINA righe si vedono le prime e sotto una riga a tendina "Mostra altri N" apre le altre.
+ *  `rows` = le righe (elementi) nell'ordine; da chiusa le altre NON sono nel DOM (niente di focalizzabile). Stato in memoria per elenco (chiave `key`): non in S ne' nel backup. */
+const RIGHE_PER_TENDINA = 5;
+const apertiElenchi = new Set();
+function elencoATendina(g, key, rows) {
+  for (const r of rows.slice(0, RIGHE_PER_TENDINA)) g.append(r);
+  if (rows.length <= RIGHE_PER_TENDINA) return;
+  const extra = rows.slice(RIGHE_PER_TENDINA), n = extra.length;
+  const hb = el("button", "pastdrop elencobtn"); hb.type = "button"; hb.id = "elencoBtn-" + key; hb.setAttribute("aria-controls", "elencoBox-" + key);
+  const lab = el("span", "grow"), chv = el("span", "chev", "›"); chv.setAttribute("aria-hidden", "true"); hb.append(lab, chv);
+  const box = el("div", "catbox"); box.id = "elencoBox-" + key;
+  const fill = () => {
+    const open = apertiElenchi.has(key);
+    hb.classList.toggle("open", open); hb.setAttribute("aria-expanded", open); lab.textContent = open ? T("Mostra meno") : T("Mostra altri {0}", n);
+    box.textContent = ""; if (open) for (const r of extra) box.append(r);
+    box.hidden = !open; scorriPresto();
+  };
+  hb.addEventListener("click", () => { if (apertiElenchi.has(key)) apertiElenchi.delete(key); else apertiElenchi.add(key); fill(); });
+  g.append(hb, box); fill();
+}
 /** Menu a tendina nativi (iPhone): ridisegnare subito la pagina distrugge il <select> mentre il sistema sta ancora chiudendo il suo menu, e il popup resta aperto da solo.
  *  Sui telefoni si toglie il fuoco al select; sempre si RIMANDA di SELECT_RINVIO ms quello che ridisegna; una sola esecuzione anche se arrivano piu' "change" ravvicinati (fn legge il valore al momento di partire);
  *  se nel frattempo il select non e' piu' nel DOM non si fa niente. */
@@ -3926,20 +3955,20 @@ function renderStats(v) {
   if (st.size) {
     v.append(el("div", "sechead", T("Puntualità")));
     const g4 = el("div", "group");
-    [...st.values()].map((e) => ({ ...e, avg: e.delays.length ? e.delays.reduce((a, b) => a + b, 0) / e.delays.length : 0 }))
-      .sort((a, b) => a.unpaid - b.unpaid || a.avg - b.avg).forEach((x) => {
+    elencoATendina(g4, "puntualita", [...st.values()].map((e) => ({ ...e, avg: e.delays.length ? e.delays.reduce((a, b) => a + b, 0) / e.delays.length : 0 }))
+      .sort((a, b) => a.unpaid - b.unpaid || a.avg - b.avg).map((x) => {
         const r = el("div", "row"), gg = el("div", "grow"); gg.append(el("div", null, x.name)); gg.firstChild.style.fontWeight = "700";
         gg.append(el("div", "sub" + (x.unpaid ? " late" : ""), Tn(x.delays.length, "{0} pagamento", "{0} pagamenti") + (x.unpaid ? " · " + Tn(x.unpaid, "{0} scaduto non pagato", "{0} scaduti non pagati") : "")));
         const dd = Math.round(x.avg);
         r.append(gg, el("span", "badge " + (!x.delays.length ? "mid" : x.avg < 1 ? "ok" : x.avg > 7 ? "bad" : "mid"), !x.delays.length ? "—" : x.avg < 1 ? T("Puntuale") : Tn(dd, "in media {0} giorno dopo", "in media {0} giorni dopo")));
-        g4.append(r);
-      });
+        return r;
+      }));
     v.append(g4, el("div", "secfoot", T("Il ritardo si conta dalla scadenza: il giorno del primo promemoria del mese.")));
   }
   // più cari
   v.append(el("div", "sechead", T("Più cari (al mese)")));
-  const g5 = el("div", "group"), ranked = S.subs.map((s) => { const t = terms(s, k); return { s, val: monthly(t, t.total) }; }).sort((a, b) => b.val - a.val).slice(0, 5), mx = ranked[0] ? ranked[0].val : 1;
-  for (const { s, val } of ranked) { const r = el("div", "row"); r.innerHTML = tile(s.cat) + `<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere">${esc(s.name)}</span><span class="num" style="flex:none">${chf(val)}</span></div><div class="hbar" style="width:${Math.max(4, val / mx * 100)}%;background:${(CATS[s.cat] || CATS.altro).color}"></div></div>`; g5.append(r); }
+  const g5 = el("div", "group"), ranked = S.subs.map((s) => { const t = terms(s, k); return { s, val: monthly(t, t.total) }; }).sort((a, b) => b.val - a.val), mx = ranked[0] ? ranked[0].val : 1;
+  elencoATendina(g5, "piucari", ranked.map(({ s, val }) => { const r = el("div", "row"); r.innerHTML = tile(s.cat) + `<div class="grow"><div style="display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere">${esc(s.name)}</span><span class="num" style="flex:none">${chf(val)}</span></div><div class="hbar" style="width:${Math.max(4, val / mx * 100)}%;background:${(CATS[s.cat] || CATS.altro).color}"></div></div>`; return r; }));
   v.append(g5);
 }
 
@@ -4010,7 +4039,7 @@ function renderReminders(v) {
   v.append(g, el("div", "sechead", T("I tuoi promemoria")));
   const list = el("div", "group");
   const rank = (r) => isEnded(r) ? 2 : r.on ? 0 : 1;
-  [...S.reminders].sort((a, b) => rank(a) - rank(b) || ((nextOcc(a, 1)[0] || 0) - (nextOcc(b, 1)[0] || 0))).forEach((r) => {
+  elencoATendina(list, "promemoria", [...S.reminders].sort((a, b) => rank(a) - rank(b) || ((nextOcc(a, 1)[0] || 0) - (nextOcc(b, 1)[0] || 0))).map((r) => {
     const ended = isEnded(r), row = el("div", "row" + (r.on && !ended ? "" : " off")), gg = el("div", "grow");
     gg.append(el("div", null, r.label || whenText(r))); gg.firstChild.style.fontWeight = "600";
     if (r.label) gg.append(el("div", "sub", whenText(r)));
@@ -4023,8 +4052,8 @@ function renderReminders(v) {
     row.append(gg);
     if (ended) row.append(el("span", "badge mid", T("Terminato")));
     else { const sw = el("input", "switch"); sw.type = "checkbox"; sw.checked = r.on; sw.setAttribute("aria-label", r.all ? T("Attivo: {0}", r.label || whenText(r)) : T("Attivo: {0} ({1})", r.label || whenText(r), subsLabel(r))); sw.addEventListener("change", () => { r.on = sw.checked; save(); render(); }); row.append(sw); }
-    list.append(row);
-  });
+    return row;
+  }));
   v.append(list);
   if (A) v.append(el("div", "secfoot", T("Le notifiche arrivano anche ad app chiusa. Tienile premute per segnare chi ha pagato.")));
 }

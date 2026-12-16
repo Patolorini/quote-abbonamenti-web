@@ -470,7 +470,8 @@ function confrontaRegistri(atteso, ottenuto) {
       }
       // Promemoria: elenco e calendario
       {
-        const o = await vedi("Promemoria: elenco e calendario (web)", "tab = 'promemoria'; remView.y = 2026; remView.m = 5; render()", 20);
+        const o = await vedi("Promemoria: elenco e calendario (web)", "tab = 'promemoria'; remView.y = 2026; remView.m = 5; apertiElenchi.add('promemoria'); render()", 20); // con piu' di 5 promemoria le altre stanno nella tendina: la si apre
+        await ev(() => { apertiElenchi.clear(); });
         L.eq("Promemoria (elenco): titolo, '+', avviso web, legenda, righe con la frase del giorno (whenText), stato e aria-label dell'interruttore; i dati dell'utente restano", ha(o,
           "DE:Promemoria", "DE:Nuovo promemoria", "DE:Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app.", "DE:Chiudi", "DE:Mese precedente", "DE:Mese successivo", "DE:in arrivo", "DE:in pausa", "DE:passato", "DE:I tuoi promemoria",
           "DE:Il 5 del mese alle 09:00", "DE:L'ultimo giorno del mese alle 08:00", "DE:Il 31 (o l'ultimo giorno) alle 12:30", "DE:Una volta: " + (await ev(() => withYear(new Date(2026, 7, 20)))) + " alle 18:30", "DE:Terminato",

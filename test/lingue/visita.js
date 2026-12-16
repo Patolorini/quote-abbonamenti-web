@@ -311,6 +311,22 @@ passo("Questo mese con il menu delle persone", "tab:mese", async (p, h) => {
   await h.pausa(500); await h.registra("menu delle persone: una persona");
   await h.valuta(() => { S = JSON.parse(window.__prima); monthPerson = null; expandedPaid.clear(); settledSnap.key = ""; save(); render(); });
 });
+passo("elenchi lunghi a tendina (Statistiche e Promemoria)", "tab:statistiche", async (p, h) => {
+  // piu' di 5 righe: compare "Mostra altri N" (si prova su dati ritoccati, poi si rimettono quelli di prima)
+  await h.valuta(() => {
+    window.__prima = JSON.stringify(S);
+    for (let i = 0; i < 4; i++) S.subs.push({ ...JSON.parse(JSON.stringify(S.subs[0])), id: "vis-el" + i, name: "Prova elenco " + (i + 1), total: 10 + i, members: [{ name: "Persona " + "ABCD"[i], share: 2 }] });
+    for (let i = 0; i < 6; i++) S.reminders.push({ ...JSON.parse(JSON.stringify(S.reminders[0])), id: "vis-rem" + i, label: "Promemoria prova " + (i + 1), day: 4 + i });
+    settledSnap.key = ""; save();
+  });
+  await h.tab(3); await h.aspetta("#elencoBtn-piucari");
+  await h.registra("elenchi: chiusi (Statistiche)");
+  await h.clic("#elencoBtn-piucari", { attesa: 120 }); await h.clic("#elencoBtn-puntualita", { attesa: 120 }); await h.registra("elenchi: aperti (Statistiche)");
+  await h.tab(4); await h.aspetta("#elencoBtn-promemoria");
+  await h.registra("elenchi: chiuso (Promemoria)");
+  await h.clic("#elencoBtn-promemoria", { attesa: 120 }); await h.registra("elenchi: aperto (Promemoria)");
+  await h.valuta(() => { S = JSON.parse(window.__prima); apertiElenchi.clear(); settledSnap.key = ""; save(); render(); });
+});
 passo("scheda Statistiche", "tab:statistiche", async (p, h) => { await h.tab(3); await h.aspetta("#view .donut"); await h.valuta(() => { document.getElementById("view").scrollTop = 9999; }); await h.pausa(200); });
 
 // ---------------------------------------------------------------- 5. Promemoria
