@@ -105,11 +105,11 @@ const TRASPARENTE = "rgba(0, 0, 0, 0)";
     await p.fill("#phs-marco", ""); await p.press("#phs-marco", "Tab"); await p.waitForTimeout(200);
     L.eq("telefoni: svuotando un campo il numero si toglie e il riepilogo scende a '1 di 3'", [(await L.S(p)).contacts.marco, (await stato()).sum], [undefined, "1 di 3"]);
     // l'apertura resta se la pagina si ridisegna (cambio lingua)
-    await p.selectOption("#langSel", { value: "de" }); await p.waitForTimeout(250);
+    await L.scegli(p, "#langSel", { value: "de" }); await p.waitForTimeout(250);
     const sd = await stato();
     L.eq("telefoni: cambiando lingua (la pagina si ridisegna) la sezione resta aperta; il riepilogo e il titolo sono in tedesco", [sd.exp, sd.hidden, sd.sum, sd.testo.replace(/\s*\d+ von \d+›?$/, "")], ["true", false, "1 von 3", "Telefonnummern"]);
     L.eq("telefoni (de): l'aria-label dei campi e' tradotto, il nome della persona resta quello scritto", (await stato()).inputs.map((i) => i[2]), ["Nummer von Giulia", "Nummer von Luca", "Nummer von Marco"]);
-    await p.selectOption("#langSel", { value: "auto" }); await p.waitForTimeout(250);
+    await L.scegli(p, "#langSel", { value: "auto" }); await p.waitForTimeout(250);
     // tastiera: Invio e Spazio
     await p.focus("#phonesBtn"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
     const sc = await stato();

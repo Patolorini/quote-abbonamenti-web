@@ -3362,6 +3362,15 @@ function shellTexts() {
   txt("lockNote", T("I tuoi dati restano solo su questo telefono."));
   attr("tut", "aria-label", T("Come funziona"));
 }
+/** Menu a tendina nativi (iPhone): ridisegnare subito la pagina distrugge il <select> mentre il sistema sta ancora chiudendo il suo menu, e il popup resta aperto da solo.
+ *  Sui telefoni si toglie il fuoco al select; sempre si RIMANDA di SELECT_RINVIO ms quello che ridisegna; una sola esecuzione anche se arrivano piu' "change" ravvicinati (fn legge il valore al momento di partire);
+ *  se nel frattempo il select non e' piu' nel DOM non si fa niente. */
+const SELECT_RINVIO = 300;
+function dopoSelect(sel, fn) {
+  if (matchMedia("(hover: none), (pointer: coarse)").matches) sel.blur(); // solo sui telefoni (tocco): con la tastiera il fuoco resta e piu' frecce di fila continuano a funzionare
+  if (sel.__rinvio) return;
+  sel.__rinvio = setTimeout(() => { sel.__rinvio = 0; if (sel.isConnected) fn(); }, SELECT_RINVIO);
+}
 function render() {
   shellTexts(); applyTheme(); renderTabbar();
   const v = $("view"); v.textContent = "";
@@ -3468,11 +3477,11 @@ function renderMonth(v) {
     const gS = el("div", "group monthsel"), rS = el("div", "row selrow"), sS = el("select", "pick"); sS.id = "monthSel"; sS.setAttribute("aria-label", T("Mostra la persona"));
     sS.append(new Option(T("Tutti ({0})", people.length), ""));
     for (const p of people) { const o = new Option(p.name, p.key); o.selected = p.key === monthPerson; sS.append(o); }
-    sS.addEventListener("change", () => {
+    sS.addEventListener("change", () => dopoSelect(sS, () => {
       const pk = sS.value || null, sc = $("view").scrollTop; if (pk === monthPerson) return;
       monthPerson = pk; if (pk && settledSnap.set.has(pk)) expandedPaid.add(pk); // una persona "In pari" scelta si vede subito aperta
       render(); $("view").scrollTop = sc; const n = $("monthSel"); if (n) n.focus({ preventScroll: true });
-    });
+    }));
     rS.append(sS); gS.append(rS); v.insertBefore(gS, sum.nextSibling);
   }
 
@@ -3704,7 +3713,7 @@ function editSub(sub) {
         const g = el("div", "group");
         const r = el("div", "row"); r.append(el("span", "grow", T("Mese del rinnovo")));
         const sel = el("select", "in"); sel.setAttribute("aria-label", T("Mese del rinnovo")); months().forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
-        sel.addEventListener("change", () => { d.renewal = +sel.value; draw(); }); r.append(sel); g.append(r);
+        sel.addEventListener("change", () => { d.renewal = +sel.value; dopoSelect(sel, draw); }); r.append(sel); g.append(r);
         const r4 = el("div", "row"); const s2 = el("div", "seg");
         for (const [val, lab] of [["rate", T("Una rata al mese")], ["unica", T("Tutto al rinnovo")]]) { const b = el("button", d.split === val ? "sel" : null, lab); b.addEventListener("click", () => { d.split = val; draw(); }); s2.append(b); }
         r4.append(s2); g.append(r4); body.append(g);
@@ -3748,7 +3757,7 @@ function editSub(sub) {
       if (rem.on) {
         const rdy = el("div", "row"); const ldy = el("label", "grow", T("Giorno del mese")); ldy.htmlFor = "remDay";
         const sdy = el("select", "in"); sdy.id = "remDay"; if (rem.day === 0) sdy.append(new Option(T("L'ultimo giorno del mese"), 0)); for (let i = 1; i <= 31; i++) sdy.append(new Option(i > 28 ? T("Il {0} (o l'ultimo giorno)", i) : T("Il {0}", i), i)); sdy.value = rem.day;
-        sdy.addEventListener("change", () => { rem.day = +sdy.value; draw(); }); rdy.append(ldy, sdy); gp.append(rdy);
+        sdy.addEventListener("change", () => { rem.day = +sdy.value; dopoSelect(sdy, draw); }); rdy.append(ldy, sdy); gp.append(rdy);
         const rhm = el("div", "row"); const lhm = el("label", "grow", T("Ora")); lhm.htmlFor = "remTime";
         const ihm = el("input", "in link"); ihm.type = "time"; ihm.id = "remTime"; ihm.value = `${two(rem.h)}:${two(rem.m)}`;
         ihm.addEventListener("change", () => { if (!ihm.value) return; const [hh, mi] = ihm.value.split(":").map(Number); rem.h = hh; rem.m = mi; }); rhm.append(lhm, ihm); gp.append(rhm);
@@ -3782,7 +3791,7 @@ function editSub(sub) {
       if (!d.trialEnd) {
         const rn = el("div", "row"); rn.append(el("span", "grow", T("Preavviso di disdetta")));
         const sn = el("select", "in"); sn.setAttribute("aria-label", T("Preavviso di disdetta")); [[0, T("Nessuno")], [7, T("7 giorni")], [14, T("14 giorni")], [30, T("1 mese")], [60, T("2 mesi")], [90, T("3 mesi")]].forEach(([vv, lab]) => sn.append(new Option(lab, vv))); sn.value = d.notice || 0;
-        sn.addEventListener("change", () => { d.notice = +sn.value; draw(); }); rn.append(sn); gr.append(rn);
+        sn.addEventListener("change", () => { d.notice = +sn.value; dopoSelect(sn, draw); }); rn.append(sn); gr.append(rn);
       }
       body.append(gr);
       let summary;
@@ -3812,7 +3821,7 @@ function editSub(sub) {
         const g = el("div", "group"), r = el("div", "row"); r.append(el("span", "grow", T("Vale da")));
         const sel = el("select", "in"); sel.setAttribute("aria-label", T("Da quando vale il cambio"));
         for (let o = -6; o <= 12; o++) { const dd = new Date(now().getFullYear(), now().getMonth() + o, 1); const op = new Option(o === 0 ? T("Questo mese") : o === 1 ? T("Il prossimo mese") : `${cap(months()[dd.getMonth()])} ${dd.getFullYear()}`, o); if (o === eff) op.selected = true; sel.append(op); }
-        sel.addEventListener("change", () => { eff = +sel.value; updateMine(); });
+        sel.addEventListener("change", () => { eff = +sel.value; dopoSelect(sel, updateMine); });
         r.append(sel); g.append(r); box.append(g);
         const from = new Date(now().getFullYear(), now().getMonth() + eff, 1), before = terms(sub, keyOf(new Date(from.getFullYear(), from.getMonth() - 1, 1)));
         box.append(el("div", "secfoot", T("Fino a {0} resta {1}; da {2} {3} diventa {4}. I pagamenti già segnati non cambiano.", months()[(from.getMonth() + 11) % 12], chf(before.total), months()[from.getMonth()], from.getFullYear(), chf(d.total))));
@@ -4196,10 +4205,10 @@ function renderSettings(v) {
   const hdL = el("div", "sechead", T("Lingua")); hdL.id = "langHead"; v.append(hdL);
   const gL = el("div", "group"), rL = el("div", "row selrow"), sL = el("select", "pick"); sL.id = "langSel"; sL.setAttribute("aria-labelledby", "langHead");
   for (const code of optsL) { const o = new Option(code === "auto" ? T("Automatica") : LANG_NAMES[code], code); if (code !== "auto") o.lang = code; o.selected = code === curL; sL.append(o); }
-  sL.addEventListener("change", () => {
+  sL.addEventListener("change", () => dopoSelect(sL, () => {
     const code = sL.value, sc = $("view").scrollTop; if (code === curL) return;
     setLang(code); $("view").scrollTop = sc; const n = $("langSel"); if (n) n.focus({ preventScroll: true });
-  });
+  }));
   rL.append(sL); gL.append(rL); v.append(gL);
   if (curL === "auto") v.append(el("div", "secfoot", T("In uso: {0}", LANG_NAMES[LANG])));
   // accesso: nessuno, Face ID / impronta, oppure un codice

@@ -75,7 +75,7 @@ function aiuti(p, errori, nome, reg = null) {
       catch (e) { return ko(`compila ${sel}`, e); }
       await p.waitForTimeout(80); return true;
     },
-    async scegli(sel, v, o = {}) { try { await p.locator(sel).nth(o.n || 0).selectOption(v, { timeout: 2500 }); } catch (e) { return ko(`scegli ${sel}`, e); } await p.waitForTimeout(80); return true; },
+    async scegli(sel, v, o = {}) { try { await p.locator(sel).nth(o.n || 0).selectOption(v, { timeout: 2500 }); await p.waitForFunction(() => ![...document.querySelectorAll("select")].some((x) => x.__rinvio), null, { timeout: 3000 }); await p.waitForTimeout(50); /* i select applicano la scelta dopo 300 ms (dopoSelect) */ } catch (e) { return ko(`scegli ${sel}`, e); } await p.waitForTimeout(80); return true; },
     async spunta(sel, on = true, o = {}) { try { await p.locator(sel).nth(o.n || 0).setChecked(on, { timeout: 2500, force: true }); } catch (e) { return ko(`spunta ${sel}`, e); } await p.waitForTimeout(80); return true; },
     async aspetta(sel, stato = "visible", timeout = 4000) { try { await p.waitForSelector(sel, { state: stato, timeout }); return true; } catch (e) { return ko(`attesa ${sel} (${stato})`, e); } },
     async valuta(fn, arg) { try { return await p.evaluate(fn, arg); } catch (e) { ko("valuta", e); return undefined; } },
@@ -308,7 +308,7 @@ passo("Questo mese con il menu delle persone", "tab:mese", async (p, h) => {
   await h.tab(1); await h.aspetta("#monthSel");
   await h.registra("menu delle persone: tutti");
   await h.valuta(() => { const s = document.getElementById("monthSel"); s.value = s.options[2].value; s.dispatchEvent(new Event("change", { bubbles: true })); });
-  await h.pausa(150); await h.registra("menu delle persone: una persona");
+  await h.pausa(500); await h.registra("menu delle persone: una persona");
   await h.valuta(() => { S = JSON.parse(window.__prima); monthPerson = null; expandedPaid.clear(); settledSnap.key = ""; save(); render(); });
 });
 passo("scheda Statistiche", "tab:statistiche", async (p, h) => { await h.tab(3); await h.aspetta("#view .donut"); await h.valuta(() => { document.getElementById("view").scrollTop = 9999; }); await h.pausa(200); });

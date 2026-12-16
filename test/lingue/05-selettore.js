@@ -40,7 +40,7 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
   const htmlLang = (p) => p.evaluate(() => document.documentElement.lang);
   const lingua = async (p) => (await L.S(p)).settings.lang;
   const impostazioni = async (p) => { await p.click('#tabbar button:nth-child(5)'); await p.waitForSelector('select#langSel'); };
-  const scegli = async (p, nome) => { await p.selectOption("#langSel", { value: CODICI[NOMI.indexOf(nome)] }); await p.waitForTimeout(150); }; // il menu a tendina: cambia la voce (eventi input e change come dal selettore del telefono)
+  const scegli = async (p, nome) => { await L.scegli(p, "#langSel", { value: CODICI[NOMI.indexOf(nome)] }); await p.waitForTimeout(100); }; // il menu a tendina: cambia la voce (eventi input e change come dal selettore del telefono)
   const radio = (p) => p.evaluate(() => [...document.querySelectorAll("select#langSel option")].map((e) => [e.textContent.trim(), String(e.selected), e.getAttribute("lang"), e.value])); // [testo, scelta?, lang, valore]
   const titoli = (p) => p.evaluate(() => [...document.querySelectorAll("#view .sechead")].map((e) => e.textContent.trim()));
   const esporta = (p) => p.evaluate(() => { const salvati = []; const orig = window.saveFile; window.saveFile = (n, m, c) => salvati.push([n, c]); try { exportBackup(); } finally { window.saveFile = orig; } return salvati; });
@@ -132,17 +132,17 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
   await p.waitForSelector("select#langSel"); await p.waitForTimeout(100);
   const attivo = (q) => q.evaluate(() => [document.activeElement.id, document.activeElement.selectedOptions ? document.activeElement.selectedOptions[0].textContent : ""]);
   await p.focus("#langSel");
-  await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
+  await p.keyboard.press("ArrowDown"); await p.waitForTimeout(450);
   L.eq("tastiera: Freccia giu' da Automatica sceglie Italiano e il fuoco resta sul menu", [await lingua(p), await attivo(p)], ["it", ["langSel", "Italiano"]]);
-  await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
+  await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(450);
   L.eq("tastiera: altre due frecce -> Deutsch (lingua e fuoco)", [await lingua(p), await attivo(p)], ["de", ["langSel", "Deutsch"]]);
-  await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(150);
+  await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(450);
   L.eq("tastiera: tre frecce su -> Automatica (da Deutsch: English, Italiano, Automatica)", [await lingua(p), await attivo(p)], ["auto", ["langSel", "Automatica"]]);
-  await p.keyboard.press("End"); await p.waitForTimeout(150);
+  await p.keyboard.press("End"); await p.waitForTimeout(450);
   L.eq("tastiera: Fine sceglie l'ultima voce (Español)", [await lingua(p), await attivo(p)], ["es", ["langSel", "Español"]]);
-  await p.keyboard.press("Home"); await p.waitForTimeout(150);
+  await p.keyboard.press("Home"); await p.waitForTimeout(450);
   L.eq("tastiera: Inizio torna alla prima voce (Automatica)", [await lingua(p), await attivo(p)], ["auto", ["langSel", "Automatica"]]);
-  await p.keyboard.type("Fr"); await p.waitForTimeout(150);
+  await p.keyboard.type("Fr"); await p.waitForTimeout(450);
   L.eq("tastiera: scrivendo \"Fr\" si salta a Français", [await lingua(p), await htmlLang(p)], ["fr", "fr"]);
   await p.keyboard.press("Tab");
   L.check("tastiera: Tab esce dal menu (un'unica tappa)", await p.evaluate(() => document.activeElement.id !== "langSel"));

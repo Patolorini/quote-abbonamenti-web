@@ -58,7 +58,7 @@ const AXE = process.env.AXE_PATH || "";
     const riassunto = await p.evaluate(() => document.querySelector("#view .summary").innerText);
     // scegli Luca: solo la sua scheda, il riassunto e' quello del mese intero
     await p.evaluate(() => { document.getElementById("view").scrollTop = 40; });
-    await p.selectOption("#monthSel", "luca"); await p.waitForTimeout(150);
+    await L.scegli(p, "#monthSel", "luca"); await p.waitForTimeout(150);
     const s1 = await stSel(p);
     L.eq("mese: scegliendo Luca resta solo la sua scheda", await nomi(p), ["Luca"]);
     L.check("mese: le righe della scheda sono quelle di Luca (Netflix, iCloud+) e il riassunto non cambia", await p.evaluate(([r]) => { const g = document.querySelector("#view .sechead + .group"); return /Netflix/.test(g.innerText) && /iCloud\+/.test(g.innerText) && !/Disney/.test(g.innerText) && document.querySelector("#view .summary").innerText === r; }, [riassunto]));
@@ -69,7 +69,7 @@ const AXE = process.env.AXE_PATH || "";
     L.eq("mese: spuntando una quota il filtro resta (ancora solo Luca, menu su Luca)", [await nomi(p), (await stSel(p)).val], [["Luca"], "luca"]);
     await p.click('#view button.ck >> nth=0'); await p.waitForTimeout(100);
     // tutti
-    await p.selectOption("#monthSel", ""); await p.waitForTimeout(150);
+    await L.scegli(p, "#monthSel", ""); await p.waitForTimeout(150);
     L.eq("mese: tornando a 'Tutti (6)' ricompaiono le 6 schede", await nomi(p), ["Anna", "Giulia", "Luca", "Marco", "Piero", "Sara"]);
     L.check("nessun errore JS (filtro)", p.errors.length === 0, p.errors);
     await p.ctx.close();
@@ -78,7 +78,7 @@ const AXE = process.env.AXE_PATH || "";
     // schermo basso: la pagina scorre, e dopo la scelta lo scorrimento resta (come per la lingua)
     const p = await apri({ viewport: { width: 360, height: 400 } }); await mese(p);
     await p.evaluate(() => { document.getElementById("view").scrollTop = 120; });
-    await p.selectOption("#monthSel", "luca"); await p.waitForTimeout(200);
+    await L.scegli(p, "#monthSel", "luca"); await p.waitForTimeout(200);
     L.eq("mese: scegliendo una persona a pagina scorsa lo scorrimento resta e il fuoco e' sul menu", await p.evaluate(() => [document.getElementById("view").scrollTop, document.activeElement.id]), [120, "monthSel"]);
     await p.ctx.close();
   }
@@ -87,29 +87,29 @@ const AXE = process.env.AXE_PATH || "";
     const d = SEI(); d.payments = { "2026-06": { "di|piero": { on: new Date(2026, 5, 3).toISOString(), amount: 5 } } };
     const p = await apri({ seed: d }); await mese(p);
     L.eq("mese: Piero e' in pari (riga 'In pari' chiusa), le altre 5 hanno la scheda", [await nomi(p), await p.evaluate(() => [...document.querySelectorAll("#view .settled .nm")].map((e) => e.textContent)), await p.evaluate(() => document.querySelector("#view .settled").getAttribute("aria-expanded"))], [["Anna", "Giulia", "Luca", "Marco", "Sara"], ["Piero"], "false"]);
-    await p.selectOption("#monthSel", "piero"); await p.waitForTimeout(150);
+    await L.scegli(p, "#monthSel", "piero"); await p.waitForTimeout(150);
     const r = await p.evaluate(() => ({ nomi: [...document.querySelectorAll("#view .sechead")].map((e) => e.textContent), exp: document.querySelector("#view .settled").getAttribute("aria-expanded"), righe: [...document.querySelectorAll("#view .settled ~ .row, #view .group .row")].map((e) => e.innerText.replace(/\s+/g, " ")), fuoco: document.activeElement.id }));
     L.eq("mese: scegliendo Piero (in pari) si vede solo 'In pari' con la sua riga aperta e le sue quote, il fuoco e' sul menu", [r.nomi, r.exp, r.righe.some((t) => /Disney\+/.test(t) && /CHF 5\.00/.test(t)), r.fuoco], [["In pari"], "true", true, "monthSel"]);
     // riporta a tutti
-    await p.selectOption("#monthSel", ""); await p.waitForTimeout(150);
+    await L.scegli(p, "#monthSel", ""); await p.waitForTimeout(150);
     L.eq("mese: da Piero a 'Tutti' ricompaiono le 5 schede (Piero resta 'In pari')", [(await nomi(p)).length, await p.evaluate(() => document.querySelectorAll("#view .settled").length)], [5, 1]);
     await p.ctx.close();
   }
   {
     // cambiando mese si azzera; la scelta non e' ricordata tornando al mese di prima
     const p = await apri(); await mese(p);
-    await p.selectOption("#monthSel", "marco"); await p.waitForTimeout(100);
+    await L.scegli(p, "#monthSel", "marco"); await p.waitForTimeout(100);
     await p.click('#top button[aria-label="Mese successivo"]'); await p.waitForTimeout(150);
     const lug = await p.evaluate(() => ({ val: document.getElementById("monthSel") && document.getElementById("monthSel").value, schede: document.querySelectorAll("#view .sechead .nm").length, titolo: document.querySelector("#top h1").textContent, mp: monthPerson }));
     L.eq("mese: cambiando mese il menu torna su 'Tutti' e si vedono tutte le persone", lug, { val: "", schede: 6, titolo: "Luglio 2026", mp: null });
     await p.click('#top button[aria-label="Mese precedente"]'); await p.waitForTimeout(150);
     L.eq("mese: tornando al mese di prima non c'e' piu' il filtro", await p.evaluate(() => [document.getElementById("monthSel").value, document.querySelectorAll("#view .sechead .nm").length]), ["", 6]);
     // la persona scelta non esiste piu' (tolta dai dati): il filtro si azzera
-    await p.selectOption("#monthSel", "sara"); await p.waitForTimeout(100);
+    await L.scegli(p, "#monthSel", "sara"); await p.waitForTimeout(100);
     const dopo = await p.evaluate(() => { S.subs = S.subs.filter((s) => s.id !== "sp"); save(); render(); return { val: document.getElementById("monthSel") && document.getElementById("monthSel").value, n: document.querySelectorAll("#view .sechead .nm").length, mp: monthPerson, voci: document.getElementById("monthSel") ? [...document.getElementById("monthSel").options].map((o) => o.textContent) : null }; });
     L.eq("mese: se la persona scelta non c'e' piu' nel mese il filtro si azzera (anche se restano 5 persone e il menu)", dopo, { val: "", n: 5, mp: null, voci: ["Tutti (5)", "Anna", "Giulia", "Luca", "Marco", "Piero"] });
     // sotto le 5 persone il menu sparisce e il filtro con lui
-    await p.selectOption("#monthSel", "anna"); await p.waitForTimeout(100);
+    await L.scegli(p, "#monthSel", "anna"); await p.waitForTimeout(100);
     const sotto = await p.evaluate(() => { S.subs = S.subs.filter((s) => s.id !== "di"); save(); render(); return { menu: !!document.getElementById("monthSel"), n: document.querySelectorAll("#view .sechead .nm").length, mp: monthPerson }; });
     L.eq("mese: scendendo a 3 persone (Giulia, Luca, Marco) il menu sparisce e restano tutte le schede", sotto, { menu: false, n: 3, mp: null });
     await p.ctx.close();
@@ -117,7 +117,7 @@ const AXE = process.env.AXE_PATH || "";
   {
     // solo in memoria: non in S, non nel salvataggio, non nel backup; dopo il riavvio e' vuoto
     const p = await apri(); await mese(p);
-    await p.selectOption("#monthSel", "giulia"); await p.waitForTimeout(100);
+    await L.scegli(p, "#monthSel", "giulia"); await p.waitForTimeout(100);
     const ch = await p.evaluate(() => { const j = JSON.stringify(S) + localStorage.getItem("qa.data.v1"); let ex = null; const orig = window.saveFile; window.saveFile = (n, m, c) => { ex = c; }; try { exportBackup(); } finally { window.saveFile = orig; } return { j: /monthPerson|monthSel|"giulia"\s*:\s*null/.test(j), ex: /monthPerson|monthSel|closedCats/.test(ex || ""), tipo: typeof monthPerson, val: monthPerson, lock: typeof LOCK_KEYS !== "undefined" ? [...LOCK_KEYS].some((k) => /month|cat/i.test(k)) : false, chiavi: Object.keys(JSON.parse(ex)).sort() }; });
     L.eq("mese: la persona scelta e' solo una variabile in memoria (non in S, non nel salvataggio, non nel backup, non in LOCK_KEYS)", [ch.j, ch.ex, ch.tipo, ch.val, ch.lock], [false, false, "string", "giulia", false]);
     L.eq("mese: il backup ha le chiavi di sempre", ch.chiavi, ["contacts", "exportedAt", "payments", "reminders", "settings", "subs", "v"]);
@@ -128,12 +128,12 @@ const AXE = process.env.AXE_PATH || "";
   {
     // tastiera: frecce sul menu chiuso cambiano la voce (evento change), il fuoco resta sul menu
     const p = await apri(); await mese(p);
-    await p.focus("#monthSel"); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(200);
+    await p.focus("#monthSel"); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(450);
     const k1 = await stSel(p);
     L.check("mese da tastiera: freccia giu' sul menu sceglie la prima persona (Anna) e il fuoco resta sul menu", k1.val === "anna" && k1.fuoco && (await nomi(p)).join() === "Anna", [k1.val, k1.fuoco]);
-    await p.keyboard.press("ArrowDown"); await p.waitForTimeout(200);
+    await p.keyboard.press("ArrowDown"); await p.waitForTimeout(450);
     L.check("mese da tastiera: ancora freccia giu' passa a Giulia", (await stSel(p)).val === "giulia" && (await nomi(p)).join() === "Giulia");
-    await p.keyboard.press("Home"); await p.waitForTimeout(200);
+    await p.keyboard.press("Home"); await p.waitForTimeout(450);
     L.check("mese da tastiera: Inizio torna a 'Tutti (6)'", (await stSel(p)).val === "" && (await nomi(p)).length === 6);
     L.check("mese da tastiera: il menu e' il primo controllo della pagina, prima dei pulsanti delle schede", await p.evaluate(() => document.querySelector("#view select, #view button, #view input").id === "monthSel"));
     L.check("nessun errore JS (tastiera)", p.errors.length === 0, p.errors);
@@ -247,6 +247,57 @@ const AXE = process.env.AXE_PATH || "";
     await q.ctx.close();
   }
 
+  // =================================================================== D. il menu nativo non resta aperto (iPhone): scelta rimandata e select sbloccato
+  {
+    const TOCCO = { isMobile: true, hasTouch: true };
+    const conta = (p) => p.evaluate(() => { window.__nr = 0; if (window.__wr) return; window.__wr = true; const r = render; window.render = function () { window.__nr++; return r.apply(this, arguments); }; });
+    const cambia = (p, id, v) => p.evaluate(([id, v]) => { const s = document.getElementById(id); s.focus(); s.value = v; s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); }, [id, v]);
+    const p = await apri({ ctxOpts: TOCCO }); await mese(p);
+    L.check("telefono (tocco): la prova gira con (hover: none) o (pointer: coarse)", await p.evaluate(() => matchMedia("(hover: none), (pointer: coarse)").matches));
+    await conta(p);
+    await cambia(p, "monthSel", "luca");
+    const subito = await p.evaluate(() => ({ attivo: document.activeElement.id || document.activeElement.tagName, mp: monthPerson, nr: window.__nr, schede: document.querySelectorAll("#view .sechead .nm").length, pende: !!document.getElementById("monthSel").__rinvio }));
+    L.eq("telefono: subito dopo il cambio il select e' sbloccato (blur), la pagina NON e' stata ridisegnata e la scelta e' in attesa", subito, { attivo: "BODY", mp: null, nr: 0, schede: 6, pende: true });
+    await p.waitForFunction(() => monthPerson === "luca", null, { timeout: 3000 });
+    await p.waitForTimeout(100);
+    L.eq("telefono: dopo l'attesa la scelta e' applicata (una sola volta) e il menu nuovo e' su Luca", await p.evaluate(() => [window.__nr, document.getElementById("monthSel").value, document.querySelectorAll("#view .sechead .nm").length, document.getElementById("monthSel") !== null]), [1, "luca", 1, true]);
+    // due change ravvicinati: una sola applicazione, vale l'ultimo valore
+    await conta(p);
+    await cambia(p, "monthSel", "anna"); await cambia(p, "monthSel", "sara");
+    await p.waitForFunction(() => monthPerson === "sara", null, { timeout: 3000 }); await p.waitForTimeout(100);
+    L.eq("telefono: due change ravvicinati (Anna poi Sara) = una sola applicazione, resta Sara", await p.evaluate(() => [window.__nr, monthPerson, document.getElementById("monthSel").value]), [1, "sara", "sara"]);
+    // il select sparisce prima dello scadere: non si fa niente
+    await conta(p);
+    await p.evaluate(() => { const s = document.getElementById("monthSel"); s.value = "giulia"; s.dispatchEvent(new Event("change", { bubbles: true })); document.getElementById("view").textContent = ""; });
+    await p.waitForTimeout(500);
+    L.eq("telefono: se il select non e' piu' nel DOM allo scadere la scelta non si applica (nessun ridisegno, nessun errore)", await p.evaluate(() => [window.__nr, monthPerson]), [0, "sara"]);
+    // un valore uguale a quello gia' applicato non ridisegna
+    await p.evaluate(() => render()); await conta(p);
+    await cambia(p, "monthSel", "sara"); await p.waitForTimeout(500);
+    L.eq("telefono: stesso valore gia' applicato: nessun ridisegno in piu'", await p.evaluate(() => window.__nr), 0);
+    // Lingua: stessa cosa
+    await L.tab(p, "Impostazioni"); await p.waitForSelector("#langSel"); await conta(p);
+    await cambia(p, "langSel", "de");
+    const l1 = await p.evaluate(() => ({ attivo: document.activeElement.id || document.activeElement.tagName, lang: S.settings.lang || "auto", nr: window.__nr }));
+    L.eq("telefono, Lingua: subito dopo il cambio il select e' sbloccato e la lingua non e' ancora cambiata", l1, { attivo: "BODY", lang: "auto", nr: 0 });
+    await p.waitForFunction(() => S.settings.lang === "de", null, { timeout: 3000 }); await p.waitForTimeout(100);
+    L.eq("telefono, Lingua: poi la lingua cambia una sola volta e il menu e' tedesco", await p.evaluate(() => [window.__nr, document.getElementById("langSel").value, document.documentElement.lang]), [1, "de", "de"]);
+    await conta(p); await cambia(p, "langSel", "fr"); await cambia(p, "langSel", "es");
+    await p.waitForFunction(() => S.settings.lang === "es", null, { timeout: 3000 }); await p.waitForTimeout(100);
+    L.eq("telefono, Lingua: due change ravvicinati = una sola applicazione (Espanol)", await p.evaluate(() => [window.__nr, S.settings.lang]), [1, "es"]);
+    L.check("nessun errore JS (telefono)", p.errors.length === 0, p.errors);
+    await p.ctx.close();
+    // computer (mouse e tastiera): il fuoco NON si toglie (le frecce di fila funzionano), la scelta e' comunque rimandata
+    const q = await apri(); await mese(q); await conta(q);
+    L.check("computer: la prova gira senza (hover: none)", await q.evaluate(() => !matchMedia("(hover: none), (pointer: coarse)").matches));
+    await q.focus("#monthSel"); await q.keyboard.press("ArrowDown");
+    const k = await q.evaluate(() => ({ attivo: document.activeElement.id, mp: monthPerson, nr: window.__nr }));
+    L.eq("computer: dopo la freccia il fuoco resta sul menu e la scelta e' in attesa", k, { attivo: "monthSel", mp: null, nr: 0 });
+    await q.keyboard.press("ArrowDown"); await q.waitForFunction(() => monthPerson === "giulia", null, { timeout: 3000 }); await q.waitForTimeout(100);
+    L.eq("computer: due frecce di fila (Anna, Giulia) = una sola applicazione, Giulia, fuoco sul menu", await q.evaluate(() => [window.__nr, monthPerson, document.activeElement.id]), [1, "giulia", "monthSel"]);
+    await q.ctx.close();
+  }
+
   // =================================================================== C. contrasti e axe sulle schermate nuove
   {
     const A = require("../robustezza/a11y-lib.js");
@@ -256,7 +307,7 @@ const AXE = process.env.AXE_PATH || "";
     for (const [tema, mode] of combo) {
       const d = SEI(); d.settings.theme = tema; d.settings.mode = mode;
       const p = await apri({ seed: d, colorScheme: mode === "scuro" ? "dark" : "light", viewport: { width: 390, height: 1500 } });
-      for (const [nome, vai] of [["Questo mese con il menu", async () => { await mese(p); }], ["Questo mese con una persona scelta", async () => { await mese(p); await p.selectOption("#monthSel", "marco"); await p.waitForTimeout(200); }],
+      for (const [nome, vai] of [["Questo mese con il menu", async () => { await mese(p); }], ["Questo mese con una persona scelta", async () => { await mese(p); await L.scegli(p, "#monthSel", "marco"); await p.waitForTimeout(200); }],
         ["Abbonamenti per tipo", async () => { await abb(p); }], ["Abbonamenti con un tipo chiuso", async () => { await abb(p); await p.click("#catBtn-video"); await p.waitForTimeout(150); }]]) {
         await vai(); await p.waitForTimeout(250);
         if (haAxe) { process.env.AXE_PATH = AXE; const ax = await A.runAxe(p); L.check(`axe: ${nome} [${tema}/${mode}]`, ax.violations.length === 0, ax.violations.map((v) => `${v.id}x${v.nodes}: ${v.ex[0] || ""}`).join(" || ")); }

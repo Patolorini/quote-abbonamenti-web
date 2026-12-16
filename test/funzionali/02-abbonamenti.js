@@ -60,7 +60,7 @@ const L = require("./lib.js"); const U = require("./ui.js");
   L.eq("modifica: valori precaricati", await p.locator('input[aria-label="Costo"]').inputValue(), "22.95");
   await p.fill('input[aria-label="Costo"]', "25.95");
   L.check("compare 'Da quando vale il cambio'", /Da quando vale il cambio/.test(await p.innerText("#shBody")));
-  await p.selectOption("#effBox select", "1"); // prossimo mese
+  await L.scegli(p, "#effBox select", "1"); // prossimo mese
   await U.save(p);
   st = await L.S(p); s = st.subs[0];
   L.eq("storico creato (2 voci)", s.history.map((h) => [h.from, h.total]), [["0000-01", 22.95], ["2026-07", 25.95]]);

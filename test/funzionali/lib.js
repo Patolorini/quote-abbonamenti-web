@@ -24,7 +24,7 @@ function summary(area) { console.log(`\n== ${area}: ${pass} PASS, ${fail} FAIL =
 
 /** Apre una pagina con data fissata (clock che prosegue), fuso Europe/Zurich, errori console raccolti. */
 async function open(browser, url, o = {}) {
-  const ctx = await browser.newContext({ viewport: o.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH", colorScheme: o.colorScheme || "light", serviceWorkers: o.sw ? "allow" : "block", acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"], storageState: o.storageState });
+  const ctx = await browser.newContext({ viewport: o.viewport || { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH", colorScheme: o.colorScheme || "light", serviceWorkers: o.sw ? "allow" : "block", acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"], storageState: o.storageState, ...(o.ctxOpts || {}) });
   const page = await ctx.newPage();
   ctx.on("page", (pg) => { if (pg !== page) { ctx.__popups = (ctx.__popups || []); ctx.__popups.push(pg.url()); pg.close().catch(() => {}); } });
   page.ctx = ctx;
@@ -50,6 +50,12 @@ async function enter(page) {
 const S = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("qa.data.v1") || "null"));
 const tab = (page, name) => page.click(`#tabbar button:has-text("${name}")`);
 const txt = (page, sel = "#view") => page.locator(sel).innerText();
+/** Sceglie una voce di un menu a tendina e aspetta che l'app l'abbia applicata: i select applicano la scelta dopo 300 ms (dopoSelect in index.html: su iPhone il menu nativo non resta aperto). */
+async function scegli(page, sel, v, o) {
+  await page.selectOption(sel, v, o);
+  await page.waitForFunction(() => ![...document.querySelectorAll("select")].some((s) => s.__rinvio), null, { timeout: 3000 });
+  await page.waitForTimeout(50);
+}
 /** Imposta lo stato base e ricarica. */
 async function seedAndReload(page, state) { await page.evaluate((s) => localStorage.setItem("qa.data.v1", JSON.stringify(s)), state); await page.reload(); await enter(page); }
 const base = (extra = {}) => ({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: { theme: "predefinito", accent: "#0F8A7A", back: "tinta", mode: "chiaro", twint: "", sign: "", fu: 5, lock: false, lockDelay: 0, tutorialSeen: true, webNoteSeen: true, lockMode: "nessuno", pinHash: "", pinSalt: "", webauthnId: "" }, ...extra });
@@ -68,4 +74,4 @@ function legacyHashPin(pin, salt) {
 /** Dati con codice (formato vecchio) già impostato. */
 const withOldPin = (pin, extra = {}) => { const salt = "c2FsdFNhbHQ="; const d = base(extra); Object.assign(d.settings, { lockMode: "pin", lock: true, pinSalt: salt, pinHash: legacyHashPin(pin, salt) }); return d; };
 async function launch() { return chromium.launch(); }
-module.exports = { legacyHashPin, withOldPin, serve, check, eq, summary, open, enter, S, tab, txt, seedAndReload, base, sub, launch, ROOT };
+module.exports = { scegli, legacyHashPin, withOldPin, serve, check, eq, summary, open, enter, S, tab, txt, seedAndReload, base, sub, launch, ROOT };

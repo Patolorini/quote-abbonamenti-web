@@ -33,7 +33,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   const p3 = await L.open(b, url, { time: "2026-06-15T10:00:00", seed: L.base({ subs: [L.sub({ id: "n", name: "Palestra", total: 12, members: [{ name: "Anna", share: 6 }], createdAt: D(2026, 2, 1) })], payments: { "2026-03": { "n|anna": { on: D(2026, 2, 2), amount: 6 } }, "2026-04": { "n|anna": { on: D(2026, 3, 2), amount: 6 } }, "2026-05": { "n|anna": { on: D(2026, 4, 2), amount: 6 } } } }) });
   await L.tab(p3, "Abbonamenti"); await p3.click(".row.tap:has-text('Palestra')");
   await p3.click('#shBody .seg button:text-is("Anno")'); await p3.fill('input[aria-label="Costo"]', "72"); await p3.locator('input[aria-label="Quota"]').first().fill("36");
-  await p3.selectOption("#shBody select >> nth=0", "9"); await p3.click('#shBody button:text-is("Tutto al rinnovo")'); await p3.click("#shSave");
+  await L.scegli(p3, "#shBody select >> nth=0", "9"); await p3.click('#shBody button:text-is("Tutto al rinnovo")'); await p3.click("#shSave");
   const hist = await p3.evaluate(() => [S.subs[0].cycle, S.subs[0].history.length, peopleFor(2026, 4)[0] && peopleFor(2026, 4)[0].items[0].share, peopleFor(2026, 4).length]);
   L.check("cambio periodicità non riscrive i mesi già pagati (maggio resta 6.00)", hist[3] === 1 && hist[2] === 6, hist);
   // --- D) nuovo abbonamento con inizio nel passato e mesi passati già pagati

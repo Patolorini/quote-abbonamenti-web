@@ -98,7 +98,7 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.setting
   await p3.locator('input[aria-label="Nome persona"]').first().fill("Marcus");
   L.check("rinomina: appare 'Da quando vale il cambio'", /Da quando vale il cambio/.test(await p3.innerText("#shBody")));
   L.eq("rinomina: con pagamenti già segnati questo mese il cambio parte dal mese prossimo (default)", await p3.inputValue("#effBox select"), "1");
-  await p3.selectOption("#effBox select", "0");
+  await L.scegli(p3, "#effBox select", "0");
   await p3.click("#shSave"); st = await L.S(p3);
   L.check("rinomina: pagamento di giugno ora su n|marcus (stesso importo/data)", !!st.payments["2026-06"]["n|marcus"] && st.payments["2026-06"]["n|marcus"].amount === 10 && !st.payments["2026-06"]["n|marco"], Object.keys(st.payments["2026-06"]));
   L.check("rinomina: il numero di telefono segue la persona", st.contacts.marcus === "079 123 45 67", st.contacts);

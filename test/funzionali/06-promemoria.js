@@ -78,7 +78,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   await L.tab(p, "Abbonamenti"); await p.click('button[aria-label="Nuovo abbonamento"]');
   await p.fill("#fName", "Disney+"); await p.fill('input[aria-label="Costo"]', "12.90");
   await p.locator('input[aria-label="Nome persona"]').first().fill("Luca"); await p.locator('input[aria-label="Quota"]').first().fill("6.45");
-  await p.check("#swOwnRem"); await p.selectOption("#remDay", "7"); await p.click("#shSave");
+  await p.check("#swOwnRem"); await L.scegli(p, "#remDay", "7"); await p.click("#shSave");
   st = await L.S(p); const rr = st.reminders.find((x) => x.subs.length === 1 && x.subs[0] === st.subs[2].id);
   L.eq("promemoria creato dall'abbonamento (giorno 7, solo questo)", [!!rr, rr && rr.day, rr && rr.all, rr && rr.label], [true, 7, false, "Disney+"]);
   L.check("nessun errore in console", p.errors.length === 0, p.errors);
