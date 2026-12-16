@@ -19,7 +19,7 @@ cp ../../index.html ../../tutorial.mp4 assets/www/
 
 echo "1/5 Risorse e manifest"
 VC=${VERSION_CODE:?Imposta VERSION_CODE (maggiore di quello installato; prossimo valore: 31 per la 3.7)}
-VERSION_ARGS=(--version-code "$VC" --version-name "${VERSION_NAME:-3.13}")
+VERSION_ARGS=(--version-code "$VC" --version-name "${VERSION_NAME:-3.14}")
 aapt package -f -M AndroidManifest.xml -S res -A assets -I "$AJ" -J "$OUT/gen" -F "$OUT/app.unsigned.apk" "${VERSION_ARGS[@]}"
 
 echo "2/5 Compilazione Java"

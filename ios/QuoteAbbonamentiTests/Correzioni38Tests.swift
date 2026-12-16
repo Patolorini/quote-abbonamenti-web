@@ -372,9 +372,9 @@ final class Correzioni38Tests: XCTestCase {
 
     // MARK: versione
 
-    func testProjectVersionIs313() throws {
+    func testProjectVersionIs314() throws {
         let v = Bundle(for: AppStore.self).object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        XCTAssertEqual(v, "3.13")
+        XCTAssertEqual(v, "3.14")
     }
 }
 
