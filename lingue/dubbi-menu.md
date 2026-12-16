@@ -1,0 +1,8 @@
+# Dubbi delle traduzioni nuove (menu a tendina: Lingua e Numeri di telefono)
+
+Formato: chiave → scelta → motivo. Da far ricontrollare a una persona madrelingua.
+
+1. `Numeri di telefono` (titolo della riga che apre/chiude i numeri in Impostazioni) → en "Phone numbers", de "Telefonnummern", fr "Numéros de téléphone", es "Números de teléfono" → "phone" / "Telefon" / "téléphone" / "teléfono" come da glossario (§1 e riga "Dove ricevere i soldi"); in de una sola parola composta (come "Telefonnummer" nel segnaposto già esistente).
+2. `{0} di {1}` (riepilogo a destra della riga: numeri salvati su persone, es. "2 di 3") → en "{0} of {1}", de "{0} von {1}", fr "{0} sur {1}", es "{0} de {1}" → forma breve (sta a destra, accanto al titolo): en "2 of 3"; fr "2 sur 3" e non "2 de 3"; es "2 de 3". Il significato (quanti numeri sono salvati sul totale delle persone) non e' scritto nel testo: lo chiarisce il titolo accanto.
+3. CORREZIONE a una frase esistente, non nuova: `Numero di {0}` in francese era "Nombre de {0}" (= quantita', errato: e' il nome accessibile del campo telefono di una persona, come ha gia' notato dubbi-es.md n. 2) → ora "Numéro de {0}". Corretta anche in `ios/QuoteAbbonamenti/LingueTesti.swift` (rigenerato). Vale la pena una verifica: en "Number of {0}" resta un po' ambiguo ("Number of Luca"), de "Nummer von {0}" e es "Número de {0}" vanno bene.
+4. `Automatica` (opzione del menu Lingua, gia' tradotta) → en "Automatic", de "Automatisch", fr "Automatique", es "Automática": invariata, ma ora e' la prima voce di un menu a tendina e non piu' di un elenco: nessun cambiamento necessario.

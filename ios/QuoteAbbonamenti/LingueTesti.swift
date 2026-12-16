@@ -1100,7 +1100,7 @@ private let LT_FR: [String: String] = [
     "Notizie": "Actualités",
     "Numero": "Numéro",
     "Numero di avvisi: {0}": "Nombre d'alertes\u{A0}: {0}",
-    "Numero di {0}": "Nombre de {0}",
+    "Numero di {0}": "Numéro de {0}",
     "Numero salvato": "Numéro enregistré",
     "Numero salvato · lo cambi in Impostazioni": "Numéro enregistré · tu peux le changer dans les Réglages",
     "Numero troppo lungo: al massimo {0} cifre": "Numéro trop long\u{A0}: {0} chiffres au maximum",
