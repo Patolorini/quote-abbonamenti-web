@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ch.quoteabbonamenti.app">
-    <!-- versionCode e versionName li imposta build.sh (VERSION_CODE, VERSION_NAME). Versione 3.7 = versionCode 31; 3.8 = 32 (nuova chiave di firma); 3.9 = 33; 3.10 = 34; 3.11 = 35; 3.12 = 36. -->
+    <!-- versionCode e versionName li imposta build.sh (VERSION_CODE, VERSION_NAME). Versione 3.7 = versionCode 31; 3.8 = 32 (nuova chiave di firma); 3.9 = 33; 3.10 = 34; 3.11 = 35; 3.12 = 36; 3.13 = 37. -->
 
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
 
