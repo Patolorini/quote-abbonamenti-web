@@ -1,7 +1,7 @@
 // GENERATO da lingue/ios-logica.js: non modificare a mano.
 // Si rigenera con: node lingue/ios-logica.js   (la prova test/lingue/08-ios-logica.js controlla che questo file sia aggiornato).
 // Fonti: lingue/{en,de,fr,es}.json, lingue/ios-{en,de,fr,es}.json, la tabella CAL di index.html e le stringhe native di Android (notif_action_snooze).
-// 420 chiavi: i testi italiani di T(…), Tn(…), Tx(…, web:) e PER in tutti i .swift di ios/QuoteAbbonamenti (tranne Lingue.swift).
+// 422 chiavi: i testi italiani di T(…), Tn(…), Tx(…, web:) e PER in tutti i .swift di ios/QuoteAbbonamenti (tranne Lingue.swift).
 import Foundation
 
 /// Mesi e giorni per lingua: la tabella CAL del web.
@@ -237,6 +237,7 @@ private let LT_EN: [String: String] = [
     "Messaggio copiato": "Message copied",
     "Modifica": "Edit",
     "Modifica promemoria": "Edit reminder",
+    "Mostra la persona": "Show person",
     "Musica": "Music",
     "Nascondi importi nelle notifiche": "Hide amounts in notifications",
     "Ne resta {0}, poi si ferma da solo.": "{0} left, then it stops on its own.",
@@ -358,6 +359,7 @@ private let LT_EN: [String: String] = [
     "Tramonto": "Sunset",
     "Troppi tentativi: aspetta {0}.": "Too many attempts: wait {0}.",
     "Troppo facile: scegline un altro.": "Too easy to guess: choose another one.",
+    "Tutti ({0})": "All ({0})",
     "Tutti gli abbonamenti": "All subscriptions",
     "Tutti i dati attuali verranno sostituiti.": "All current data will be replaced.",
     "Tutto al rinnovo": "All at renewal",
@@ -660,6 +662,7 @@ private let LT_DE: [String: String] = [
     "Messaggio copiato": "Nachricht kopiert",
     "Modifica": "Bearbeiten",
     "Modifica promemoria": "Erinnerung bearbeiten",
+    "Mostra la persona": "Person anzeigen",
     "Musica": "Musik",
     "Nascondi importi nelle notifiche": "Beträge in Benachrichtigungen ausblenden",
     "Ne resta {0}, poi si ferma da solo.": "Noch {0}, dann hört es von selbst auf.",
@@ -781,6 +784,7 @@ private let LT_DE: [String: String] = [
     "Tramonto": "Sonnenuntergang",
     "Troppi tentativi: aspetta {0}.": "Zu viele Versuche: Warte {0}.",
     "Troppo facile: scegline un altro.": "Zu einfach: Wähle einen anderen.",
+    "Tutti ({0})": "Alle ({0})",
     "Tutti gli abbonamenti": "Alle Abos",
     "Tutti i dati attuali verranno sostituiti.": "Alle aktuellen Daten werden ersetzt.",
     "Tutto al rinnovo": "Alles bei Verlängerung",
@@ -1083,6 +1087,7 @@ private let LT_FR: [String: String] = [
     "Messaggio copiato": "Message copié",
     "Modifica": "Modifier",
     "Modifica promemoria": "Modifier le rappel",
+    "Mostra la persona": "Afficher la personne",
     "Musica": "Musique",
     "Nascondi importi nelle notifiche": "Masquer les montants dans les notifications",
     "Ne resta {0}, poi si ferma da solo.": "Il en reste {0}, puis ça s'arrête tout seul.",
@@ -1204,6 +1209,7 @@ private let LT_FR: [String: String] = [
     "Tramonto": "Coucher de soleil",
     "Troppi tentativi: aspetta {0}.": "Trop de tentatives\u{A0}: attends {0}.",
     "Troppo facile: scegline un altro.": "Trop facile\u{A0}: choisis-en un autre.",
+    "Tutti ({0})": "Tous ({0})",
     "Tutti gli abbonamenti": "Tous les abonnements",
     "Tutti i dati attuali verranno sostituiti.": "Toutes les données actuelles seront remplacées.",
     "Tutto al rinnovo": "En une fois",
@@ -1506,6 +1512,7 @@ private let LT_ES: [String: String] = [
     "Messaggio copiato": "Mensaje copiado",
     "Modifica": "Editar",
     "Modifica promemoria": "Editar recordatorio",
+    "Mostra la persona": "Mostrar la persona",
     "Musica": "Música",
     "Nascondi importi nelle notifiche": "Ocultar importes en las notificaciones",
     "Ne resta {0}, poi si ferma da solo.": "Queda {0}, luego se detiene solo.",
@@ -1627,6 +1634,7 @@ private let LT_ES: [String: String] = [
     "Tramonto": "Atardecer",
     "Troppi tentativi: aspetta {0}.": "Demasiados intentos: espera {0}.",
     "Troppo facile: scegline un altro.": "Demasiado fácil: elige otro.",
+    "Tutti ({0})": "Todos ({0})",
     "Tutti gli abbonamenti": "Todas las suscripciones",
     "Tutti i dati attuali verranno sostituiti.": "Se reemplazarán todos los datos actuales.",
     "Tutto al rinnovo": "Todo en la renovación",

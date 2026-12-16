@@ -8,6 +8,15 @@ final class SettledSnapshot {
     var keys: Set<String> = []
 }
 
+/// Oltre queste persone (schede + "In pari") compare il menu a tendina per sceglierne una.
+let PERSONE_PER_TENDINA = 4
+
+/// La persona scelta nel menu (chiave), se vale ancora: serve il menu (più di PERSONE_PER_TENDINA persone) e la persona deve esserci nel mese mostrato.
+func sceltaPersonaValida(_ chiavi: [String], _ scelta: String?) -> String? {
+    guard chiavi.count > PERSONE_PER_TENDINA, let scelta, chiavi.contains(scelta) else { return nil }
+    return scelta
+}
+
 /// Stato già scritto nell'intestazione della persona (per non ripeterlo nelle righe).
 struct PersonHeader {
     var late: Int? = nil
@@ -22,6 +31,8 @@ struct MonthView: View {
     @State private var expandedPaid: Set<String> = []
     @State private var snap = SettledSnapshot()
     @State private var newSub = false
+    /// Persona scelta nel menu (nil = tutte): solo in memoria, non nei dati né nel backup.
+    @State private var monthPerson: String? = nil
 
     var body: some View {
         let y = store.viewY, m = store.viewM
@@ -49,6 +60,7 @@ struct MonthView: View {
         }
         .sheet(isPresented: $newSub) { SubEditor(sub: nil).privacyCovered().environment(store).environment(\.pal, pal) }
         .onChange(of: store.lockEpoch) { _, _ in newSub = false }
+        .onChange(of: mkey(y, m)) { _, _ in monthPerson = nil } // cambiando mese si torna a "Tutti"
     }
 
     private func move(_ k: Int) { let d = D(store.viewY, store.viewM + k, 1); store.viewY = d.y; store.viewM = d.mo }
@@ -72,11 +84,34 @@ struct MonthView: View {
             SecFoot(T("Questo mese nessuno deve pagare niente."))
         } else {
             summary(m, total: total, paid: paid, pastTotal: pastTotal, lateCount: lateCount, isFuture: isFuture)
+                // se la persona scelta sparisce (o le persone scendono a 4 o meno) si torna a "Tutti"
+                .onChange(of: people.map(\.key)) { _, k in if sceltaPersonaValida(k, monthPerson) == nil { monthPerson = nil } }
             let settledKeys = settledSet(mkey(y, m), people, arrearsKeys: Set(arr.keys))
-            let owing: [Person] = people.filter { !settledKeys.contains($0.key) }
-            let settled: [Person] = people.filter { settledKeys.contains($0.key) }
+            let chosen = sceltaPersonaValida(people.map(\.key), monthPerson)
+            if people.count > PERSONE_PER_TENDINA { personMenu(people, chosen: chosen) }
+            let owing: [Person] = people.filter { !settledKeys.contains($0.key) && (chosen == nil || $0.key == chosen) }
+            let settled: [Person] = people.filter { settledKeys.contains($0.key) && (chosen == nil || $0.key == chosen) }
             ForEach(owing) { p in personBlock(p, past: arr[p.key]?.items ?? [], y, m) }
             if !settled.isEmpty { settledBlock(settled, y, m) }
+        }
+    }
+
+    /// Il menu a tendina per scegliere la persona: "Tutti ({0})" e poi le persone in ordine alfabetico. Il riassunto resta quello del mese intero.
+    @ViewBuilder private func personMenu(_ people: [Person], chosen: String?) -> some View {
+        let sel = Binding<String>(get: { chosen ?? "" }, set: { v in
+            monthPerson = v.isEmpty ? nil : v
+            if !v.isEmpty { expandedPaid.insert(v) } // se la persona è in pari, la sua riga si vede aperta
+        })
+        Card {
+            Row(last: true) {
+                Picker(T("Mostra la persona"), selection: sel) {
+                    Text(T("Tutti ({0})", people.count)).tag("")
+                    ForEach(people) { p in Text(p.name).tag(p.key) }
+                }
+                .pickerStyle(.menu).labelsHidden().tint(pal.accentText)
+                .accessibilityLabel(T("Mostra la persona"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 

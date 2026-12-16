@@ -646,6 +646,31 @@ final class LingueTests: XCTestCase {
         XCTAssertEqual(T("Ricordamelo domani", lang: .it), "Ricordamelo domani")
     }
 
+    /// Scheda Abbonamenti: i gruppi per tipo (ordine di CAT_ORDER, solo non vuoti, tipo sconosciuto in "altro") e i totali al mese.
+    func testGruppiPerTipo() {
+        XCTAssertEqual(gruppiPerTipo([]), [])
+        let g = gruppiPerTipo([("video", 10), ("video", 7.5), ("musica", 5), ("boh", 3), ("altro", 1)])
+        XCTAssertEqual(g, [GruppoTipo(cat: "musica", indici: [2], totale: 5),
+                           GruppoTipo(cat: "video", indici: [0, 1], totale: 17.5),
+                           GruppoTipo(cat: "altro", indici: [3, 4], totale: 4)])
+        XCTAssertEqual(gruppiPerTipo([("cloud", 2.5)]), [GruppoTipo(cat: "cloud", indici: [0], totale: 2.5)])
+        XCTAssertEqual(CAT_ORDER.first, "musica")
+    }
+
+    /// Questo mese: il menu delle persone compare con più di 4 persone e vale solo per una persona presente.
+    func testMenuPersoneDiQuestoMese() {
+        XCTAssertEqual(PERSONE_PER_TENDINA, 4)
+        let quattro = ["anna", "bea", "carlo", "dino"], sei = quattro + ["elia", "fede"]
+        XCTAssertNil(sceltaPersonaValida(quattro, "anna"))      // 4 persone: nessun menu, nessun filtro
+        XCTAssertEqual(sceltaPersonaValida(quattro + ["elia"], "elia"), "elia")
+        XCTAssertEqual(sceltaPersonaValida(sei, "bea"), "bea")
+        XCTAssertNil(sceltaPersonaValida(sei, nil))
+        XCTAssertNil(sceltaPersonaValida(sei, "zeno"))          // persona sparita: si torna a "Tutti"
+        XCTAssertEqual(T("Tutti ({0})", sei.count), "Tutti (6)")
+        XCTAssertEqual(T("Tutti ({0})", lang: .en, 6), "All (6)")
+        XCTAssertEqual(T("Mostra la persona", lang: .en), "Show person")
+    }
+
     /// Riepilogo della riga "Numeri di telefono": quante persone hanno un numero salvato (non vuoto).
     func testRiepilogoNumeriDiTelefono() {
         XCTAssertEqual(numeriSalvati([], [:]), 0)
