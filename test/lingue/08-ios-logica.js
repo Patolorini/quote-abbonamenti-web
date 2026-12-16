@@ -87,6 +87,16 @@ const segnaposto = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort()
     try { ios.chiaviInTesto('let PER: [Int: String] = [1: "al mese",\n'); } catch (e) { errore = String(e.message || e); }
     check("chiaviInTesto: una tabella non chiusa e' un errore (non una tabella vuota)", errore.length > 0, errore);
   }
+  {
+    // lingue dichiarate dall'app: ripiego inglese (developmentLanguage), 5 lingue in CFBundleLocalizations e un InfoPlist.strings per lingua con il permesso Face ID
+    const yml = fs.readFileSync(path.join(ROOT, "ios", "project.yml"), "utf8");
+    check("project.yml: developmentLanguage en (ripiego inglese, come i testi dell'app)", /^\s*developmentLanguage:\s*en\s*$/m.test(yml));
+    check("project.yml: CFBundleLocalizations con it, en, de, fr, es", /CFBundleLocalizations:\s*\[\s*it,\s*en,\s*de,\s*fr,\s*es\s*\]/.test(yml));
+    for (const l of ["it", "en", "de", "fr", "es"]) {
+      const f = path.join(IOS, "Localizzazioni", l + ".lproj", "InfoPlist.strings");
+      check(`${l}.lproj/InfoPlist.strings ha il testo del permesso Face ID`, fs.existsSync(f) && /^"NSFaceIDUsageDescription"\s*=\s*"[^"]+";$/m.test(fs.readFileSync(f, "utf8")));
+    }
+  }
   const android = ios.ANDROID;
   const RE_TAG = /<\/?[a-z][a-z0-9]*\s*\/?>/i;
   for (const k of chiavi) {

@@ -161,13 +161,13 @@ private struct TestoScorrevole: View {
     @State private var larghezzaCasella: CGFloat = 0
     @State private var inPausa = false
     @State private var trascorso: Double = 0
-    @State private var ripartito = Date()
+    @State private var ripartito: Date? = nil // da quando corre l'animazione (nil = ferma): lo si cambia nello stesso istante in cui cambia lo stato, cosi' il testo non fa salti
     private var distanza: CGFloat { ScorriSeLungo.distanza(larghezzaTesto: larghezzaTesto, larghezzaDisponibile: larghezzaCasella) }
     private var anima: Bool { !fermo && !inPausa && distanza > 0 }
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !anima)) { tl in
-                let t = trascorso + (anima ? tl.date.timeIntervalSince(ripartito) : 0)
+                let t = trascorso + (ripartito.map { max(0, tl.date.timeIntervalSince($0)) } ?? 0)
                 Text(testo).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                     .background(GeometryReader { g in Color.clear.preference(key: LarghezzaTestoChiave.self, value: g.size.width) })
                     .offset(x: fermo ? 0 : ScorriSeLungo.posizione(tempo: t, distanza: distanza))
@@ -175,14 +175,18 @@ private struct TestoScorrevole: View {
         }
         .scrollDisabled(!fermo)
         .allowsHitTesting(!inBottone)
-        .onTapGesture { if !fermo && !inBottone { inPausa.toggle() } }
+        .onTapGesture { if !fermo && !inBottone { tocca() } }
         .background(GeometryReader { g in Color.clear.preference(key: LarghezzaCasellaChiave.self, value: g.size.width) })
         .onPreferenceChange(LarghezzaTestoChiave.self) { larghezzaTesto = $0 }
         .onPreferenceChange(LarghezzaCasellaChiave.self) { larghezzaCasella = $0 }
-        .onChange(of: anima) { vecchio, nuovo in
-            if nuovo { ripartito = Date() } else if vecchio { trascorso += Date().timeIntervalSince(ripartito) }
-        }
-        .onChange(of: distanza) { _, _ in trascorso = 0; ripartito = Date() }
+        .onChange(of: distanza) { _, _ in trascorso = 0; ripartito = anima ? Date() : nil }
+        .onChange(of: fermo) { _, _ in trascorso = 0; ripartito = anima ? Date() : nil } // al ritorno da "Riduci movimento" riparte da capo
+    }
+    /// Un tocco ferma l'animazione (ricordando dov'era) o la fa ripartire da li'.
+    private func tocca() {
+        guard distanza > 0 else { return }
+        if let r = ripartito { trascorso += Date().timeIntervalSince(r); ripartito = nil; inPausa = true }
+        else { ripartito = Date(); inPausa = false }
     }
 }
 
@@ -201,6 +205,7 @@ struct Seg<T: Hashable>: View {
                     ScorriSeLungo(lab, inBottone: true).fs(14, sel ? .bold : .regular)
                         .frame(maxWidth: .infinity).padding(.vertical, 7)
                         .background(sel ? pal.cellSolid : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous)) // anche i segmenti non scelti, con il testo lungo che scorre, ricevono il tocco su tutta l'area
                         .shadow(color: sel ? .black.opacity(0.12) : .clear, radius: 2, y: 1)
                         .foregroundStyle(disabled.contains(v) ? pal.ink2.opacity(0.5) : pal.fg)
                 }.buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
