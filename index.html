@@ -130,6 +130,17 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .row.selrow::after { content: ""; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--ink2); border-bottom: 2px solid var(--ink2); transform: translateY(-70%) rotate(45deg); pointer-events: none }
 select.pick { appearance: none; -webkit-appearance: none; display: block; width: 100%; min-height: 48px; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); padding: 12px 44px 12px 16px; text-align: left; text-overflow: ellipsis; cursor: pointer }
 select.pick option { background: var(--cell); color: var(--fg) }
+/* inserimento rapido: due scorciatoie in "Nuovo abbonamento" e i pannelli "catalogo" e "incolla" (dentro lo stesso foglio) */
+.rapidi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px }
+.rapidi .btn { min-height: 48px; min-width: 0; padding: 8px 10px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2 }
+.pnlback { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; border: 0; background: none; color: var(--accent-ink); font-weight: 700; padding: 0 12px 0 8px; cursor: pointer }
+.voce { width: 100%; border: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; font-weight: 400 }
+.voce .grow > div:first-child { overflow-wrap: anywhere }
+.voce:focus-visible, .incolla:focus-visible, input[type=search].in:focus-visible { outline-offset: -2px }
+input[type=search].in { -webkit-appearance: none; appearance: none; min-height: 44px }
+.incolla { display: block; width: 100%; min-height: 150px; resize: vertical; border: 0; background: transparent; color: inherit; font: inherit; padding: 12px 16px; text-align: left; outline: none }
+.esito { padding: 12px 16px; overflow-wrap: anywhere; font-weight: 600 }
+.secfoot.avviso { color: var(--late); overflow-wrap: anywhere }
 .ck { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sep); background: transparent; display: grid; place-items: center; color: var(--on-ok); cursor: pointer; flex: none; font-size: .85rem; padding: 0 }
 .ck.on { background: var(--ok); border-color: var(--ok) }
 .amt { font-variant-numeric: tabular-nums; flex: none }
@@ -2835,7 +2846,8 @@ const normalizza = (s) => String(s == null ? "" : s).toLowerCase().replace(/ß/g
 /** Nomi e sinonimi già normalizzati, calcolati una volta sola (stessa lunghezza e ordine di CATALOGO). */
 const CATALOGO_TERMINI = CATALOGO.map((v) => [normalizza(v.nome), ...v.sin.map(normalizza)].filter(Boolean));
 /**
- * Ricerca per nome e sinonimi, anche parziale. Ordine: nome che inizia con la ricerca, poi nome che la contiene, poi sinonimo.
+ * Ricerca per nome e sinonimi, anche parziale. Ordine: nome che inizia con la ricerca, poi nome con una parola che inizia così ("tim" -> TIM prima di Financial Times),
+ * poi sinonimo, poi la ricerca a metà di una parola del nome.
  * Ricerca vuota: tutto il catalogo (la UI lo raggruppa per tipo). Restituisce una copia: l'elenco non si altera.
  */
 const cercaCatalogo = (q) => {
@@ -2844,7 +2856,7 @@ const cercaCatalogo = (q) => {
   const trovati = [];
   CATALOGO.forEach((v, i) => {
     const [nome, ...sin] = CATALOGO_TERMINI[i];
-    const rango = nome.startsWith(s) ? 0 : nome.includes(s) ? 1 : sin.some((x) => x.includes(s)) ? 2 : -1;
+    const rango = nome.startsWith(s) ? 0 : (" " + nome).includes(" " + s) ? 1 : sin.some((x) => x.includes(s)) ? 2 : nome.includes(s) ? 3 : -1;
     if (rango >= 0) trovati.push([rango, i]);
   });
   return trovati.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => CATALOGO[i]);
@@ -3997,7 +4009,7 @@ function subRow(s, k) {
 }
 
 // ---------- foglio a schermo intero ----------
-let sheetSave = null, sheetOpener = null;
+let sheetSave = null, sheetOpener = null, sheetBack = null; // sheetBack: se il foglio ha un pannello aperto (inserimento rapido), Esc lo chiude al posto del foglio
 /* Finestre (foglio, tutorial, blocco): il focus entra, resta dentro (le schede dietro sono inert), Esc chiude e alla chiusura il focus torna dove era. */
 const labelOf = (e) => (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 60);
 const appControls = () => [...document.querySelectorAll('#app button, #app [role="button"], #app [role="checkbox"], #app input, #app select, #app [tabindex="0"]')];
@@ -4022,7 +4034,7 @@ function updateInert() {
 document.addEventListener("keydown", (e) => {
   const dlg = !$("lock").hidden ? $("lock") : !$("tut").hidden ? $("tut") : !$("sheet").hidden ? $("sheet") : null;
   if (!dlg || e.defaultPrevented) return;
-  if (e.key === "Escape") { if (dlg === $("tut") && tutClose) { e.preventDefault(); tutClose(); } else if (dlg === $("sheet")) { e.preventDefault(); $("shCancel").click(); } return; }
+  if (e.key === "Escape") { if (dlg === $("tut") && tutClose) { e.preventDefault(); tutClose(); } else if (dlg === $("sheet")) { e.preventDefault(); if (sheetBack) sheetBack(); else $("shCancel").click(); } return; }
   if (e.key !== "Tab") return;
   const f = focusables(dlg); if (!f.length) { e.preventDefault(); return; }
   const first = f[0], last = f[f.length - 1], a = document.activeElement;
@@ -4032,12 +4044,12 @@ document.addEventListener("keydown", (e) => {
 });
 function openSheet(title, build, onSave, saveLabel = T("Salva")) {
   if ($("sheet").hidden) sheetOpener = rememberOpener();
-  $("shTitle").textContent = title; $("shSave").textContent = saveLabel; $("shSave").hidden = false;
+  sheetBack = null; $("shTitle").textContent = title; $("shSave").textContent = saveLabel; $("shSave").hidden = false;
   const body = $("shBody"); body.textContent = ""; body.scrollTop = 0;
   sheetSave = onSave; build(body); $("sheet").hidden = false; updateInert(); scorriPresto();
   try { $("shTitle").focus({ preventScroll: true }); } catch (e) {} // il focus entra nel foglio: il lettore di schermo legge il titolo
 }
-function closeSheet() { const o = sheetOpener; sheetOpener = null; $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; updateInert(); const cambiata = LANG !== pickLang(S.settings.lang, navigator.language); applyLang(); render(); if (cambiata) scheduleNotifications(); if (lockInert) return; restoreFocus(o); }
+function closeSheet() { const o = sheetOpener; sheetOpener = null; sheetBack = null; $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; updateInert(); const cambiata = LANG !== pickLang(S.settings.lang, navigator.language); applyLang(); render(); if (cambiata) scheduleNotifications(); if (lockInert) return; restoreFocus(o); }
 $("shCancel").addEventListener("click", closeSheet);
 $("shSave").addEventListener("click", () => { if (sheetSave && sheetSave() !== false) closeSheet(); });
 const setSaveEnabled = (ok) => { $("shSave").disabled = !ok; };
@@ -4067,9 +4079,17 @@ function editSub(sub) {
   const termsChanged = () => { if (isNew) return false; const cyc = (x) => [x.cycle, x.cycle > 1 ? x.renewal || 1 : 0, x.cycle > 1 ? x.split || "rate" : 0]; const a = JSON.stringify({ t: round2(cur.total), c: cyc(cur), m: cur.members.map((x) => [personKey(x.name), round2(x.share)]) }); const b = JSON.stringify({ t: round2(d.total), c: cyc(d), m: cleanMembers().map((x) => [personKey(x.name), x.share]) }); return a !== b; };
   const dup = () => { const seen = new Set(); for (const x of cleanMembers()) { const kk = personKey(x.name); if (seen.has(kk)) return x.name; seen.add(kk); } return null; };
 
-  openSheet(isNew ? T("Nuovo abbonamento") : T("Modifica"), (body) => {
-    const draw = () => {
+  // inserimento rapido (solo nuovo abbonamento): pannello "modulo" | "catalogo" | "incolla" dentro lo stesso foglio. Solo in memoria: mai in S, nei dati o nel backup.
+  let pannello = "modulo", incollato = "", lettura = null;
+  const titolo = isNew ? T("Nuovo abbonamento") : T("Modifica");
+  openSheet(titolo, (body) => {
+    const drawModulo = () => {
       body.textContent = "";
+      if (isNew) {
+        const rp = el("div", "rapidi");
+        for (const [id, lab, dove] of [["rapidoCat", T("Scegli dal catalogo"), "catalogo"], ["rapidoIncolla", T("Incolla una ricevuta"), "incolla"]]) { const b = el("button", "btn ghost", lab); b.type = "button"; b.id = id; b.addEventListener("click", () => vaiA(dove)); rp.append(b); }
+        body.append(rp);
+      }
       // nome e costo
       const g1 = el("div", "group");
       const r1 = el("div", "row"); const tl = el("span"); tl.innerHTML = tile(d.cat);
@@ -4080,7 +4100,7 @@ function editSub(sub) {
       for (const [c, lab] of [[1, T("Mese")], [3, T("3 mesi")], [6, T("6 mesi")], [12, T("Anno")]]) { const b = el("button", d.cycle === c ? "sel" : null, lab); b.addEventListener("click", () => { d.cycle = c; draw(); }); seg.append(b); }
       r2.append(seg); g1.append(r2);
       const r3 = el("div", "row"); r3.append(el("span", "grow", cost(d.cycle)));
-      const tot = el("input", "in num"); tot.inputMode = "decimal"; tot.placeholder = "0.00"; tot.value = d.total ? d.total.toFixed(2) : ""; tot.style.maxWidth = "110px"; tot.setAttribute("aria-label", T("Costo"));
+      const tot = el("input", "in num"); tot.inputMode = "decimal"; tot.placeholder = "0.00"; tot.value = d.total ? d.total.toFixed(2) : ""; tot.style.maxWidth = "110px"; tot.id = "fCost"; tot.setAttribute("aria-label", T("Costo"));
       tot.addEventListener("input", () => { if (rawAmount(tot.value) > MAX_AMOUNT) { tot.value = String(MAX_AMOUNT); toast(T("Importo massimo: CHF {0}", MAX_AMOUNT)); } d.total = parseAmount(tot.value); updateMine(); validate(); });
       r3.append(tot, el("span", "sub", "CHF")); g1.append(r3);
       body.append(g1);
@@ -4219,6 +4239,103 @@ function editSub(sub) {
         box.append(el("div", "secfoot", T("Fino a {0} resta {1}; da {2} {3} diventa {4}. I pagamenti già segnati non cambiano.", months()[(from.getMonth() + 11) % 12], chf(before.total), months()[from.getMonth()], from.getFullYear(), chf(d.total))));
       }
     };
+    // ---- pannelli dell'inserimento rapido
+    let proteggi = 0;
+    /** Dopo ogni cambio di pannello i tocchi sul foglio si ignorano per un attimo: il secondo tocco di un doppio tocco non deve cadere sul pannello nuovo. */
+    const blocca = () => { body.style.pointerEvents = "none"; clearTimeout(proteggi); proteggi = setTimeout(() => { body.style.pointerEvents = ""; }, 350); };
+    const vaiA = (p) => {
+      pannello = p; blocca();
+      sheetBack = p === "modulo" ? null : () => torna();
+      $("shSave").hidden = p !== "modulo";
+      $("shTitle").textContent = p === "catalogo" ? T("Scegli dal catalogo") : p === "incolla" ? T("Incolla una ricevuta") : titolo;
+      draw(); body.scrollTop = 0;
+    };
+    /** Torna al modulo scartando il pannello e il testo incollato; il fuoco va al campo `fuoco` (il Costo dopo una scelta) o al pulsante che aveva aperto il pannello. */
+    const torna = (fuoco) => {
+      const era = pannello; incollato = ""; lettura = null; vaiA("modulo");
+      const f = $(fuoco || (era === "catalogo" ? "rapidoCat" : "rapidoIncolla")); if (f) try { f.focus(); } catch (e) {}
+    };
+    const indietro = () => { const b = el("button", "pnlback", T("‹ Indietro")); b.type = "button"; b.id = "pannelloIndietro"; b.setAttribute("aria-label", T("Indietro")); b.addEventListener("click", () => torna()); return b; };
+    const disegnaCatalogo = () => {
+      body.textContent = ""; body.append(indietro());
+      const g = el("div", "group"), r = el("div", "row");
+      const q = el("input", "in left"); q.type = "search"; q.id = "catCerca"; q.placeholder = T("Cerca un servizio"); q.setAttribute("aria-label", T("Cerca un servizio")); q.autocomplete = "off"; q.spellcheck = false; q.maxLength = 60; q.enterKeyHint = "search";
+      r.append(q); g.append(r); body.append(g);
+      const box = el("div"); box.id = "catElenco"; body.append(box);
+      const scegli = (v) => {
+        if (pannello !== "catalogo") return;
+        d.name = v.nome; d.cat = CATS[v.cat] ? v.cat : "altro"; d.cycle = v.ciclo; catTouched = true;
+        if (d.cycle > 1) d.renewal = now().getMonth() + 1;
+        torna("fCost");
+      };
+      const riga = (v) => {
+        const b = el("button", "row voce"); b.type = "button";
+        const tl = el("span"); tl.style.display = "contents"; tl.innerHTML = tile(v.cat); // solo l'icona del tipo (testo fisso), mai testo dell'utente
+        const gg = el("div", "grow"); gg.append(el("div", null, v.nome), el("div", "sub", per(v.ciclo)));
+        b.append(tl, gg); b.addEventListener("click", () => scegli(v)); return b;
+      };
+      const lista = () => {
+        box.textContent = "";
+        if (!normalizza(q.value)) {
+          for (const c of Object.keys(CATS)) {
+            const voci = CATALOGO.filter((v) => (CATS[v.cat] ? v.cat : "altro") === c); if (!voci.length) continue;
+            const gr = el("div", "group"); voci.forEach((v) => gr.append(riga(v)));
+            box.append(el("div", "sechead", catName(c)), gr);
+          }
+        } else {
+          const res = cercaCatalogo(q.value);
+          if (!res.length) { const v = el("div", "secfoot", T("Nessun servizio trovato")); v.id = "catVuoto"; v.setAttribute("role", "status"); box.append(v); }
+          else { const gr = el("div", "group"); res.forEach((v) => gr.append(riga(v))); box.append(gr); }
+        }
+        scorriPresto();
+      };
+      q.addEventListener("input", lista); lista();
+      try { q.focus(); } catch (e) {}
+    };
+    const AVVISI = (c) => c.startsWith("valuta:") ? T("Importo in {0}: controlla", c.slice(7)) : c === "ciclo-assunto" ? T("Ciclo non trovato: ho messo Mese") : c === "importo-assente" ? T("Importo non trovato") : c === "importi-multipli" ? T("Più importi: controlla quello giusto") : c === "nome-assente" ? T("Nome non trovato") : "";
+    const disegnaIncolla = () => {
+      body.textContent = ""; body.append(indietro());
+      const g = el("div", "group"), ta = el("textarea", "incolla"); ta.id = "incollaTesto"; ta.maxLength = RIC_MAX_CHARS; ta.rows = 6; ta.spellcheck = false; ta.autocomplete = "off"; ta.autocapitalize = "off";
+      ta.placeholder = T("Incolla qui il testo della ricevuta"); ta.setAttribute("aria-label", T("Incolla qui il testo della ricevuta")); ta.value = incollato; // il testo vive solo qui (e in `incollato`, finche' il pannello e' aperto)
+      g.append(ta); body.append(g, el("div", "secfoot", T("Il testo resta solo su questo telefono.")));
+      const leggi = el("button", "btn", T("Leggi")); leggi.type = "button"; leggi.id = "incollaLeggi"; body.append(leggi);
+      const esito = el("div"); esito.id = "incollaEsito"; esito.setAttribute("role", "status"); body.append(esito);
+      const usa = () => {
+        const r = lettura; if (!r || pannello !== "incolla") return;
+        if (r.nome) { d.name = r.nome; d.cat = CATS[r.cat] ? r.cat : "altro"; catTouched = true; }
+        if ([1, 3, 6, 12].includes(r.ciclo)) d.cycle = r.ciclo;
+        if (r.importo !== null && r.valuta === "CHF" && r.importo > 0 && r.importo <= MAX_AMOUNT) d.total = r.importo; // altra valuta: il Costo resta com'e', nessuna conversione
+        if (d.cycle > 1) d.renewal = r.mese >= 1 && r.mese <= 12 ? r.mese : now().getMonth() + 1;
+        if (Number.isInteger(r.giorno) && r.giorno >= 1 && r.giorno <= 31) { // solo il giorno, nel mese corrente (mai nel passato); 29-31 in un mese corto: l'ultimo giorno
+          const n = now(); startDate = new Date(n.getFullYear(), n.getMonth(), Math.min(r.giorno, daysIn(n.getFullYear(), n.getMonth())));
+          if (!rem.on) rem.day = startDate.getDate() > 28 ? 1 : startDate.getDate();
+        }
+        torna("fCost");
+      };
+      const mostra = () => {
+        esito.textContent = ""; lettura = null;
+        if (!ta.value.trim()) { esito.append(el("div", "secfoot avviso", T("Incolla prima il testo della ricevuta."))); return; }
+        let r = null; try { r = leggiRicevuta(ta.value, now()); } catch (e) { r = null; }
+        const utile = r && (r.nome || r.importo !== null || r.giorno !== null || !r.avvisi.includes("ciclo-assunto"));
+        if (!utile) { esito.append(el("div", "secfoot avviso", T("Non ho trovato niente di utile: compila il modulo a mano."))); (r ? r.avvisi : []).forEach((c) => { const t = AVVISI(c); if (t) esito.append(el("div", "secfoot avviso", t)); }); return; }
+        lettura = r;
+        const parti = [];
+        if (r.nome) parti.push(r.nome);
+        if (r.importo !== null) parti.push(r.valuta + " " + r.importo.toFixed(2));
+        if (!r.avvisi.includes("ciclo-assunto")) parti.push(per(r.ciclo));
+        if (r.giorno) parti.push(T("addebito il {0}", r.giorno));
+        const gr = el("div", "group"); const rr = el("div", "esito"); rr.textContent = T("Ho trovato:") + " " + parti.join(" · "); gr.append(rr); esito.append(gr);
+        for (const c of r.avvisi) { const t = AVVISI(c); if (t) esito.append(el("div", "secfoot avviso", t)); }
+        const bt = el("div", "rapidi"); bt.style.marginTop = "10px";
+        const u = el("button", "btn", T("Usa questi dati")); u.type = "button"; u.id = "incollaUsa"; u.addEventListener("click", usa);
+        const a = el("button", "btn ghost", T("Annulla")); a.type = "button"; a.id = "incollaAnnulla"; a.addEventListener("click", () => torna());
+        bt.append(u, a); esito.append(bt);
+      };
+      ta.addEventListener("input", () => { incollato = ta.value; lettura = null; esito.textContent = ""; });
+      leggi.addEventListener("click", () => { incollato = ta.value; mostra(); });
+      try { ta.focus(); } catch (e) {}
+    };
+    const draw = () => (pannello === "catalogo" ? disegnaCatalogo() : pannello === "incolla" ? disegnaIncolla() : drawModulo());
     const over = () => d.total - d.members.reduce((a, x) => a + (x.share || 0), 0) < -0.001; // quote oltre il costo: non si salva
     const validate = () => setSaveEnabled(d.name.trim() && d.total > 0 && !dup() && !over());
     draw();
