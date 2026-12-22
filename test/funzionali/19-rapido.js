@@ -9,7 +9,7 @@ const ORA = "2026-06-15T10:00:00+02:00"; // giugno: 30 giorni
 const SPOTIFY = "Spotify Premium: CHF 22.95 ogni mese, addebito il 19";
 const MARCATORE = "ZXQMARKER7731";
 
-// i testi nuovi di questo task (le traduzioni le fa il task 4): nel test si mettono in tedesco molto lungo per provare i 320 px
+// i testi nuovi dell'inserimento rapido: nella sezione H si mettono in tedesco molto lungo per provare i 320 px (le traduzioni vere sono nella sezione H2)
 const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "Indietro", "Cerca un servizio", "Nessun servizio trovato", "Incolla qui il testo della ricevuta", "Leggi", "Ho trovato:", "addebito il {0}", "Usa questi dati",
   "Il testo resta solo su questo telefono.", "Incolla prima il testo della ricevuta.", "Non ho trovato niente di utile: compila il modulo a mano.", "Importo in {0}: controlla", "Ciclo non trovato: ho messo Mese", "Importo non trovato", "Più importi: controlla quello giusto", "Nome non trovato"];
 
@@ -354,6 +354,38 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     w = await larg(p); L.check("incolla con nome lunghissimo e avvisi: nessun overflow orizzontale", w.doc <= 0 && w.corpo <= 0, w);
     L.check("incolla: i pulsanti restano alti almeno 40 px e dentro lo schermo", await p.evaluate(() => ["incollaLeggi", "incollaUsa", "incollaAnnulla", "pannelloIndietro"].every((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.height >= 40 && r.left >= 0 && r.right <= innerWidth + 0.5; })));
     L.check("nessun errore JS (320 px)", p.errors.length === 0, p.errors);
+    await p.ctx.close();
+  }
+
+  // =================================================================== H2. 320 px con le traduzioni vere (en, de, fr, es)
+  for (const lingua of ["en", "de", "fr", "es"]) {
+    const p = await apri({ viewport: { width: 320, height: 640 } });
+    await p.evaluate((l) => { S.settings.lang = l; setLang(l); tab = "abbonamenti"; render(); editSub(null); }, lingua);
+    await p.waitForSelector("#shBody #fName"); await p.waitForTimeout(150);
+    const tr = await p.evaluate((chiavi) => ({ uguali: chiavi.filter((k) => T(k, "X") === k.replace("{0}", "X")), t: Object.fromEntries(chiavi.map((k) => [k, T(k, "{0}")])) }), CHIAVI);
+    L.eq(`[${lingua}] ogni testo nuovo ha una traduzione diversa dall'italiano`, tr.uguali, []);
+    const t = tr.t, con = (k, v) => t[k].replace("{0}", v);
+    const tagliati = () => p.evaluate(() => [...document.querySelectorAll("#sheet .bar2 *, #shBody *")].filter((e) => e.getClientRects().length && !e.closest(".scorri, svg, select, textarea, input, .cats") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.tagName}.${e.className} "${e.textContent.slice(0, 50)}" ${e.scrollWidth}>${e.clientWidth}`));
+    const controlla = async (dove) => { const w = await larg(p); L.check(`[${lingua}] ${dove}: nessun overflow orizzontale (320 px)`, w.doc <= 0 && w.corpo <= 0, w); L.eq(`[${lingua}] ${dove}: nessun testo tagliato`, await tagliati(), []); };
+    L.eq(`[${lingua}] riaprendo il modulo i due pulsanti sono tradotti`, await p.evaluate(() => ["rapidoCat", "rapidoIncolla"].map((id) => document.getElementById(id).textContent)), [t["Scegli dal catalogo"], t["Incolla una ricevuta"]]);
+    await controlla("modulo");
+    await apriCat(p); await p.waitForTimeout(150);
+    L.eq(`[${lingua}] catalogo: titolo, indietro, ricerca e tipi tradotti; il nome del servizio no`, await p.evaluate(() => [$("shTitle").textContent, $("pannelloIndietro").textContent, $("pannelloIndietro").getAttribute("aria-label"), $("catCerca").placeholder, document.querySelector("#catElenco .sechead").textContent === catName("musica"), document.querySelector("#catElenco .voce .grow > div").textContent]),
+      [t["Scegli dal catalogo"], t["‹ Indietro"], t["Indietro"], t["Cerca un servizio"], true, "Spotify"]);
+    await controlla("catalogo");
+    await p.fill("#catCerca", "celeste");
+    L.eq(`[${lingua}] catalogo vuoto tradotto`, await p.evaluate(() => $("catVuoto").textContent), t["Nessun servizio trovato"]);
+    await p.click("#pannelloIndietro"); await apriInc(p); await p.waitForTimeout(400);
+    await controlla("incolla (vuoto)");
+    await incolla(p, "Spotify\nTotale EUR 12.90\nExtra EUR 5.00\naddebito il 19");
+    const es1 = await esito(p);
+    L.check(`[${lingua}] risultato e avvisi tradotti, nome del servizio invariato`, [t["Ho trovato:"].replace(/\s+/g, " "), "Spotify", "EUR 12.90", con("addebito il {0}", 19), con("Importo in {0}: controlla", "EUR"), t["Ciclo non trovato: ho messo Mese"], t["Più importi: controlla quello giusto"]].every((x) => es1.includes(x.replace(/\s+/g, " "))), es1);
+    await controlla("incolla (risultato con avvisi)");
+    await p.fill("#incollaTesto", "xx 12"); await p.click("#incollaLeggi"); await p.waitForTimeout(150);
+    const es2 = await esito(p);
+    L.check(`[${lingua}] niente di utile: frase e avvisi tradotti`, [t["Non ho trovato niente di utile: compila il modulo a mano."], t["Importo non trovato"], t["Nome non trovato"]].every((x) => es2.includes(x.replace(/\s+/g, " "))), es2);
+    await controlla("incolla (niente di utile)");
+    L.check(`[${lingua}] nessun errore JS (traduzioni vere)`, p.errors.length === 0, p.errors);
     await p.ctx.close();
   }
 

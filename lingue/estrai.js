@@ -26,7 +26,7 @@ function decodifica(s) {
   });
 }
 
-/** Una copia del testo, della stessa lunghezza, in cui commenti, espressioni regolari e tutto cio' che non e' dentro <script> sono bianchi (a capo conservati). Le stringhe restano. Anche le tabelle dei nomi di mesi e giorni per lingua (fra i marcatori CAL-START e CAL-END) sono bianche. */
+/** Una copia del testo, della stessa lunghezza, in cui commenti, espressioni regolari e tutto cio' che non e' dentro <script> sono bianchi (a capo conservati). Le stringhe restano. Anche le tabelle dei nomi di mesi e giorni per lingua (fra i marcatori CAL-START e CAL-END), i dizionari (I18N-START/END) e il catalogo dei servizi (CATALOGO-START/END) sono bianchi. */
 function maschera(html) {
   const out = html.split("");
   const blank = (a, b) => { for (let k = a; k < b; k++) if (out[k] !== "\n" && out[k] !== "\r") out[k] = " "; };
@@ -41,6 +41,9 @@ function maschera(html) {
     // i dizionari tradotti (dati, non testi da avvolgere): fra /*I18N-START*/ e /*I18N-END*/
     const i0 = html.indexOf("/*I18N-START*/", a), i1 = html.indexOf("/*I18N-END*/", a);
     if (i0 >= 0 && i1 > i0 && i1 < fine) blank(i0, i1 + "/*I18N-END*/".length);
+    // il catalogo dei servizi (nomi e sinonimi: dati, non testi da tradurre): solo fra /*CATALOGO-START*/ e /*CATALOGO-END*/
+    const s0 = html.indexOf("/*CATALOGO-START*/", a), s1 = html.indexOf("/*CATALOGO-END*/", a);
+    if (s0 >= 0 && s1 > s0 && s1 < fine) blank(s0, s1 + "/*CATALOGO-END*/".length);
   }
   blank(pos, html.length);
   return out.join("");

@@ -2,7 +2,7 @@
 
 Remabo è un'app per dividere gli abbonamenti condivisi con gli amici (Netflix, Spotify…) e tenere traccia di chi ha pagato la sua quota. Manda promemoria agli amici su WhatsApp o SMS. Valuta: CHF. Utente tipo: in Svizzera.
 
-Fonte: le 474 frasi italiane di `lingue/fonte-it.json` (l'italiano stesso è la chiave: `T("Segna tutto pagato")`). Mesi e giorni della settimana NON si traducono qui: stanno nella tabella `CAL` di `index.html` (tra `/*CAL-START*/` e `/*CAL-END*/`), già nelle 5 lingue.
+Fonte: le frasi italiane di `lingue/fonte-it.json` (l'italiano stesso è la chiave: `T("Segna tutto pagato")`). Mesi e giorni della settimana NON si traducono qui: stanno nella tabella `CAL` di `index.html` (tra `/*CAL-START*/` e `/*CAL-END*/`), già nelle 5 lingue.
 
 Questo file è la fonte unica per i traduttori: un solo termine fisso per concetto, in ogni lingua. Se una frase nuova ha bisogno di una parola che non c'è, si aggiunge qui prima di tradurre.
 
@@ -14,7 +14,7 @@ Questo file è la fonte unica per i traduttori: un solo termine fisso per concet
 
 - **Tono**: diretto, amichevole, frasi corte. Si dà del tu. Niente giri di parole, niente burocratese, niente punti esclamativi in più rispetto all'italiano.
 - **Segnaposto** `{0}`, `{1}`, `{2}`… e tag `<b>…</b>`: restano identici (stesso numero, stessa forma, nessuno spazio dentro le graffe). Si possono spostare nella frase, mai perdere o duplicare. Se in italiano `{1}` compare due volte, deve comparire due volte.
-- **Invariati**: `Remabo`, `CHF`, i nomi dei servizi (Spotify, Netflix, Disney+, Microsoft 365 Family, Spotify Family…), WhatsApp, SMS, Android, iPhone, iCloud Drive, Google Drive, Face ID, Excel, CSV, IBAN, PIN (tranne fr, vedi sotto), i dati scritti dall'utente (nomi di persone e di abbonamenti), il nome file `qa.data.v1.bak`.
+- **Invariati**: `Remabo`, `CHF`, i nomi dei servizi (Spotify, Netflix, Disney+, Microsoft 365 Family, Spotify Family… e tutto il `CATALOGO` di `index.html`, fra `/*CATALOGO-START*/` e `/*CATALOGO-END*/`), WhatsApp, SMS, Android, iPhone, iCloud Drive, Google Drive, Face ID, Excel, CSV, IBAN, PIN (tranne fr, vedi sotto), i dati scritti dall'utente (nomi di persone e di abbonamenti), il nome file `qa.data.v1.bak`.
 - **Valuta**: solo `CHF`. Il "€" non esiste. Gli importi arrivano già formattati dall'app (`{0}` = "CHF 12.50"): non aggiungere né togliere "CHF" accanto a un segnaposto. Dove "CHF" è scritto nella frase italiana (es. "Importo massimo: CHF {0}") resta com'è.
 - **Orari**: 24 ore, "09:00". Mai AM/PM.
 - **Apostrofi**: SOLO quello dritto `'` (come nell'italiano). Mai `’`. Vale anche in francese ("l'abonnement", "d'ici").
@@ -178,6 +178,11 @@ Ordine: prodotto (abbonamenti, soldi, pagamenti) → persone → rinnovo e disde
 | Musica / Video / Giochi / Software / Cloud | Music / Video / Games / Software / Cloud | Musik / Video / Spiele / Software / Cloud | Musique / Vidéo / Jeux / Logiciels / Cloud | Música / Vídeo / Juegos / Software / Nube | Categorie dei tipi di abbonamento. "Internet e telefono" = "Internet and phone" / "Internet und Telefon" / "Internet et téléphone" / "Internet y teléfono". "Fitness" invariato. "Altro" = Other / Sonstiges / Autre / Otro. "Tipo" = Type / Typ / Type / Tipo. |
 | Alpino, Lago, Bosco, Mare, Neve, Tramonto, Stelle, Autunno, Aurora, Sakura | Alpine, Lake, Forest, Sea, Snow, Sunset, Stars, Autumn, Aurora, Sakura | Alpin, See, Wald, Meer, Schnee, Sonnenuntergang, Sterne, Herbst, Aurora, Sakura | Alpin, Lac, Forêt, Mer, Neige, Coucher de soleil, Étoiles, Automne, Aurore, Sakura | Alpino, Lago, Bosque, Mar, Nieve, Atardecer, Estrellas, Otoño, Aurora, Sakura | Nomi dei temi: si traducono, tranne "Sakura" (e "Aurora" in en/de/es). Il nome può servire anche come etichetta di tema. |
 | Blu, Rosso, Rosa, Viola, Indaco, Oro, Grafite | Blue, Red, Pink, Purple, Indigo, Gold, Graphite | Blau, Rot, Rosa, Violett, Indigo, Gold, Graphit | Bleu, Rouge, Rose, Violet, Indigo, Or, Graphite | Azul, Rojo, Rosa, Violeta, Índigo, Oro, Grafito | Nomi dei colori d'accento. |
+| catalogo | catalog | Katalog | catalogue | catálogo | Inserimento rapido. "Scegli dal catalogo" (pulsante e titolo) = "Choose from catalog" / "Aus Katalog wählen" / "Choisir au catalogue" / "Elegir del catálogo". |
+| servizio | service | Dienst | service | servicio | Una voce del catalogo. "Cerca un servizio" = "Search for a service" / "Dienst suchen" / "Chercher un service" / "Buscar un servicio". I nomi dei servizi del catalogo NON si traducono. |
+| ricevuta | receipt | Quittung | reçu | recibo | Il testo che l'utente incolla. "Incolla una ricevuta" = "Paste a receipt" / "Quittung einfügen" / "Coller un reçu" / "Pegar un recibo". Verbo "incollare" = paste / einfügen / coller / pegar; "Leggi" = Read / Lesen / Lire / Leer. |
+| addebito | charge | Abbuchung | prélèvement | cargo | "addebito il {0}" (dentro il riepilogo "Ho trovato:") = "charged on day {0}" / "Abbuchung am {0}." / "prélevé le {0}" / "cargo el {0}" (come "Addebito il {0}.", §3.2). |
+| Indietro | Back | Zurück | Retour | Atrás | [BREVE] "‹ Indietro" tiene il segno `‹`. Diverso da "Annulla". |
 
 ### 2.1 Forme brevi (caselle strette, 320 px)
 
@@ -302,7 +307,7 @@ Si copiano identici dal testo italiano (stessi caratteri, stessa posizione relat
 
 | simbolo | dove | regola |
 |---|---|---|
-| `‹` | "con ‹, vedi chi è in ritardo" | è il pulsante del mese precedente nel calendario: resta `‹` in tutte le lingue |
+| `‹` | "con ‹, vedi chi è in ritardo", "‹ Indietro" | è il pulsante del mese precedente nel calendario (e la freccia di "Indietro"): resta `‹` in tutte le lingue |
 | `…` | “… ha pagato” | i puntini sostituiscono il nome della persona nell'azione della notifica; un solo carattere `…` |
 | `·` | 16 frasi ("Come funziona · meno di 2 minuti", "{0} · rinnovo {1}") | separatore con uno spazio normale prima e dopo |
 | `≈` | "In tutto ≈ {0} al mese", "La tua parte ≈ {0} al mese" | resta `≈` |

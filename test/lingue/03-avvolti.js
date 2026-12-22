@@ -146,6 +146,19 @@ function confrontaRegistri(atteso, ottenuto) {
     L.eq("confronto: schermata mancante e in piu'", confrontaRegistri({ "uno": "a" }, { "due": "a" }), ["manca la schermata \"uno\"", "schermata in piu': \"due\""]);
   }
 
+  // l'esclusione del catalogo e' mirata: vale solo fra i marcatori, e li' dentro ci sono solo righe di dati (nessun testo dell'interfaccia puo' nascondersi)
+  {
+    const H = ["<body>", "<script>", "/*CATALOGO-START*/", "const CATALOGO = [{ nome: \"Apple Music\", sin: [] }];", "/*CATALOGO-END*/", "toast(\"Testo dopo il catalogo\");", "</script>"].join("\n");
+    L.eq("catalogo: i nomi fra i marcatori non contano, il resto si'", E.nonAvvolti(H).map((x) => x.testo), ["Testo dopo il catalogo"]);
+    const a = html.indexOf("/*CATALOGO-START*/"), b = html.indexOf("/*CATALOGO-END*/");
+    const righe = html.slice(a, b).split("\n").slice(1).map((r) => r.trim()).filter(Boolean);
+    const dati = /^(const CATALOGO = \[|\];|\/\/.*|\{ nome: "[^"]*", cat: "\w+", ciclo: \d+, sin: \[("[^"]*"(, )?)*\](, debole: true)? \},)$/;
+    L.check("catalogo: un solo blocco fra i marcatori, fatto solo di voci di dati", a >= 0 && b > a && html.indexOf("/*CATALOGO-START*/", a + 1) < 0 && righe.length > 100 && righe.every((r) => dati.test(r)), righe.filter((r) => !dati.test(r)).slice(0, 5));
+    const nomi = new Set(righe.flatMap((r) => [...r.matchAll(/nome: "([^"]*)"/g)].map((m) => m[1])));
+    const fonte = JSON.parse(fs.readFileSync(path.join(ROOT, "lingue", "fonte-it.json"), "utf8"));
+    L.eq("catalogo: nessun nome di servizio fra le chiavi da tradurre", fonte.filter((k) => nomi.has(k)), []);
+  }
+
   // ---------------------------------------------------------------- (i) analisi statica delle aree fatte
   for (const area of AREE_FATTE) {
     L.check(`area ${area}: ha delle regioni`, AREE[area].length > 0);
