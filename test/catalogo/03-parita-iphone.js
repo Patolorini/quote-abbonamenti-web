@@ -64,7 +64,7 @@ testi.push("x".repeat(19999) + "🎬 CHF 9.90", "Netflix CHF 9.90 " + "a ".repea
 const ricerche = [""];
 for (const t of TERMINI) { ricerche.push(t); const n = t.toLowerCase(); ricerche.push(n.slice(0, 1 + caso(4)), n.slice(1 + caso(3), 5 + caso(4))); }
 ricerche.push("tim", "ne", "pro", "ma", "mu", "celeste", "xyz", "Zürich", "CAFÉ", "  apple   tv ", "+", "a".repeat(80));
-const parole = [...PEZZI, "  Zürich  CAFÉ—Été!! ", "Disney+", "Straße ẞ", "ﬁtness", "Ⅻ ½ ①", "e\u0301clair", "a\r\nb\tc", "İstanbul", "ΟΔΟΣ", "𝔸𝐁 𐐀"];
+const parole = [...PEZZI, "  Zürich  CAFÉ—Été!! ", "Disney+", "Straße ẞ", "ﬁtness", "Ⅻ ½ ①", "e\u0301clair", "a\r\nb\tc", "İstanbul", "ΟΔΟΣ", "ΟΔΟΣ ΣΟΦΙΑ Σ ΑΣ'Α ΑΣ.", "ΣΑΣ1 1Σ aΣ", "𝔸𝐁 𐐀"];
 
 // ------------------------------------------------------------------ risposte del web
 const uniti = (a) => [...new Set(a)];

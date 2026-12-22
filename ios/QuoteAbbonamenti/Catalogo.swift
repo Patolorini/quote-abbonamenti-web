@@ -157,9 +157,27 @@ let CATALOGO: [VoceCatalogo] = [
 ]
 // DATI-END
 
+/// Come `toLowerCase()` del web, che a differenza di `lowercased()` scrive "ς" per la sigma greca in fine di parola.
+private func jsMinuscolo(_ s: String) -> String {
+    let v = Array(s.unicodeScalars)
+    let sigma: UInt32 = 0x3A3, finale = Unicode.Scalar(UInt32(0x3C2))!
+    guard v.contains(where: { $0.value == sigma }) else { return s.lowercased() }
+    /// La prima lettera che conta andando da `i` nel verso `passo` ha maiuscola e minuscola?
+    func letteraAccanto(_ i: Int, _ passo: Int) -> Bool {
+        var j = i + passo
+        while j >= 0 && j < v.count && v[j].properties.isCaseIgnorable { j += passo }
+        return j >= 0 && j < v.count && v[j].properties.isCased
+    }
+    var out = String.UnicodeScalarView()
+    for (i, u) in v.enumerated() {
+        out.append(u.value == sigma && letteraAccanto(i, -1) && !letteraAccanto(i, 1) ? finale : u)
+    }
+    return String(out).lowercased()
+}
+
 /// Come `normalizza` del web: minuscole, "ß" → "ss", senza accenti (NFD senza segni), tutto ciò che non è lettera o numero diventa un solo spazio, senza spazi ai lati.
 func normalizza(_ s: String) -> String {
-    let base = s.lowercased().replacingOccurrences(of: "\u{DF}", with: "ss", options: .literal).decomposedStringWithCanonicalMapping
+    let base = jsMinuscolo(s).replacingOccurrences(of: "\u{DF}", with: "ss", options: .literal).decomposedStringWithCanonicalMapping
     var out = String.UnicodeScalarView()
     var spazio = false
     for u in base.unicodeScalars {
