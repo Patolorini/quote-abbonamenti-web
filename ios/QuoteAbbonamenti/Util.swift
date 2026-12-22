@@ -98,6 +98,11 @@ func sanitizeAmount(_ x: Double) -> Double { x.isFinite ? min(max(x, 0), MAX_AMO
 /// Legge un importo scritto a mano: "5,75", "1'234.50", "1.234,50", "1,234.50", "CHF 5,75".
 /// Rifiuta (0) testo con lettere o simboli ("1e307", "0x10", "inf"), numeri negativi e importi oltre MAX_AMOUNT.
 func parseAmount(_ s: String) -> Double {
+    let v = rawAmount(s)
+    return v <= MAX_AMOUNT ? v : 0
+}
+/// Come parseAmount ma senza il tetto (come `rawAmount` del web): serve al lettore di ricevute, che oltre il massimo non deve inventare un altro importo.
+func rawAmount(_ s: String) -> Double {
     var t = String(s.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) }).lowercased()
     t = t.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
     for p in ["chf", "sfr", "fr.", "fr", "\u{20AC}", "eur"] where t.hasPrefix(p) { t = String(t.dropFirst(p.count)); break }
@@ -118,7 +123,7 @@ func parseAmount(_ s: String) -> Double {
         let thousands = multiple || (parts.count == 2 && parts[1].count == 3 && (1...3).contains(parts[0].count) && parts[0] != "0")
         if thousands { t = t.filter { $0 != ch } } else { t = t.replacingOccurrences(of: String(ch), with: ".") }
     }
-    guard let v = Double(t), v.isFinite, v >= 0, v <= MAX_AMOUNT else { return 0 }
+    guard let v = Double(t), v.isFinite, v >= 0 else { return 0 }
     return v
 }
 func amountText(_ v: Double) -> String { v > 0 ? String(format: "%.2f", v) : "" }

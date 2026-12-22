@@ -190,7 +190,14 @@ struct Demo: View {
     check("un file .swift nuovo fa uscire la riga di comando con errore (anche se non ha testi)", rr.code === 1 && /Nuova\.swift/.test(rr.out), rr);
   }
   // file senza testi visibili propri: SQL e dati (Database, Model, Logo, Deco), componenti che ricevono il testo già tradotto (Components), tabelle avvolte al punto d'uso (Theme)
-  const SENZA_T = new Set(["Components.swift", "Database.swift", "Deco.swift", "Logo.swift", "Model.swift", "Theme.swift"]);
+  // Catalogo.swift e Ricevuta.swift: dati (nomi dei servizi, parole chiave) e logica, nessun testo per l'utente
+  const SENZA_T = new Set(["Catalogo.swift", "Components.swift", "Database.swift", "Deco.swift", "Logo.swift", "Model.swift", "Ricevuta.swift", "Theme.swift"]);
+  eq("il blocco DATI-START/END si salta solo nel catalogo e nel lettore di ricevute", est.FILE_CON_DATI, ["Catalogo.swift", "Ricevuta.swift"]);
+  {
+    const src = 'Text("Prima")\n// DATI-START\nlet a = ["Voce Uno"]\n// DATI-END\nText("Dopo")\n';
+    eq("senzaDati: in Catalogo.swift il blocco sparisce e le righe restano al loro posto", est.senzaDati(src, "Catalogo.swift").split("\n"), ['Text("Prima")', "", "", "", 'Text("Dopo")', ""]);
+    check("senzaDati: negli altri file non cambia nulla", est.senzaDati(src, "SubEditor.swift") === src);
+  }
   for (const f of completi) {
     const rimasti = fonte.flatMap((o) => o.dove.filter((d) => d.startsWith(f + ":")).map((d) => `${d} ${JSON.stringify(o.chiave)}`));
     check(`${f}: nessun testo italiano non avvolto in ios-fonte.json`, rimasti.length === 0, rimasti);

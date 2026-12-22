@@ -48,6 +48,11 @@ targets:
     platform: iOS
     sources:
       - QuoteAbbonamentiTests
+      # risultati attesi dell'inserimento rapido, gli stessi file che usa il web (test/catalogo): copiati nel bundle delle prove
+      - path: ../test/catalogo/casi-ricevute.json
+        buildPhase: resources
+      - path: ../test/catalogo/parita-web.json
+        buildPhase: resources
     dependencies:
       - target: QuoteAbbonamenti
     settings:

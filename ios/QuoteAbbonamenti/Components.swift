@@ -365,13 +365,18 @@ struct AmountField: View {
     @Environment(\.pal) private var pal
     let placeholder: String
     @Binding var value: Double
+    /// Apre la tastiera quando il campo compare (dopo una scelta dal catalogo, con il Costo ancora da scrivere).
+    var autofocus = false
     @State private var text = ""
     @FocusState private var focused: Bool
     var body: some View {
         TextField(placeholder, text: $text)
             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
             .focused($focused)
-            .onAppear { text = amountText(value) }
+            .onAppear {
+                text = amountText(value)
+                if autofocus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { focused = true } }
+            }
             .onChange(of: text) { _, t in value = parseAmount(t) }
             .onChange(of: value) { _, v in if !focused && parseAmount(text) != v { text = amountText(v) } }
             .onChange(of: focused) { _, f in if !f { text = amountText(value) } }

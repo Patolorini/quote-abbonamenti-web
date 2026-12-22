@@ -19,6 +19,17 @@ struct SubEditor: View {
     @State private var delConfirm = false
     /// Chiave originale di ogni persona (vuota se nuova), per riconoscere una persona rinominata.
     @State private var origKeys: [String]
+    // Inserimento rapido (solo nuovo abbonamento): il modulo o un pannello dentro lo stesso foglio. Solo in memoria: mai nei dati o nel backup.
+    private enum Pannello { case modulo, catalogo, incolla }
+    /// Dove va il fuoco di VoiceOver tornando al modulo.
+    private enum Foco: Hashable { case catalogo, incolla, costo }
+    @State private var pannello = Pannello.modulo
+    /// Il ciclo del modulo: nil = intatto, "" = scelto a mano, altrimenti il nome del servizio da cui viene (catalogo o lettura). Un ciclo solo assunto da una lettura non lo sovrascrive.
+    @State private var cicloScelto: String? = nil
+    @State private var toccoBloccato = false
+    @State private var costoDaScrivere = false
+    @AccessibilityFocusState private var foco: Foco?
+    @Environment(\.dynamicTypeSize) private var misuraTesto
     private let cur: Terms?
     private let origDate: Date
     private let ownRem: Reminder?
@@ -68,25 +79,129 @@ struct SubEditor: View {
     private var canSave: Bool { !d.name.jsTrimmed.isEmpty && d.total > 0 && dup == nil && !exceeds }
     private var saveHint: String { dup != nil ? T("Due persone hanno lo stesso nome") : exceeds ? T("Le quote delle persone superano il costo") : d.total <= 0 ? T("Inserisci il costo") : T("Inserisci il nome") }
 
+    private var titolo: String {
+        switch pannello {
+        case .catalogo: return T("Scegli dal catalogo")
+        case .incolla: return T("Incolla una ricevuta")
+        case .modulo: return isNew ? T("Nuovo abbonamento") : T("Modifica")
+        }
+    }
+    /// Con un pannello aperto il Salva non c'è (come sul web).
+    private var azioneSalva: (() -> Void)? {
+        if pannello != .modulo { return nil }
+        return { save() }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            SheetBar(title: isNew ? T("Nuovo abbonamento") : T("Modifica"), saveEnabled: canSave, disabledHint: saveHint, onCancel: { dismiss() }, onSave: save)
-            ScrollView {
-                VStack(spacing: 6) {
-                    nameCost
-                    if d.cycle > 1 { renewal }
-                    startSection
-                    categories
-                    people
-                    if termsChanged { effective }
-                    reminderSection
-                    renewalAlerts
-                    if !isNew { deleteRow }
-                }.screen().padding(.bottom, 30).padding(.top, 6)
-            }.scrollDismissesKeyboard(.interactively)
+            SheetBar(title: titolo, saveEnabled: canSave, disabledHint: saveHint, onCancel: annulla, onSave: azioneSalva)
+            Group {
+                switch pannello {
+                case .modulo: modulo
+                case .catalogo: CatalogoPanel(scegli: scegli, indietro: { torna() })
+                case .incolla: IncollaPanel(cicloModulo: d.cycle, applicaCiclo: applicaCiclo, usa: usa, indietro: { torna() })
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(!toccoBloccato)
         }
         .background(pal.bg.ignoresSafeArea())
         .presentationDragIndicator(.visible)
+        .accessibilityAction(.escape) { annulla() }
+    }
+
+    private var modulo: some View {
+        ScrollView {
+            VStack(spacing: 6) {
+                if isNew { rapidi }
+                nameCost
+                if d.cycle > 1 { renewal }
+                startSection
+                categories
+                people
+                if termsChanged { effective }
+                reminderSection
+                renewalAlerts
+                if !isNew { deleteRow }
+            }.screen().padding(.bottom, 30).padding(.top, 6)
+        }.scrollDismissesKeyboard(.interactively)
+    }
+
+    // MARK: inserimento rapido
+
+    @ViewBuilder private var rapidi: some View {
+        if misuraTesto.isAccessibilitySize {
+            VStack(spacing: 10) { bottoniRapidi }
+        } else {
+            HStack(spacing: 10) { bottoniRapidi }
+        }
+    }
+    @ViewBuilder private var bottoniRapidi: some View {
+        BottoneRapido(titolo: T("Scegli dal catalogo"), azione: { vai(.catalogo) }).accessibilityFocused($foco, equals: Foco.catalogo)
+        BottoneRapido(titolo: T("Incolla una ricevuta"), azione: { vai(.incolla) }).accessibilityFocused($foco, equals: Foco.incolla)
+    }
+
+    /// Cambia pannello; per un attimo il foglio non riceve tocchi: il secondo tocco di un doppio tocco non deve cadere sul pannello nuovo.
+    private func vai(_ p: Pannello) {
+        toccoBloccato = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { toccoBloccato = false }
+        withMotion(.easeInOut(duration: 0.2)) { pannello = p }
+    }
+    /// "Annulla" con un pannello aperto torna al modulo.
+    private func annulla() {
+        if pannello == .modulo { dismiss() } else { torna() }
+    }
+    /// Torna al modulo (la ricerca e il testo incollato spariscono con il pannello). Dopo una scelta il fuoco va al Costo, altrimenti al pulsante che aveva aperto il pannello.
+    private func torna(dopoScelta: Bool = false) {
+        let era = pannello
+        costoDaScrivere = dopoScelta && d.total <= 0
+        vai(.modulo)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            costoDaScrivere = false
+            if dopoScelta { foco = Foco.costo }
+            else if era == .catalogo { foco = Foco.catalogo }
+            else { foco = Foco.incolla }
+        }
+    }
+    private func scegli(_ v: VoceCatalogo) {
+        guard pannello == .catalogo else { return }
+        d.name = v.nome
+        d.cat = CATS[v.cat] != nil ? v.cat : "altro"
+        d.cycle = v.ciclo
+        cicloScelto = v.nome
+        catTouched = true
+        if v.ciclo > 1 { d.renewal = now().mo + 1 }
+        torna(dopoScelta: true)
+    }
+    /// Il ciclo letto si applica se viene dal testo o dal catalogo; se è solo assunto, solo con il modulo intatto o se il testo porta un altro servizio del catalogo.
+    private func applicaCiclo(_ r: RicevutaLetta) -> Bool {
+        if !r.avvisi.contains("ciclo-assunto") { return true }
+        guard let scelto = cicloScelto else { return true }
+        return !scelto.isEmpty && r.dalCatalogo && r.nome != scelto
+    }
+    /// "Usa questi dati": compila il modulo (non salva).
+    private func usa(_ r: RicevutaLetta) {
+        guard pannello == .incolla else { return }
+        if !r.nome.isEmpty {
+            d.name = r.nome
+            if r.dalCatalogo { d.cat = CATS[r.cat] != nil ? r.cat : "altro"; catTouched = true }
+            else if !catTouched { d.cat = guessCat(r.nome) } // fuori catalogo il lettore non sa il tipo: non si sovrascrive una scelta dell'utente
+        }
+        let conCiclo = applicaCiclo(r)
+        if conCiclo && [1, 3, 6, 12].contains(r.ciclo) {
+            d.cycle = r.ciclo
+            cicloScelto = r.avvisi.contains("ciclo-assunto") ? nil : r.nome
+        }
+        if let importo = r.importo, r.valuta == "CHF", importo > 0, importo <= MAX_AMOUNT { d.total = importo } // altra valuta: il Costo resta com'è, nessuna conversione
+        if d.cycle > 1 && (conCiclo || r.mese != nil) { // ciclo tenuto e nessuna data: resta il mese già scelto
+            if let m = r.mese, m >= 1, m <= 12 { d.renewal = m } else { d.renewal = now().mo + 1 }
+        }
+        if let g = r.giorno, g >= 1, g <= 31 { // solo il giorno, nel mese corrente (mai nel passato); 29-31 in un mese corto: l'ultimo giorno
+            let oggi = now()
+            startDate = D(oggi.y, oggi.mo, min(g, daysIn(oggi.y, oggi.mo)))
+            if !remOn { remDay = startDate.d > 28 ? 1 : startDate.d }
+        }
+        torna(dopoScelta: true)
     }
 
     // MARK: sezioni
@@ -98,10 +213,11 @@ struct SubEditor: View {
                 TextField(T("Nome (es. Spotify Family)"), text: $d.name)
                     .onChange(of: d.name) { _, n in if !catTouched { d.cat = guessCat(n) } }
             }
-            Row { Seg(options: [(1, T("Mese")), (3, T("3 mesi")), (6, T("6 mesi")), (12, T("Anno"))], value: $d.cycle) }
+            Row { Seg(options: [(1, T("Mese")), (3, T("3 mesi")), (6, T("6 mesi")), (12, T("Anno"))], value: Binding<Int>(get: { d.cycle }, set: { d.cycle = $0; cicloScelto = "" })) }
             Row(last: true) {
                 Text(COST[d.cycle].map { T($0) } ?? T("Costo")).frame(maxWidth: .infinity, alignment: .leading)
-                AmountField(placeholder: "0.00", value: $d.total).frame(maxWidth: 110)
+                AmountField(placeholder: "0.00", value: $d.total, autofocus: costoDaScrivere).frame(maxWidth: 110)
+                    .accessibilityLabel(T("Costo")).accessibilityFocused($foco, equals: Foco.costo)
                 Text("CHF").fs(13).foregroundStyle(pal.ink2)
             }
         }
@@ -372,3 +488,222 @@ struct SubEditor: View {
 }
 
 func monthsAgo(_ dt: Date) -> Int { (now().y - dt.y) * 12 + now().mo - dt.mo }
+
+// MARK: pannelli dell'inserimento rapido
+
+/// Pulsante dell'inserimento rapido (`pieno`: azione principale).
+private struct BottoneRapido: View {
+    @Environment(\.pal) private var pal
+    let titolo: String
+    var pieno = false
+    let azione: () -> Void
+    var body: some View {
+        Button(action: azione) {
+            ScorriSeLungo(titolo, inBottone: true).fs(15, .bold)
+                .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 48)
+                .background(pieno ? pal.accent : pal.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .foregroundStyle(pieno ? pal.onAccent : pal.accentText)
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }.buttonStyle(.plain)
+    }
+}
+
+private struct PannelloIndietro: View {
+    @Environment(\.pal) private var pal
+    let azione: () -> Void
+    var body: some View {
+        Button(action: azione) {
+            Text(T("‹ Indietro")).fontWeight(.bold).foregroundStyle(pal.accentText)
+                .padding(.horizontal, 8).frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(T("Indietro"))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// "Scegli dal catalogo": ricerca e servizi raggruppati per tipo.
+private struct CatalogoPanel: View {
+    @Environment(\.pal) private var pal
+    let scegli: (VoceCatalogo) -> Void
+    let indietro: () -> Void
+    @State private var ricerca = ""
+    @FocusState private var cerco: Bool
+
+    /// nil = nessuna ricerca (tutto il catalogo, per tipo).
+    private var trovati: [VoceCatalogo]? { normalizza(ricerca).isEmpty ? nil : cercaCatalogo(ricerca) }
+
+    var body: some View {
+        let risultati = trovati
+        ScrollView {
+            LazyVStack(spacing: 6) {
+                PannelloIndietro(azione: indietro)
+                Card {
+                    Row(last: true) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(pal.ink2).accessibilityHidden(true)
+                        TextField(T("Cerca un servizio"), text: $ricerca)
+                            .focused($cerco).autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.search)
+                            .accessibilityLabel(T("Cerca un servizio"))
+                    }
+                }
+                if let risultati {
+                    if risultati.isEmpty { SecFoot(T("Nessun servizio trovato")) }
+                    else { elenco(risultati) }
+                } else {
+                    ForEach(CAT_ORDER, id: \.self) { c in gruppo(c) }
+                }
+            }.screen().padding(.bottom, 30).padding(.top, 6)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { cerco = true } }
+        .onChange(of: ricerca) { _, q in if q.count > 60 { ricerca = String(q.prefix(60)) } }
+        .onChange(of: risultati?.isEmpty == true) { _, vuoto in
+            if vuoto { UIAccessibility.post(notification: .announcement, argument: T("Nessun servizio trovato")) }
+        }
+    }
+
+    @ViewBuilder private func gruppo(_ c: String) -> some View {
+        let voci = CATALOGO.filter { $0.cat == c }
+        if !voci.isEmpty {
+            SecHead(text: T(CATS[c]!.name))
+            elenco(voci)
+        }
+    }
+
+    private func elenco(_ voci: [VoceCatalogo]) -> some View {
+        Card {
+            ForEach(voci) { v in
+                Row(last: v.id == voci.last?.id, action: { scegli(v) }) {
+                    Tile(cat: v.cat)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(v.nome).foregroundStyle(pal.fg)
+                        Text(per(v.ciclo, .current)).fs(FS.sub).foregroundStyle(pal.ink2)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// "Incolla una ricevuta": il testo, "Leggi", il riquadro di quello che si è trovato.
+/// Il testo incollato e ciò che se n'è letto vivono solo qui: chiudendo il pannello o il foglio spariscono. Mai salvati, inviati o scritti in un registro.
+private struct IncollaPanel: View {
+    @Environment(\.pal) private var pal
+    /// Il ciclo oggi nel modulo, e se quello letto si applicherebbe: per non dire "ho messo Mese" quando si tiene un altro ciclo.
+    let cicloModulo: Int
+    let applicaCiclo: (RicevutaLetta) -> Bool
+    let usa: (RicevutaLetta) -> Void
+    let indietro: () -> Void
+    @State private var testo = ""
+    @State private var esito: Esito? = nil
+    @FocusState private var scrivo: Bool
+
+    private enum Esito { case senzaTesto, niente, letto(RicevutaLetta) }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 6) {
+                PannelloIndietro(azione: indietro)
+                Card { campo }
+                SecFoot(T("Il testo resta solo su questo telefono."))
+                BottoneRapido(titolo: T("Leggi"), pieno: true, azione: leggi).padding(.top, 6)
+                risultato
+            }.screen().padding(.bottom, 30).padding(.top, 6)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { scrivo = true } }
+        .onDisappear { testo = ""; esito = nil }
+    }
+
+    private var campo: some View {
+        ZStack(alignment: .topLeading) {
+            if testo.isEmpty {
+                Text(T("Incolla qui il testo della ricevuta")).foregroundStyle(pal.ink2)
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+            TextEditor(text: $testo)
+                .focused($scrivo)
+                .scrollContentBackground(.hidden)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .padding(.horizontal, 11).padding(.vertical, 6)
+                .frame(height: 180)
+                .accessibilityLabel(T("Incolla qui il testo della ricevuta"))
+        }
+        .onChange(of: testo) { _, t in
+            if t.utf16.count > RIC_MAX_CHARS { testo = String(decoding: t.utf16.prefix(RIC_MAX_CHARS), as: UTF16.self) }
+            esito = nil
+        }
+    }
+
+    @ViewBuilder private var risultato: some View {
+        switch esito {
+        case .senzaTesto?:
+            SecFoot(T("Incolla prima il testo della ricevuta."), color: pal.late)
+        case .niente?:
+            SecFoot(T("Non ho trovato niente di utile: compila il modulo a mano."), color: pal.late)
+        case .letto(let r)?:
+            Card {
+                Text(riepilogo(r)).fontWeight(.semibold).foregroundStyle(pal.fg)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+            }.padding(.top, 10)
+            ForEach(avvisi(r), id: \.self) { a in SecFoot(a, color: pal.late) }
+            HStack(spacing: 10) {
+                BottoneRapido(titolo: T("Usa questi dati"), pieno: true, azione: { usa(r) })
+                BottoneRapido(titolo: T("Annulla"), azione: indietro)
+            }.padding(.top, 10)
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private func riepilogo(_ r: RicevutaLetta) -> String {
+        var parti: [String] = []
+        if !r.nome.isEmpty { parti.append(r.nome) }
+        if let importo = r.importo { parti.append((r.valuta ?? "CHF") + " " + String(format: "%.2f", importo)) }
+        if !r.avvisi.contains("ciclo-assunto") { parti.append(per(r.ciclo, .current)) }
+        if let g = r.giorno { parti.append(T("addebito il {0}", g)) }
+        return T("Ho trovato:") + " " + parti.joined(separator: " · ")
+    }
+
+    /// Gli avvisi da mostrare, tradotti (giorno-assente non si dice).
+    private func avvisi(_ r: RicevutaLetta) -> [String] {
+        r.avvisi.compactMap { c -> String? in
+            if c.hasPrefix("valuta:") { return T("Importo in {0}: controlla", String(c.dropFirst(7))) }
+            switch c {
+            case "ciclo-assunto": return cicloModulo != 1 && !applicaCiclo(r) ? nil : T("Ciclo non trovato: ho messo Mese") // ciclo tenuto: "ho messo Mese" non sarebbe vero
+            case "importo-assente": return T("Importo non trovato")
+            case "importi-multipli": return T("Più importi: controlla quello giusto")
+            case "nome-assente": return T("Nome non trovato")
+            default: return nil
+            }
+        }
+    }
+
+    private func leggi() {
+        scrivo = false
+        if testo.jsTrimmed.isEmpty {
+            esito = .senzaTesto
+            annuncia([T("Incolla prima il testo della ricevuta.")])
+            return
+        }
+        let r = leggiRicevuta(testo, oggi: now())
+        let utile = !r.nome.isEmpty || r.importo != nil || r.giorno != nil || !r.avvisi.contains("ciclo-assunto")
+        if utile {
+            esito = .letto(r)
+            annuncia([riepilogo(r)] + avvisi(r))
+        } else {
+            esito = .niente
+            annuncia([T("Non ho trovato niente di utile: compila il modulo a mano.")])
+        }
+    }
+
+    /// VoiceOver legge l'esito (come la regione "status" del web).
+    private func annuncia(_ frasi: [String]) {
+        let frase = frasi.joined(separator: " ")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { UIAccessibility.post(notification: .announcement, argument: frase) }
+    }
+}

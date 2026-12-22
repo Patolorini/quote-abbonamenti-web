@@ -3,7 +3,7 @@ name: App iPhone
 on:
   push:
     branches: [main, claude/ios-native, correzioni-3.8, senza-twint, claude/wizardly-goldberg-dv59q8]
-    paths: ["ios/**", "!ios/**/*.md", ".github/workflows/ios.yml", "lingue/**", "index.html", "test/lingue/08-ios-logica.js", "test/lingue/09-ios-estrai.js"]
+    paths: ["ios/**", "!ios/**/*.md", ".github/workflows/ios.yml", "lingue/**", "index.html", "test/catalogo/**", "test/lingue/08-ios-logica.js", "test/lingue/09-ios-estrai.js"]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,7 @@ jobs:
           node lingue/ios-estrai.js
           node test/lingue/08-ios-logica.js
           node test/lingue/09-ios-estrai.js
+          node test/catalogo/03-parita-iphone.js
 
       - name: Genera il progetto
         working-directory: ios

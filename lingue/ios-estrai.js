@@ -47,7 +47,7 @@ const COMPONENTI = {
   SecHead: { text: {}, trailing: {} }, SecFoot: { _0: {}, text: {} }, LinkText: { _0: {}, text: {} }, ActPill: { title: {} }, TopBar: { _0: {}, title: {} },
   EmptyState: { title: {}, text: {}, actions: { tupla: 0 } }, Badge: { text: {} }, ToastView: { text: {} }, AmountField: { placeholder: {} },
   SheetBar: { title: {}, saveTitle: {}, disabledHint: {} }, Seg: { options: { tupla: 1 } }, chip: { _0: {} }, item: { _0: {} },
-  ThemeDef: { name: {} }, CatInfo: { name: {} }, ScorriSeLungo: { _0: {}, testo: {} }, TestoScorrevole: { testo: {} },
+  ThemeDef: { name: {} }, CatInfo: { name: {} }, ScorriSeLungo: { _0: {}, testo: {} }, TestoScorrevole: { testo: {} }, BottoneRapido: { titolo: {} },
 };
 /** Parametri String dei componenti che NON sono testi visibili (etichette di stato, nomi di immagini...): verificaComponenti() li richiede espliciti. */
 const NON_VISIBILI = { Badge: ["kind"], Tile: ["cat"], Seg: [], PhoneRow: ["name", "phone", "pk"], PhoneField: ["name", "pk"], ThemeIcon: ["id", "accent"] };
@@ -59,7 +59,23 @@ const CHIAMATE_T = new Set(["T", "Tn", "Tx"]);
 const eChiaveT = (chiamata, etichetta, posizione) => (chiamata === "T" ? etichetta === null && posizione === 0 : chiamata === "Tn" ? etichetta === null && (posizione === 1 || posizione === 2) : etichetta === "web" || (etichetta === null && posizione === 0));
 /** File in cui ogni testo italiano visibile e' gia' avvolto in T/Tn: se in uno resta un testo non avvolto lo script lo segnala ed esce con errore. Dal Task 10c-3 sono TUTTI i .swift dell'app
  *  (tranne Lingue.swift e LingueTesti.swift, che contengono il sistema delle lingue); un file nuovo non elencato qui fa uscire lo script con errore (verificaElenco). */
-const FILE_COMPLETI = ["App.swift", "Components.swift", "Database.swift", "Deco.swift", "Lock.swift", "Logic.swift", "Logo.swift", "Model.swift", "MonthView.swift", "Notifications.swift", "ReminderEditor.swift", "RemindersView.swift", "SettingsView.swift", "StatsView.swift", "Store.swift", "SubEditor.swift", "SubsView.swift", "Theme.swift", "Tutorial.swift", "Util.swift"];
+const FILE_COMPLETI = ["App.swift", "Catalogo.swift", "Components.swift", "Database.swift", "Deco.swift", "Lock.swift", "Logic.swift", "Logo.swift", "Model.swift", "MonthView.swift", "Notifications.swift", "ReminderEditor.swift", "RemindersView.swift", "Ricevuta.swift", "SettingsView.swift", "StatsView.swift", "Store.swift", "SubEditor.swift", "SubsView.swift", "Theme.swift", "Tutorial.swift", "Util.swift"];
+/** File con dati che non sono testi da tradurre (nomi dei servizi, sinonimi, espressioni e parole chiave del lettore di ricevute): il blocco fra
+ *  "// DATI-START" e "// DATI-END" si salta, solo in questi file (come CATALOGO-START/END per estrai.js del web). */
+const FILE_CON_DATI = ["Catalogo.swift", "Ricevuta.swift"];
+/** Il testo del file con i blocchi di dati bianchi (stesso numero di righe). */
+function senzaDati(src, nomeFile) {
+  if (!FILE_CON_DATI.includes(path.basename(nomeFile))) return src;
+  let dati = false;
+  const out = src.split("\n").map((r) => {
+    if (r.trim() === "// DATI-START") dati = true;
+    const riga = dati ? "" : r;
+    if (r.trim() === "// DATI-END") dati = false;
+    return riga;
+  });
+  if (dati) throw new Error(`${nomeFile}: "// DATI-START" senza "// DATI-END"`);
+  return out.join("\n");
+}
 /** Testi italiani che restano senza T() in un file completo, con il motivo. {file, chiave}: la chiave e' quella di ios-fonte.json / il testo di ios-non-estratti.txt. */
 const ECCEZIONI = [];
 /** Testi del file CSV esportato (Logic.swift): per decisione il CSV resta italiano in ogni lingua (formato dati per Excel), quindi NON si avvolgono. */
@@ -433,9 +449,10 @@ const ordDove = (a, b) => { const [fa, la] = a.split(":"), [fb, lb] = b.split(":
 /** Tutto il lavoro: { fonte (array per ios-fonte.json), nonEstratti (righe di testo), statistiche }. */
 function estrai({ iosSrc, fonteIt }) {
   const web = new Set(fonteIt), mappa = new Map(), non = [], ignorate = {}, file = elencaSwift(iosSrc), avvolti = {}; let viaT = 0;
-  const etichette = new Set(); for (const f of file) for (const e of raccogliEtichette(fs.readFileSync(f, "utf8"))) etichette.add(e);
+  const leggi = (f) => senzaDati(fs.readFileSync(f, "utf8"), f);
+  const etichette = new Set(); for (const f of file) for (const e of raccogliEtichette(leggi(f))) etichette.add(e);
   for (const f of file) {
-    const nome = path.basename(f), r = analizzaFile(fs.readFileSync(f, "utf8"), f, etichette);
+    const nome = path.basename(f), r = analizzaFile(leggi(f), f, etichette);
     viaT += r.viaT; avvolti[nome] = r.viaT;
     for (const [m, n] of Object.entries(r.ignorate)) ignorate[m] = (ignorate[m] || 0) + n;
     for (const v of r.voci) {
@@ -530,5 +547,5 @@ function main() {
   if (tab.length) { console.error("Tabelle di testi (PER, COST, CATS, THEMES, ACCENTS, BACKS) non avvolte in T nei file completi:\n  " + tab.join("\n  ")); process.exit(1); }
   console.log(`file completi (nessun testo non avvolto): ${completi.join(", ")}`);
 }
-module.exports = { estrai, analizzaFile, raccogliEtichette, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, verificaCompleti, verificaTabelle, verificaElenco, righeDelleTabelle, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI, FILE_COMPLETI, ECCEZIONI, ETICHETTE_NOTE, eChiaveT };
+module.exports = { senzaDati, FILE_CON_DATI, estrai, analizzaFile, raccogliEtichette, tokenizza, chiaveDi, tipoEspressione, componentiDichiarati, verificaComponenti, verificaCompleti, verificaTabelle, verificaElenco, righeDelleTabelle, statistiche, elencaSwift, COMPONENTI, NON_VISIBILI, SWIFTUI, FILE_COMPLETI, ECCEZIONI, ETICHETTE_NOTE, eChiaveT };
 if (require.main === module) main();
