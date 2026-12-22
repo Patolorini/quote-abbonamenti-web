@@ -41,7 +41,10 @@ struct SubEditor: View {
         cur = c
         var draft = sub ?? Sub()
         if let c { draft.total = c.total; draft.members = c.members }
-        if sub == nil { draft.members = [Member(name: "", share: 0)] }
+        if sub == nil {
+            draft.members = [Member(name: "", share: 0)]
+            draft.renewal = now().mo + 1 // come il web: il mese di rinnovo parte da quello corrente
+        }
         _d = State(initialValue: draft)
         _origKeys = State(initialValue: draft.members.map { (m: Member) -> String in sub == nil ? "" : personKey(m.name) })
         _catTouched = State(initialValue: sub != nil)
@@ -95,7 +98,8 @@ struct SubEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetBar(title: titolo, saveEnabled: canSave, disabledHint: saveHint, onCancel: annulla, onSave: azioneSalva)
-            Group {
+            // ZStack e non Group: durante la dissolvenza il vecchio e il nuovo si sovrappongono, invece di dividersi l'altezza
+            ZStack(alignment: .top) {
                 switch pannello {
                 case .modulo: modulo
                 case .catalogo: CatalogoPanel(scegli: scegli, indietro: { torna() })
@@ -107,6 +111,8 @@ struct SubEditor: View {
         }
         .background(pal.bg.ignoresSafeArea())
         .presentationDragIndicator(.visible)
+        // con un pannello aperto lo scorrimento in giù non chiude il foglio (si perderebbe il modulo): si torna con "‹ Indietro", Annulla o Esc
+        .interactiveDismissDisabled(pannello != .modulo)
         .accessibilityAction(.escape) { annulla() }
     }
 
