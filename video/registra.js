@@ -23,17 +23,20 @@ function serve() {
 (async () => {
   const { srv, url } = await serve();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "remabo-video-"));
-  const browser = await chromium.launch();
+  // lingua italiana anche per il browser: senza, i campi data si vedono all'americana (mese/giorno/anno)
+  const browser = await chromium.launch({ args: ["--lang=it-CH"], env: { ...process.env, LANG: "it_CH.UTF-8", LANGUAGE: "it" } });
   const ctx = await browser.newContext({
     viewport: { width: 720, height: 1280 }, recordVideo: { dir: tmp, size: { width: 720, height: 1280 } },
     timezoneId: "Europe/Zurich", locale: "it-CH", colorScheme: "light", serviceWorkers: "block",
   });
-  ctx.on("page", (pg) => pg.url() !== "about:blank" && 0);
   const page = await ctx.newPage();
+  const errori = []; page.on("pageerror", (e) => errori.push(e.message));
   const tPage = Date.now();
   await page.clock.install({ time: new Date("2026-11-19T10:00:00") });
   // L'app parte già "usata": nessuna schermata di blocco né tutorial.
   await page.addInitScript(() => {
+    // come su un telefono vero: lo sblocco con l'impronta è disponibile
+    if (window.PublicKeyCredential) PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = () => Promise.resolve(true);
     if (!sessionStorage.getItem("__seeded")) {
       localStorage.setItem("qa.data.v1", JSON.stringify({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: { theme: "predefinito", accent: "#0F8A7A", back: "tinta", mode: "chiaro", twint: "", sign: "", fu: 5, lock: false, lockDelay: 0, tutorialSeen: true, webNoteSeen: true, lockMode: null, pinHash: "", pinSalt: "", webauthnId: "" } }));
       sessionStorage.setItem("__seeded", "1");
@@ -43,7 +46,7 @@ function serve() {
   const app = page.frameLocator("#app");
   const fr = await (await page.waitForSelector("#app")).contentFrame();
   await fr.waitForSelector("#tabbar button");
-  await fr.addStyleTag({ content: ".top, .tut .tbar { padding-top: 56px !important } .sheet .bar2 { padding-top: 54px !important }" });
+  await fr.addStyleTag({ content: ".top, .tut .tbar { padding-top: 56px !important } .sheet .bar2 { padding-top: 54px !important } .tabbar { padding: 6px 16px 20px !important }" }); // spazio per Dynamic Island e angoli arrotondati
   await sleep(600);
 
   // Dati di partenza: Netflix e iCloud divisi con Giulia e Luca; Luca non ha ancora pagato iCloud.
@@ -61,6 +64,8 @@ function serve() {
   const logo = await fr.evaluate(() => appIcon());
 
   // ---- strumenti di regia ----
+  let tScene0 = 0; const scene = [];
+  const scena = (nome) => scene.push([nome, (Date.now() - tScene0) / 1000]);
   const say = (label, title, sub) => page.evaluate(([a, b, c]) => setStep(a, b, c), [label, title, sub]);
   const card = (html) => page.evaluate((h) => showCard(h), html);
   const hideCard = () => page.evaluate(() => hideCard());
@@ -75,37 +80,47 @@ function serve() {
     const [x, y] = await center(loc);
     await page.evaluate(([a, b]) => fingerTo(a, b), [x, y]); await sleep(650);
     await page.evaluate(() => fingerDown()); await sleep(150);
-    await loc.click(); await page.evaluate(() => fingerUp()); await sleep(350);
+    await loc.click(); await page.evaluate(() => fingerUp()); await sleep(250);
   }
-  async function write(loc, text) { await tap(loc); await loc.pressSequentially(text, { delay: 65 }); await sleep(250); }
-  async function ring(loc) { await reveal(loc); const b = await loc.boundingBox(); await page.evaluate(([x, y, w, h]) => ringOn(x, y, w, h), [b.x, b.y, b.width, b.height]); }
+  async function write(loc, text) { await tap(loc); await loc.pressSequentially(text, { delay: 55 }); await sleep(200); }
+  async function ring(loc, bordo) { await reveal(loc); const b = await loc.boundingBox(); await page.evaluate(([x, y, w, h, p]) => ringOn(x, y, w, h, p), [b.x, b.y, b.width, b.height, bordo]); }
   const unring = () => page.evaluate(() => ringOff());
   const tabBtn = (name) => app.locator(`#tabbar button:has-text("${name}")`);
 
   // ====================== SCENE ======================
-  await card(`<div class="logo">${logo}</div><h2>Remabo</h2><p>Gli abbonamenti che dividi con gli amici,<br>sempre sotto controllo.</p>`);
+  await card(`<div class="logo">${logo}</div><h2>Remabo</h2><p>Gli abbonamenti che dividi<br>con gli amici,<br>sempre sotto controllo.</p>`);
   await sleep(300);
-  const tScene0 = Date.now();
-  await sleep(3500);
+  tScene0 = Date.now(); scena("Titolo");
+  await sleep(3000);
 
   // 1. Il problema
+  scena("Il problema");
   await card(`<div class="lead l1">Il problema</div><div class="big l1">Paghi tu Spotify, Netflix, iCloud…</div><div class="big l2">Gli amici ti devono la loro parte.</div><div class="big l3">Ma chi ha già pagato?<br>E quanto manca?</div><div class="big l4" style="color:#F6C343">Remabo tiene il conto<br>al posto tuo.</div>`);
-  await sleep(8500);
+  await sleep(7500);
 
   // 2. Il mese
+  scena("Questo mese");
   await say("Questo mese", "Il mese in un colpo d'occhio", "In alto vedi quanto devi incassare, quanto è già arrivato e quanto manca.");
   await hideCard(); await sleep(1000);
-  await ring(app.locator("#view .group.summary")); await sleep(4200); await unring();
+  await ring(app.locator("#view .group.summary")); await sleep(3200); await unring();
   await say("Questo mese", "Chi ti deve dei soldi", "Sotto, ogni amico con i suoi abbonamenti. In rosso, chi è in ritardo.");
   await sleep(500);
-  await ring(app.locator("#view .group").nth(1)); await sleep(3800); await unring();
+  await ring(app.locator("#view .group").nth(1)); await sleep(3000); await unring();
 
-  // 3. Aggiungere un abbonamento
-  await say("Aggiungere", "Aggiungi un abbonamento", "Dalla scheda Abbonamenti tocca il +, poi scrivi nome e prezzo.");
+  // 3. Aggiungere un abbonamento, dal catalogo
+  scena("Aggiungere dal catalogo");
+  await say("Aggiungere", "Aggiungi un abbonamento", "Dalla scheda Abbonamenti tocca il +. Il modo più veloce è «Scegli dal catalogo».");
   await tap(tabBtn("Abbonamenti"));
   await tap(app.locator('button[aria-label="Nuovo abbonamento"]'));
-  await write(app.locator("#fName"), "Spotify Family");
-  await write(app.locator('input[aria-label="Costo"]'), "22.95");
+  await ring(app.locator("#rapidoCat")); await sleep(1500); await unring();
+  await tap(app.locator("#rapidoCat"));
+  await say("Catalogo", "Cerca il servizio e toccalo", "Nome, tipo e ogni quanto si paga si compilano da soli.");
+  await sleep(900);
+  await write(app.locator("#catCerca"), "spot"); await sleep(600);
+  await tap(app.locator('#catElenco button.voce:has-text("Spotify")'));
+  await say("Catalogo", "Il prezzo lo scrivi tu", "Il catalogo non propone prezzi: metti quello che paghi davvero.");
+  await sleep(800);
+  await write(app.locator('input[aria-label="Costo"]'), "22.95"); await sleep(700);
   await say("Aggiungere", "Scegli con chi lo dividi", "Aggiungi le persone, basta il nome. Poi un tocco divide il costo in parti uguali.");
   await tap(app.getByText("+ Aggiungi persona"));
   await write(app.locator('input[placeholder="Nome"]').first(), "Giulia");
@@ -113,23 +128,47 @@ function serve() {
   await write(app.locator('input[placeholder="Nome"]').nth(1), "Marco");
   await tap(app.getByText("Dividi in parti uguali (te incluso)"));
   await say("Aggiungere", "La divisione è automatica", "22.95 diviso 3 fa 7.65 a testa, anche per te.");
-  await ring(app.getByText(/La tua quota/)); await sleep(3500); await unring();
-  await tap(app.locator("#shSave")); await sleep(2500);
+  await ring(app.getByText(/La tua quota/)); await sleep(3000); await unring();
+  await tap(app.locator("#shSave")); await sleep(900);
 
-  // 4. Segnare i pagamenti
-  await tap(tabBtn("Questo mese"));
+  // 4. Aggiungere da una ricevuta (testo inventato)
+  scena("Incolla una ricevuta");
+  await say("Ricevuta", "Oppure incolla una ricevuta", "Hai l'email o l'SMS dell'abbonamento? Copia il testo e incollalo qui.");
+  // il foglio riaperto terrebbe lo scorrimento di prima: si riparte dall'alto, dove ci sono i due pulsanti
+  await fr.evaluate(() => document.addEventListener("click", () => { document.getElementById("shBody").scrollTop = 0; }, { once: true }));
+  await tap(app.locator('button[aria-label="Nuovo abbonamento"]'));
+  await tap(app.locator("#rapidoIncolla")); await sleep(500);
+  await tap(app.locator("#incollaTesto"));
+  await app.locator("#incollaTesto").fill("Da: Disney+\nGrazie, il tuo abbonamento è attivo.\nTotale: CHF 12.90 al mese\nProssimo addebito: 3 dicembre 2026"); // incollato tutto insieme
+  await sleep(2000);
+  await tap(app.locator("#incollaLeggi"));
+  const letto = await app.locator("#incollaEsito .esito").innerText();
+  if (!/Disney\+ · CHF 12\.90 · al mese · addebito il 3$/.test(letto)) throw new Error("ricevuta letta in modo inatteso: " + letto);
+  await say("Ricevuta", "Controlla cosa ha trovato", "Nome, prezzo e giorno di addebito. Il testo resta sul tuo telefono.");
+  await ring(app.locator("#incollaEsito .group"), 1); await sleep(3800); await unring(); // bordo stretto: non copre i pulsanti sotto
+  await tap(app.locator("#incollaUsa"));
+  await say("Ricevuta", "Poi tocchi tu «Salva»", "Il modulo è già compilato: controllalo. L'app non salva mai da sola.");
+  await sleep(600);
+  await ring(app.locator("#shBody .group").first()); await sleep(2400); await unring();
+  await ring(app.locator("#shSave")); await sleep(1100); await unring();
+  await tap(app.locator("#shSave")); await sleep(1000);
+
+  // 5. Segnare i pagamenti
+  scena("Pagamenti");
   await say("Pagamenti", "Quando ti pagano, un tocco", "Tocca il cerchio accanto al nome: diventa verde e il totale da incassare si aggiorna.");
-  await ring(app.locator("#view .group.summary")); await sleep(2500); await unring();
+  await tap(tabBtn("Questo mese"));
+  await ring(app.locator("#view .group.summary")); await sleep(2000); await unring();
   await tap(app.locator('button.ck[aria-label^="Giulia: Spotify"]')); await sleep(500);
-  await ring(app.locator("#view .group.summary")); await sleep(3500); await unring();
+  await ring(app.locator("#view .group.summary")); await sleep(3000); await unring();
 
-  // 5. Chiedere i soldi
+  // 6. Chiedere i soldi
+  scena("Chiedere i soldi");
   await say("Chiedere i soldi", "Scrivere agli amici è facile", "Per chi non ha pagato: WhatsApp, SMS o Copia, con il messaggio già pronto.");
   await sleep(500);
-  await ring(app.locator("#view .acts").first()); await sleep(4000); await unring();
+  await ring(app.locator("#view .acts").first()); await sleep(3200); await unring();
   await say("Chiedere i soldi", "Dove vuoi ricevere i soldi?", "Scrivilo una volta nelle Impostazioni: numero, IBAN o link. Finisce in ogni messaggio.");
   await tap(tabBtn("Impostazioni"));
-  await write(app.locator("#set-twint"), "079 123 45 67"); await sleep(2500);
+  await write(app.locator("#set-twint"), "079 123 45 67"); await sleep(1300);
   await tap(tabBtn("Questo mese"));
   await say("Chiedere i soldi", "Ecco il messaggio", "Con gli importi giusti e le tue indicazioni. Devi solo inviarlo.");
   await tap(app.locator('button[aria-label="WhatsApp a Luca"]')); await sleep(300);
@@ -137,30 +176,36 @@ function serve() {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   await page.evaluate(() => fingerHide());
   await card(`<div class="lead">Messaggio per Luca</div><div class="bubble">${esc(msg)}</div>`);
-  await sleep(5500); await hideCard(); await sleep(500);
+  await sleep(4700); await hideCard(); await sleep(500);
 
-  // 6. Promemoria
+  // 7. Promemoria
+  scena("Promemoria");
   await say("Promemoria", "Non devi ricordarti niente", "Scegli un giorno del mese: Remabo ti avvisa quando c'è da incassare.");
-  await tap(tabBtn("Promemoria")); await sleep(4500);
+  await tap(tabBtn("Promemoria")); await sleep(3500);
 
-  // 7. Dati e stile
+  // 8. Dati e stile
+  scena("Solo tuo");
   await say("Solo tuo", "I tuoi dati restano con te", "Nessun account, nessun server: tutto sul telefono. Blocco con volto, impronta o codice.");
   await tap(tabBtn("Impostazioni"));
-  await reveal(app.getByText("Accesso", { exact: true }).first()); await sleep(3800);
+  await reveal(app.getByText("Accesso", { exact: true }).first()); await sleep(3000);
+  scena("Il tuo stile");
   await say("Il tuo stile", "E scegli il tuo stile", "Temi colorati e animati, chiari o scuri.");
   await reveal(app.getByText("Tema", { exact: true }).first()); await sleep(500);
-  await tap(app.locator("button:has-text('Sakura')").first()); await sleep(3500);
+  await tap(app.locator("button:has-text('Sakura')").first()); await sleep(2500);
   await page.evaluate(() => fingerHide());
 
-  // 8. Chiusura
+  // 9. Chiusura
+  scena("Chiusura");
   await card(`<div class="logo">${logo}</div><h2>Tutto qui.</h2><p>Rivedi questo video quando vuoi<br>in Impostazioni › Aiuto.</p>`);
-  await sleep(4500);
+  await sleep(3700);
   const tEnd = Date.now();
 
+  if (errori.length) throw new Error("errori nell'app durante la registrazione: " + errori.join(" | "));
   await ctx.close();
   const webm = fs.readdirSync(tmp).filter((f) => f.endsWith(".webm")).map((f) => path.join(tmp, f))[0];
   const ss = ((tScene0 - tPage) / 1000).toFixed(2), dur = ((tEnd - tScene0) / 1000).toFixed(2);
   console.log("durata video (s):", dur);
+  for (const [nome, t] of scene) console.log(`  ${t.toFixed(1).padStart(6)} s  ${nome}`);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", ss, "-i", webm, "-t", dur, "-vf", "fps=30,scale=720:1280:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", process.env.CRF || "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", OUT], { stdio: "inherit" });
   console.log("scritto", OUT, (fs.statSync(OUT).size / 1024).toFixed(0) + " KB");
   fs.rmSync(tmp, { recursive: true, force: true });
