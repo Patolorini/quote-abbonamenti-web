@@ -131,6 +131,44 @@ main(async (browser, base) => {
     check("firma nel saluto del blocco inserita come testo, non HTML", !/<img/i.test(g), g.slice(0, 80));
     await ctx.close();
   }
+  // 4b) pannello "Incolla una ricevuta": il testo incollato e' input ostile (stessi payload, poi "Usa questi dati" e Salva)
+  {
+    const { ctx, page, errors, dialogs } = await open(browser, base, { data: baseData({ subs: [] }) });
+    await page.waitForTimeout(3200);
+    const apri = async () => {
+      await page.evaluate(() => document.querySelectorAll("#tabbar button")[1].click());
+      await page.click('button[aria-label="Nuovo abbonamento"]'); await page.click("#rapidoIncolla"); await page.waitForSelector("#incollaTesto");
+    };
+    const guasti = []; let usati = 0;
+    for (const [i, p] of PAYLOADS.entries()) {
+      await apri();
+      await page.fill("#incollaTesto", `Da: ${p} <a@b.ch>\n${p}\nCHF ${i + 1}.00 al mese`);
+      await page.click("#incollaLeggi");
+      let r = await verdict(page, errors, dialogs);
+      const nodi = await page.evaluate(() => document.querySelectorAll("#incollaEsito *:not(div):not(button), #shBody script, #shBody img, #shBody svg[onload], #shBody style").length);
+      if (await page.$("#incollaUsa")) {
+        await page.click("#incollaUsa"); usati++;
+        if (await page.evaluate(() => !document.getElementById("shSave").disabled)) await page.click("#shSave");
+      }
+      await page.evaluate(() => { while (!document.getElementById("sheet").hidden) document.getElementById("shCancel").click(); });
+      r = await verdict(page, errors, dialogs);
+      if (r.x || r.inj || r.dialogs.length || r.cssbroken || nodi) guasti.push({ n: i + 1, x: r.x, inj: r.inj, nodi });
+    }
+    await crawl(page);
+    const r = await verdict(page, errors, dialogs);
+    const salvati = await page.evaluate(() => JSON.parse(localStorage.getItem("qa.data.v1")).subs.length);
+    check("XSS dal testo incollato (riquadro, modulo, salvataggio, tutte le schermate)", !guasti.length && usati > 0 && salvati > 0 && !r.x && !r.inj && !r.dialogs.length && !r.cssbroken && !r.errors.length, JSON.stringify({ guasti, usati, salvati, err: r.errors.slice(0, 2) }));
+    // testi enormi o fatti per far lavorare molto le espressioni regolari: ognuno letto in fretta e senza errori
+    const tempi = await page.evaluate(() => {
+      const n = 200000, rip = (s) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+      return Object.entries({
+        "cifre": rip("1"), "numeri": rip("1 "), "migliaia": rip("1'000"), "importi": rip("CHF 1 "), "date": rip("1.1.26 "), "spazi dopo addebito": "addebito" + rip(" ") + "x",
+        "parole di addebito": rip("addebito il "), "<": rip("<"), "script": rip("<script>"), "Da:": "Da: " + rip("<a@"), "righe Da:": rip("Da: \n"), "nome lungo": "Da: " + rip("a."), "totale": rip("totale "), "a capo": rip("\r\n"),
+      }).map(([k, t]) => { const t0 = performance.now(); leggiRicevuta(t, new Date()); return [k, Math.round(performance.now() - t0)]; });
+    });
+    check("testo incollato enorme o patologico (200 000 caratteri): ognuno letto in meno di 2 s", tempi.every(([, ms]) => ms < 2000), JSON.stringify(tempi.sort((a, b) => b[1] - a[1]).slice(0, 4)));
+    await ctx.close();
+  }
   // 5) percorso Android simulato: titoli/testo notifiche e URL passati al bridge sono solo testo (nessun HTML eseguibile lato Java)
   info("Il testo delle notifiche (title/body) viene passato a Android come stringa JSON; Notification.Builder lo mostra come testo semplice (nessun HTML)");
 });

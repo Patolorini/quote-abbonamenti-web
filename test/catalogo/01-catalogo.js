@@ -9,6 +9,21 @@ const L = require("../funzionali/lib.js");
   const ev = (f, a) => p.evaluate(f, a);
   const nomi = (r) => r.map((x) => x.nome);
 
+// L'elenco della spec (docs/superpowers/specs/2026-12-14-inserimento-rapido-design.md, "Catalogo"), per tipo: 128 servizi.
+// Le note tra parentesi della spec non fanno parte del nome ("Palestra (generica)", "(Anno)", "Max (HBO Max)"); "Blue (Swisscom)" invece sì.
+const SPEC = {
+  musica: "Spotify, Apple Music, Amazon Music, YouTube Music, Deezer, Tidal, SoundCloud Go, Qobuz, Napster, Audible, Storytel",
+  video: "Netflix, Disney+, Prime Video, Apple TV+, Sky Show, DAZN, Paramount+, Max, YouTube Premium, Crunchyroll, Infinity+, discovery+, MUBI, Blue (Swisscom), Teleclub, Zattoo, Wilmaa, Teleboy, Joyn",
+  cloud: "iCloud+, Google One, Dropbox, OneDrive, Proton, pCloud, MEGA, Backblaze",
+  giochi: "PlayStation Plus, Xbox Game Pass, Nintendo Switch Online, EA Play, Ubisoft+, Apple Arcade, Google Play Pass, GeForce Now, Twitch, Discord Nitro, Roblox Premium, Fortnite Crew",
+  notizie: "NZZ, Tages-Anzeiger, Blick+, Le Temps, Corriere della Sera, La Repubblica, Il Sole 24 Ore, La Stampa, Corriere del Ticino, The Economist, Financial Times, The New York Times, Medium, Kindle Unlimited, Apple News+, Substack, Patreon",
+  fitness: "Palestra, Migros Fitness, Activ Fitness, Update Fitness, Fitnesspark, Basefit, Holmes Place, Strava, Peloton, Apple Fitness+, Fitbit Premium, Headspace, Calm, Freeletics",
+  software: "Microsoft 365, Adobe Creative Cloud, ChatGPT Plus, Claude Pro, Google AI Pro, Perplexity Pro, GitHub Copilot, Notion, 1Password, Bitwarden, Dashlane, Canva Pro, Grammarly, NordVPN, ExpressVPN, Proton VPN, Duolingo, Babbel, LinkedIn Premium, Tinder, Bumble, Apple One, Todoist, Evernote",
+  internet: "Swisscom, Sunrise, Salt, Wingo, Yallo, Lebara, Lycamobile, Coop Mobile, M-Budget Mobile, Galaxus Mobile, Quickline, init7, TIM, Vodafone, WindTre, Iliad, Fastweb, ho. Mobile",
+  altro: "Abbonamento generale FFS, Mezza tariffa FFS, Mobility, Amazon Prime, Revolut Premium",
+};
+const SPEC_VOCI = Object.entries(SPEC).flatMap(([cat, elenco]) => elenco.split(", ").map((nome) => nome + " | " + cat));
+
   // =================================================================== A. dati
   const info = await ev(() => ({
     tipi: typeof CATALOGO, n: CATALOGO.length, cats: Object.keys(CATS),
@@ -17,6 +32,10 @@ const L = require("../funzionali/lib.js");
   }));
   L.check("CATALOGO esiste ed è un elenco", info.tipi === "object");
   L.check("almeno 125 voci (la spec ne elenca 128)", info.n >= 125, info.n);
+  const coppie = info.forma.map((v) => v.nome + " | " + v.cat);
+  L.eq("la spec incollata qui sopra ha 128 servizi", SPEC_VOCI.length, 128);
+  L.eq("n === 128: tante voci quante nella spec", info.n, 128);
+  L.eq("stessi nomi e stessa categoria della spec (mancanti, in più)", [SPEC_VOCI.filter((x) => !coppie.includes(x)), coppie.filter((x) => !SPEC_VOCI.includes(x))], [[], []]);
   L.check("ogni voce ha nome, cat, ciclo e sin nel formato giusto", info.forma.every((v) => typeof v.nome === "string" && v.nome.trim() && typeof v.cat === "string" && Number.isInteger(v.ciclo) && Array.isArray(v.sin) && v.sin.every((s) => typeof s === "string" && s.trim())));
   L.check("nessun nome doppio (confronto con normalizza)", new Set(info.norm).size === info.norm.length, info.norm.filter((x, i) => info.norm.indexOf(x) !== i));
   L.check("ogni cat è una chiave di CATS", info.forma.every((v) => info.cats.includes(v.cat)), info.forma.filter((v) => !info.cats.includes(v.cat)).map((v) => v.nome));
