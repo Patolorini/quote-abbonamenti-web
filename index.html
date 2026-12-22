@@ -2973,6 +2973,16 @@ function ricImporti(F) {
   });
   return out;
 }
+/* Giorno senza mese ("addebito il 19", "il 19 di ogni mese", "Abbuchung am 19."): vale solo con una parola d'addebito prima (e l'articolo) o con "di ogni mese / des Monats" dopo,
+ * e solo se il numero non è un importo, una data, un telefono o una quantità. Testo già piegato da ricFold (minuscolo, senza accenti). */
+const RIC_G_NUM = "(?<![\\d.,'/:\\-])(0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th|er|o|º|°)?";
+const RIC_G_FINE = "(?![a-z0-9º°]|[.,'/:\\-] ?\\d|[ \\t]*(?:\\d|%|€|\\$|£|(?:chf|eur|usd|gbp|fr|franchi|franken|francs?|euros?|giorni|days|tage|jours|dias|ore|uhr|mesi|months?|monate|mois|meses|anni|years?|jahre)(?![a-z]))|[ \\t.]{0,3}(?:of |de |del |di |d')?(?:" + RIC_MESE_RE + ")(?![a-z]))";
+const RIC_G_ADDEBITO = new RegExp("(?<![a-z])(?:addebit|prelev|preliev|abbuch|abgebucht|belast|charg|debit|bill|renew|rinnov|preleve|cargo|cobr)[a-z]*(?:[ \\t:]+(?:automatico|previsto|sara|viene|verra|avviene|effettuato|erfolgt|immer|jeweils|will|be|is|sera|se|cada|ogni|mese|mensile|each|month|monthly|chaque|mois)){0,4}[ \\t:]+(?:il giorno|il|am|le|el dia|el|on the(?= \\d{1,2}(?:st|nd|rd|th))|on day|giorno|dia)[ \\t]+" + RIC_G_NUM + RIC_G_FINE, "g");
+const RIC_G_OGNI_MESE = new RegExp("(?<![a-z])(?:il giorno|il|am|le|el dia|el|on the)[ \\t]+" + RIC_G_NUM + "\\.?[ \\t]+(?:di ogni mese|di ciascun mese|del mese|des monats|jedes monats|jeden monats|eines jeden monats|of (?:each|every|the) month|de chaque mois|du mois|de cada mes|del mes)(?![a-z])", "g");
+function ricGiorno(F) {
+  for (const re of [RIC_G_ADDEBITO, RIC_G_OGNI_MESE]) { re.lastIndex = 0; const m = re.exec(F); if (m) return +m[1]; }
+  return null;
+}
 /** Data di addebito: [{idx, d, m}] in ordine di testo (solo date che esistono nel calendario e che non sono dentro un importo). */
 function ricDate(F, importi) {
   const trovate = [];
@@ -3039,7 +3049,9 @@ function leggiRicevuta(testo, oggi) {
   if (cicloAssunto) ciclo = 1;
   // ---- giorno e mese (la data vicina a una parola d'addebito, altrimenti la prima)
   const date = ricDate(F, cand);
-  const data = date.find((x) => { const ls = F.lastIndexOf("\n", x.idx - 1) + 1; return RIC_ADDEBITO.test(F.slice(Math.max(ls > x.idx ? 0 : ls, x.idx - 45), x.idx)); }) || date[0] || null;
+  const vicina = date.find((x) => { const ls = F.lastIndexOf("\n", x.idx - 1) + 1; return RIC_ADDEBITO.test(F.slice(Math.max(ls > x.idx ? 0 : ls, x.idx - 45), x.idx)); });
+  const solo = vicina ? null : ricGiorno(F); // il giorno senza mese batte una data che non ha parole d'addebito (es. la data della fattura)
+  const data = vicina || (solo !== null ? { d: solo, m: null } : date[0] || null);
   // ---- nome: catalogo, poi "Da:/From:/Von:/De:", poi la prima riga
   const daRighe = []; ricEach(/^[ \t]*(?:da|from|von|de|van|mittente|sender|absender|expediteur|remitente)[ \t]*:[ \t]*(.*)$/gim, T, (m) => { if (daRighe.length < 5) daRighe.push(m[1]); });
   const primaRiga = righe.find((r) => r.trim() !== "") || "";
@@ -4034,7 +4046,7 @@ function updateInert() {
 document.addEventListener("keydown", (e) => {
   const dlg = !$("lock").hidden ? $("lock") : !$("tut").hidden ? $("tut") : !$("sheet").hidden ? $("sheet") : null;
   if (!dlg || e.defaultPrevented) return;
-  if (e.key === "Escape") { if (dlg === $("tut") && tutClose) { e.preventDefault(); tutClose(); } else if (dlg === $("sheet")) { e.preventDefault(); if (sheetBack) sheetBack(); else $("shCancel").click(); } return; }
+  if (e.key === "Escape") { if (dlg === $("tut") && tutClose) { e.preventDefault(); tutClose(); } else if (dlg === $("sheet")) { e.preventDefault(); $("shCancel").click(); } return; }
   if (e.key !== "Tab") return;
   const f = focusables(dlg); if (!f.length) { e.preventDefault(); return; }
   const first = f[0], last = f[f.length - 1], a = document.activeElement;
@@ -4049,8 +4061,8 @@ function openSheet(title, build, onSave, saveLabel = T("Salva")) {
   sheetSave = onSave; build(body); $("sheet").hidden = false; updateInert(); scorriPresto();
   try { $("shTitle").focus({ preventScroll: true }); } catch (e) {} // il focus entra nel foglio: il lettore di schermo legge il titolo
 }
-function closeSheet() { const o = sheetOpener; sheetOpener = null; sheetBack = null; $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; updateInert(); const cambiata = LANG !== pickLang(S.settings.lang, navigator.language); applyLang(); render(); if (cambiata) scheduleNotifications(); if (lockInert) return; restoreFocus(o); }
-$("shCancel").addEventListener("click", closeSheet);
+function closeSheet() { const o = sheetOpener; sheetOpener = null; sheetBack = null; $("shBody").querySelectorAll("textarea").forEach((t) => (t.value = "")); const es = $("incollaEsito"); if (es) es.textContent = ""; /* il testo incollato e cio' che se n'e' letto non restano nel DOM nascosto */ $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; updateInert(); const cambiata = LANG !== pickLang(S.settings.lang, navigator.language); applyLang(); render(); if (cambiata) scheduleNotifications(); if (lockInert) return; restoreFocus(o); }
+$("shCancel").addEventListener("click", () => (sheetBack ? sheetBack() : closeSheet())); // "Annulla" con un pannello aperto (inserimento rapido) torna al modulo
 $("shSave").addEventListener("click", () => { if (sheetSave && sheetSave() !== false) closeSheet(); });
 const setSaveEnabled = (ok) => { $("shSave").disabled = !ok; };
 
@@ -4302,7 +4314,11 @@ function editSub(sub) {
       const esito = el("div"); esito.id = "incollaEsito"; esito.setAttribute("role", "status"); body.append(esito);
       const usa = () => {
         const r = lettura; if (!r || pannello !== "incolla") return;
-        if (r.nome) { d.name = r.nome; d.cat = CATS[r.cat] ? r.cat : "altro"; catTouched = true; }
+        if (r.nome) {
+          d.name = r.nome;
+          if (r.dalCatalogo) { d.cat = CATS[r.cat] ? r.cat : "altro"; catTouched = true; }
+          else if (!catTouched) d.cat = guessCat(r.nome); // fuori catalogo il lettore non sa il tipo: non si sovrascrive una scelta dell'utente
+        }
         if ([1, 3, 6, 12].includes(r.ciclo)) d.cycle = r.ciclo;
         if (r.importo !== null && r.valuta === "CHF" && r.importo > 0 && r.importo <= MAX_AMOUNT) d.total = r.importo; // altra valuta: il Costo resta com'e', nessuna conversione
         if (d.cycle > 1) d.renewal = r.mese >= 1 && r.mese <= 12 ? r.mese : now().getMonth() + 1;
@@ -5162,7 +5178,7 @@ window.onNotificationsChanged = () => render();
 window.onNightModeChanged = () => applyTheme();
 window.toast = toast;
 /** Tasto Indietro di Android: chiude il foglio aperto; altrimenti lascia uscire. */
-window.onBack = () => { if (!$("tut").hidden) { if (tutClose) tutClose(); return true; } if (!$("sheet").hidden) { closeSheet(); return true; } if (tab !== "mese") { tab = "mese"; render(); return true; } return false; };
+window.onBack = () => { if (!$("tut").hidden) { if (tutClose) tutClose(); return true; } if (!$("sheet").hidden) { if (sheetBack) sheetBack(); else closeSheet(); return true; } if (tab !== "mese") { tab = "mese"; render(); return true; } return false; };
 
 // ---------- avvio ----------
 if (!A) {

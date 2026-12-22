@@ -6,7 +6,7 @@ const L = require("./lib.js");
 
 const AXE = process.env.AXE_PATH || "";
 const ORA = "2026-06-15T10:00:00+02:00"; // giugno: 30 giorni
-const SPOTIFY = "Spotify Premium: CHF 22.95 ogni mese, addebito il 19 novembre";
+const SPOTIFY = "Spotify Premium: CHF 22.95 ogni mese, addebito il 19";
 const MARCATORE = "ZXQMARKER7731";
 
 // i testi nuovi di questo task (le traduzioni le fa il task 4): nel test si mettono in tedesco molto lungo per provare i 320 px
@@ -212,7 +212,8 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     L.check("il testo incollato non e' nel salvataggio, ne' nel riquadro, ne' nei log, ne' nei toast", !(await dati(p)).includes(MARCATORE) && !(await esito(p)).includes(MARCATORE) && !log.some((x) => x.includes(MARCATORE)) && !(await p.innerText("#toast").catch(() => "")).includes(MARCATORE));
     L.check("il testo incollato vive solo nel campo di testo (nessun altro elemento lo contiene, ne' nello stato S)", await p.evaluate((mk) => [...document.querySelectorAll("body *")].filter((e) => e.tagName !== "TEXTAREA" && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes(mk))).length === 0 && !JSON.stringify(S).includes(mk), MARCATORE));
     // foglio chiuso con il pannello aperto e riaperto: tutto azzerato
-    await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" });
+    await p.evaluate(() => closeSheet()); await p.waitForSelector("#sheet", { state: "hidden" });
+    L.eq("M1: chiuso il foglio, il testo incollato e il riquadro non restano nel DOM", await p.evaluate((mk) => [[...document.querySelectorAll("textarea")].filter((t) => t.value.includes(mk)).length, document.querySelectorAll("#incollaEsito *").length, document.body.textContent.includes(mk)], MARCATORE), [0, 0, false]);
     L.check("chiuso con l'incolla aperta: niente salvato, il testo non e' nei dati", !(await dati(p)).includes(MARCATORE) && (await L.S(p)).subs.length === 1);
     await p.click('button[aria-label="Nuovo abbonamento"]'); await p.waitForSelector("#fName");
     L.eq("riaperto: modulo (nessun pannello), nome vuoto", await p.evaluate(() => [!!document.getElementById("fName"), document.getElementById("fName").value, !document.getElementById("incollaTesto"), document.getElementById("shSave").hidden]), [true, "", true, false]);
@@ -245,6 +246,36 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     await incolla(p, "Spotify\r\nCHF 9.90 al mese 🎵🎶 ‮abc‬ مرحبا");
     L.eq("CRLF + emoji + RTL: letto senza errori", await esito(p), "Ho trovato: Spotify · CHF 9.90 · al mese");
     L.check("nessun errore JS (testi strani)", p.errors.length === 0, p.errors);
+    await p.ctx.close();
+  }
+
+  // =================================================================== D2. Indietro di Android, "Annulla" in alto, tipo dei nomi fuori catalogo
+  {
+    const p = await apri();
+    await nuovo(p); await p.fill("#fName", "Mio"); await p.fill('input[aria-label="Costo"]', "7");
+    for (const [nome, aprire, campo, pulsante] of [["catalogo", apriCat, "catCerca", "rapidoCat"], ["incolla", apriInc, "incollaTesto", "rapidoIncolla"]]) {
+      await aprire(p);
+      const r = await p.evaluate(() => window.onBack()); await p.waitForTimeout(100);
+      let m = await modulo(p);
+      L.eq(`I1 ${nome}: Indietro di Android torna al modulo (gestito, foglio aperto, dati intatti)`, [r, m.foglioAperto, m.nome, Number(m.costo), m.fuoco, await p.evaluate((c) => !document.getElementById(c), campo)], [true, true, "Mio", 7, pulsante, true]);
+      if (!m.foglioAperto) { await nuovo(p); await p.fill("#fName", "Mio"); await p.fill('input[aria-label="Costo"]', "7"); }
+      await aprire(p); await p.click("#shCancel"); await p.waitForTimeout(100);
+      m = await modulo(p);
+      L.eq(`I2 ${nome}: 'Annulla' in alto torna al modulo (foglio aperto, dati intatti)`, [m.foglioAperto, m.nome, Number(m.costo), m.titolo], [true, "Mio", 7, "Nuovo abbonamento"]);
+      if (!m.foglioAperto) { await nuovo(p); await p.fill("#fName", "Mio"); await p.fill('input[aria-label="Costo"]', "7"); }
+    }
+    L.eq("Indietro di Android dal modulo chiude il foglio come prima", await p.evaluate(() => [window.onBack(), document.getElementById("sheet").hidden]), [true, true]);
+    // I3: nome fuori catalogo
+    const FUORI = "Da: Fitness Club Uster <info@club.ch>\nCHF 50 al mese";
+    await nuovo(p); await apriInc(p); await incolla(p, FUORI); await p.click("#incollaUsa");
+    let m = await modulo(p);
+    L.eq("I3: nome fuori catalogo, tipo non ancora scelto: si indovina dal nome (fitness)", [m.nome, m.tipo], ["Fitness Club Uster", "fitness"]);
+    await p.fill("#fName", "Netflix");
+    L.eq("I3: il tipo non risulta scelto dall'utente: scrivendo il nome si aggiorna", (await modulo(p)).tipo, "video");
+    await p.click("#shCancel"); await nuovo(p); await p.click('.cat[data-c="musica"]'); await apriInc(p); await incolla(p, FUORI); await p.click("#incollaUsa");
+    m = await modulo(p);
+    L.eq("I3: nome fuori catalogo con il tipo gia' scelto: resta Musica", [m.nome, m.tipo], ["Fitness Club Uster", "musica"]);
+    L.check("nessun errore JS (Indietro, Annulla, tipo)", p.errors.length === 0, p.errors);
     await p.ctx.close();
   }
 
