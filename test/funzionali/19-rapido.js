@@ -52,6 +52,23 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     await p.ctx.close();
   }
 
+  // =================================================================== A2. un foglio riaperto parte dall'alto, con i due pulsanti in vista
+  {
+    const p = await apri();
+    await nuovo(p);
+    const giu = await p.evaluate(() => { const c = document.getElementById("shBody"); c.scrollTop = c.scrollHeight; return c.scrollTop; });
+    await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" });
+    await nuovo(p); await p.waitForTimeout(350);
+    const r = await p.evaluate(() => {
+      const c = document.getElementById("shBody"), k = c.getBoundingClientRect();
+      const inVista = (id) => { const e = document.getElementById(id).getBoundingClientRect(); return e.top >= k.top && e.bottom <= k.bottom; };
+      return [c.scrollTop, inVista("rapidoCat"), inVista("rapidoIncolla")];
+    });
+    L.check("riaprire 'Nuovo abbonamento' dopo averlo scorso: parte dall'alto, con i due pulsanti visibili", giu > 100 && r[0] === 0 && r[1] && r[2], { scorsoPrima: giu, dopo: r });
+    L.check("nessun errore JS (riapertura del foglio)", p.errors.length === 0, p.errors);
+    await p.ctx.close();
+  }
+
   // =================================================================== B. catalogo
   {
     const p = await apri();

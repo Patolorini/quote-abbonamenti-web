@@ -140,6 +140,7 @@ select.pick option { background: var(--cell); color: var(--fg) }
 input[type=search].in { -webkit-appearance: none; appearance: none; min-height: 44px }
 .incolla { display: block; width: 100%; min-height: 150px; resize: vertical; border: 0; background: transparent; color: inherit; font: inherit; padding: 12px 16px; text-align: left }
 #catVuoto:empty { padding: 0 }
+#incollaEsito:not(:empty) { margin-top: 4px } /* con lo spazio del pannello: 10px sotto "Leggi", come sopra i due pulsanti */
 .esito { padding: 12px 16px; overflow-wrap: anywhere; font-weight: 600 }
 .secfoot.avviso { color: var(--late); overflow-wrap: anywhere }
 .ck { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sep); background: transparent; display: grid; place-items: center; color: var(--on-ok); cursor: pointer; flex: none; font-size: .85rem; padding: 0 }
@@ -4139,8 +4140,8 @@ document.addEventListener("keydown", (e) => {
 function openSheet(title, build, onSave, saveLabel = T("Salva")) {
   if ($("sheet").hidden) sheetOpener = rememberOpener();
   sheetBack = null; $("shTitle").textContent = title; $("shSave").textContent = saveLabel; $("shSave").hidden = false;
-  const body = $("shBody"); body.textContent = ""; body.scrollTop = 0;
-  sheetSave = onSave; build(body); $("sheet").hidden = false; updateInert(); scorriPresto();
+  const body = $("shBody"); body.textContent = "";
+  sheetSave = onSave; build(body); $("sheet").hidden = false; body.scrollTop = 0; /* a foglio visibile: da nascosto non ha effetto e resta lo scorrimento di prima */ updateInert(); scorriPresto();
   try { $("shTitle").focus({ preventScroll: true }); } catch (e) {} // il focus entra nel foglio: il lettore di schermo legge il titolo
 }
 function closeSheet() { const o = sheetOpener; sheetOpener = null; sheetBack = null; $("shBody").querySelectorAll("textarea").forEach((t) => (t.value = "")); const es = $("incollaEsito"); if (es) es.textContent = ""; /* il testo incollato e cio' che se n'e' letto non restano nel DOM nascosto */ $("sheet").hidden = true; $("shSave").hidden = false; sheetSave = null; updateInert(); const cambiata = LANG !== pickLang(S.settings.lang, navigator.language); applyLang(); render(); if (cambiata) scheduleNotifications(); if (lockInert) return; restoreFocus(o); }

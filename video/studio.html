@@ -69,7 +69,7 @@
   let via = 0; // dopo il tocco il dito sparisce da solo, per non coprire scritte e pulsanti
   window.fingerTo = (x, y) => { clearTimeout(via); const e = f(); e.style.opacity = 1; e.style.left = x + 'px'; e.style.top = y + 'px'; };
   window.fingerDown = () => f().classList.add('down');
-  window.fingerUp = () => { f().classList.remove('down'); via = setTimeout(() => { f().style.opacity = 0; }, 900); };
+  window.fingerUp = () => { f().classList.remove('down'); via = setTimeout(() => { f().style.opacity = 0; }, 350); };
   window.fingerHide = () => { f().style.opacity = 0; };
   window.ringOn = (x, y, w, h, p = 8) => { const r = document.getElementById('ring'); Object.assign(r.style, { left: x - p + 'px', top: y - p + 'px', width: w + 2 * p + 'px', height: h + 2 * p + 'px' }); r.classList.add('on'); };
   window.ringOff = () => document.getElementById('ring').classList.remove('on');

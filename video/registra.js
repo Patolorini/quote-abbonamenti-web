@@ -66,8 +66,20 @@ function serve() {
   // ---- strumenti di regia ----
   let tScene0 = 0; const scene = [];
   const scena = (nome) => scene.push([nome, (Date.now() - tScene0) / 1000]);
-  const say = (label, title, sub) => page.evaluate(([a, b, c]) => setStep(a, b, c), [label, title, sub]);
-  const card = (html) => page.evaluate((h) => showCard(h), html);
+  // ogni didascalia resta intera sullo schermo almeno max(3.5, lettere/20) secondi: prima di cambiarla o di coprirla si aspetta
+  let didascalia = null;
+  const leggibile = async () => {
+    if (!didascalia) return;
+    const { titolo, da, minimo } = didascalia; didascalia = null;
+    await sleep(Math.max(0, da + minimo * 1000 - Date.now()));
+    console.log(`  didascalia "${titolo}": ${((Date.now() - da) / 1000).toFixed(1)} s (minimo ${minimo.toFixed(1)})`);
+  };
+  const say = async (label, title, sub) => {
+    await leggibile();
+    await page.evaluate(([a, b, c]) => setStep(a, b, c), [label, title, sub]);
+    didascalia = { titolo: title, da: Date.now() + 500, minimo: Math.max(3.5, (title.length + sub.length) / 20) }; // +0,5 s: la dissolvenza
+  };
+  const card = async (html) => { await leggibile(); await page.evaluate((h) => showCard(h), html); };
   const hideCard = () => page.evaluate(() => hideCard());
   const reveal = async (loc) => {
     const b = await loc.boundingBox();
@@ -95,30 +107,30 @@ function serve() {
 
   // 1. Il problema
   scena("Il problema");
-  await card(`<div class="lead l1">Il problema</div><div class="big l1">Paghi tu Spotify, Netflix, iCloud…</div><div class="big l2">Gli amici ti devono la loro parte.</div><div class="big l3">Ma chi ha già pagato?<br>E quanto manca?</div><div class="big l4" style="color:#F6C343">Remabo tiene il conto<br>al posto tuo.</div>`);
+  await card(`<div class="lead l1">Il problema</div><div class="big l1">Paghi tu Spotify, Netflix, iCloud…</div><div class="big l2">Gli amici ti devono<br>la loro parte.</div><div class="big l3">Ma chi ha già pagato?<br>E quanto manca?</div><div class="big l4" style="color:#F6C343">Remabo tiene il conto<br>al posto tuo.</div>`);
   await sleep(7500);
 
   // 2. Il mese
   scena("Questo mese");
-  await say("Questo mese", "Il mese in un colpo d'occhio", "In alto vedi quanto devi incassare, quanto è già arrivato e quanto manca.");
+  await say("Questo mese", "Il mese in un colpo d'occhio", "In alto: quanto devi incassare, quanto è arrivato e quanto manca.");
   await hideCard(); await sleep(1000);
   await ring(app.locator("#view .group.summary")); await sleep(3200); await unring();
-  await say("Questo mese", "Chi ti deve dei soldi", "Sotto, ogni amico con i suoi abbonamenti. In rosso, chi è in ritardo.");
+  await say("Questo mese", "Chi ti deve dei soldi", "Sotto, ogni amico con i suoi abbonamenti. In rosso, i ritardi.");
   await sleep(500);
   await ring(app.locator("#view .group").nth(1)); await sleep(3000); await unring();
 
   // 3. Aggiungere un abbonamento, dal catalogo
   scena("Aggiungere dal catalogo");
-  await say("Aggiungere", "Aggiungi un abbonamento", "Dalla scheda Abbonamenti tocca il +. Il modo più veloce è «Scegli dal catalogo».");
+  await say("Aggiungere", "Aggiungi un abbonamento", "Tocca il +. Il modo più veloce è «Scegli dal catalogo».");
   await tap(tabBtn("Abbonamenti"));
   await tap(app.locator('button[aria-label="Nuovo abbonamento"]'));
   await ring(app.locator("#rapidoCat")); await sleep(1500); await unring();
   await tap(app.locator("#rapidoCat"));
   await say("Catalogo", "Cerca il servizio e toccalo", "Nome, tipo e ogni quanto si paga si compilano da soli.");
   await sleep(900);
-  await write(app.locator("#catCerca"), "spot"); await sleep(600);
+  await write(app.locator("#catCerca"), "spot"); await sleep(1200);
   await tap(app.locator('#catElenco button.voce:has-text("Spotify")'));
-  await say("Catalogo", "Il prezzo lo scrivi tu", "Il catalogo non propone prezzi: metti quello che paghi davvero.");
+  await say("Catalogo", "Il prezzo lo scrivi tu", "Il catalogo non ha prezzi: metti quello che paghi.");
   await sleep(800);
   await write(app.locator('input[aria-label="Costo"]'), "22.95"); await sleep(700);
   await say("Aggiungere", "Scegli con chi lo dividi", "Aggiungi le persone, basta il nome. Poi un tocco divide il costo in parti uguali.");
@@ -128,14 +140,12 @@ function serve() {
   await write(app.locator('input[placeholder="Nome"]').nth(1), "Marco");
   await tap(app.getByText("Dividi in parti uguali (te incluso)"));
   await say("Aggiungere", "La divisione è automatica", "22.95 diviso 3 fa 7.65 a testa, anche per te.");
-  await ring(app.getByText(/La tua quota/)); await sleep(3000); await unring();
+  await ring(app.getByText(/La tua quota/)); await sleep(2000); await unring();
   await tap(app.locator("#shSave")); await sleep(900);
 
   // 4. Aggiungere da una ricevuta (testo inventato)
   scena("Incolla una ricevuta");
   await say("Ricevuta", "Oppure incolla una ricevuta", "Hai l'email o l'SMS dell'abbonamento? Copia il testo e incollalo qui.");
-  // il foglio riaperto terrebbe lo scorrimento di prima: si riparte dall'alto, dove ci sono i due pulsanti
-  await fr.evaluate(() => document.addEventListener("click", () => { document.getElementById("shBody").scrollTop = 0; }, { once: true }));
   await tap(app.locator('button[aria-label="Nuovo abbonamento"]'));
   await tap(app.locator("#rapidoIncolla")); await sleep(500);
   await tap(app.locator("#incollaTesto"));
@@ -155,22 +165,21 @@ function serve() {
 
   // 5. Segnare i pagamenti
   scena("Pagamenti");
-  await say("Pagamenti", "Quando ti pagano, un tocco", "Tocca il cerchio accanto al nome: diventa verde e il totale da incassare si aggiorna.");
+  await say("Pagamenti", "Quando ti pagano, un tocco", "Tocca il cerchio accanto al nome: il totale da incassare si aggiorna.");
   await tap(tabBtn("Questo mese"));
   await ring(app.locator("#view .group.summary")); await sleep(2000); await unring();
   await tap(app.locator('button.ck[aria-label^="Giulia: Spotify"]')); await sleep(500);
-  await ring(app.locator("#view .group.summary")); await sleep(3000); await unring();
+  await ring(app.locator("#view .group.summary")); await sleep(1500); await unring();
 
   // 6. Chiedere i soldi
   scena("Chiedere i soldi");
-  await say("Chiedere i soldi", "Scrivere agli amici è facile", "Per chi non ha pagato: WhatsApp, SMS o Copia, con il messaggio già pronto.");
+  await say("Chiedere i soldi", "Scrivere agli amici è facile", "Per chi non ha pagato: messaggio già pronto per WhatsApp o SMS.");
   await sleep(500);
   await ring(app.locator("#view .acts").first()); await sleep(3200); await unring();
   await say("Chiedere i soldi", "Dove vuoi ricevere i soldi?", "Scrivilo una volta nelle Impostazioni: numero, IBAN o link. Finisce in ogni messaggio.");
   await tap(tabBtn("Impostazioni"));
   await write(app.locator("#set-twint"), "079 123 45 67"); await sleep(1300);
   await tap(tabBtn("Questo mese"));
-  await say("Chiedere i soldi", "Ecco il messaggio", "Con gli importi giusti e le tue indicazioni. Devi solo inviarlo.");
   await tap(app.locator('button[aria-label="WhatsApp a Luca"]')); await sleep(300);
   const msg = await fr.evaluate(() => decodeURIComponent((window.__ultimoLink || "").split("text=")[1] || ""));
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -185,7 +194,7 @@ function serve() {
 
   // 8. Dati e stile
   scena("Solo tuo");
-  await say("Solo tuo", "I tuoi dati restano con te", "Nessun account, nessun server: tutto sul telefono. Blocco con volto, impronta o codice.");
+  await say("Solo tuo", "I tuoi dati restano con te", "Nessun account, nessun server. Blocco con volto, impronta o codice.");
   await tap(tabBtn("Impostazioni"));
   await reveal(app.getByText("Accesso", { exact: true }).first()); await sleep(3000);
   scena("Il tuo stile");
