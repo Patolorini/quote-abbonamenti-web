@@ -138,7 +138,8 @@ select.pick option { background: var(--cell); color: var(--fg) }
 .voce .grow > div:first-child { overflow-wrap: anywhere }
 .voce:focus-visible, .incolla:focus-visible, input[type=search].in:focus-visible { outline-offset: -2px }
 input[type=search].in { -webkit-appearance: none; appearance: none; min-height: 44px }
-.incolla { display: block; width: 100%; min-height: 150px; resize: vertical; border: 0; background: transparent; color: inherit; font: inherit; padding: 12px 16px; text-align: left; outline: none }
+.incolla { display: block; width: 100%; min-height: 150px; resize: vertical; border: 0; background: transparent; color: inherit; font: inherit; padding: 12px 16px; text-align: left }
+#catVuoto:empty { padding: 0 }
 .esito { padding: 12px 16px; overflow-wrap: anywhere; font-weight: 600 }
 .secfoot.avviso { color: var(--late); overflow-wrap: anywhere }
 .ck { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--sep); background: transparent; display: grid; place-items: center; color: var(--on-ok); cursor: pointer; flex: none; font-size: .85rem; padding: 0 }
@@ -3139,12 +3140,15 @@ function leggiRicevuta(testo, oggi) {
   let nome = "", cat = "altro";
   if (voce) { nome = voce.nome; cat = CATS[voce.cat] ? voce.cat : "altro"; }
   else { for (const r of daRighe) { nome = ricNomeDaRiga(r); if (nome) break; } if (!nome) nome = ricNomeDaPrimaRiga(primaRiga); }
+  // ---- ciclo assunto ma il servizio del catalogo ha il suo (Microsoft 365, FFS: annuale): vale quello. Se nel testo c'è una parola di ciclo (di un altro importo) resta prudente
+  const daCatalogo = cicloAssunto && !!voce && voce.ciclo !== 1 && ricCiclo(T, false) === null;
+  if (daCatalogo) ciclo = voce.ciclo;
   // ---- avvisi
   const avvisi = [];
   if (valuta && valuta !== "CHF") avvisi.push("valuta:" + valuta);
   if (importo === null) avvisi.push("importo-assente");
   if (multipli) avvisi.push("importi-multipli");
-  if (cicloAssunto) avvisi.push("ciclo-assunto");
+  if (cicloAssunto && !daCatalogo) avvisi.push("ciclo-assunto");
   if (!nome) avvisi.push("nome-assente");
   if (!data) avvisi.push("giorno-assente");
   return { nome, cat, importo, valuta, ciclo, giorno: data ? data.d : null, mese: data ? data.m : null, dalCatalogo: !!voce, avvisi };
@@ -4171,6 +4175,8 @@ function editSub(sub) {
 
   // inserimento rapido (solo nuovo abbonamento): pannello "modulo" | "catalogo" | "incolla" dentro lo stesso foglio. Solo in memoria: mai in S, nei dati o nel backup.
   let pannello = "modulo", incollato = "", lettura = null;
+  // il ciclo del modulo: null = intatto, "" = scelto a mano, altrimenti il nome del servizio da cui viene (catalogo o lettura). Un ciclo solo assunto da una lettura non lo sovrascrive.
+  let cicloScelto = null;
   const titolo = isNew ? T("Nuovo abbonamento") : T("Modifica");
   openSheet(titolo, (body) => {
     const drawModulo = () => {
@@ -4187,7 +4193,7 @@ function editSub(sub) {
       nm.addEventListener("input", () => { d.name = nm.value; if (!catTouched) { const c = guessCat(d.name); if (c !== d.cat) { d.cat = c; tl.innerHTML = tile(c); body.querySelectorAll(".cat").forEach((b) => b.classList.toggle("sel", b.dataset.c === c)); } } validate(); });
       tl.style.display = "contents"; r1.append(tl, nm); g1.append(r1);
       const r2 = el("div", "row"); const seg = el("div", "seg");
-      for (const [c, lab] of [[1, T("Mese")], [3, T("3 mesi")], [6, T("6 mesi")], [12, T("Anno")]]) { const b = el("button", d.cycle === c ? "sel" : null, lab); b.addEventListener("click", () => { d.cycle = c; draw(); }); seg.append(b); }
+      for (const [c, lab] of [[1, T("Mese")], [3, T("3 mesi")], [6, T("6 mesi")], [12, T("Anno")]]) { const b = el("button", d.cycle === c ? "sel" : null, lab); b.addEventListener("click", () => { d.cycle = c; cicloScelto = ""; draw(); }); seg.append(b); }
       r2.append(seg); g1.append(r2);
       const r3 = el("div", "row"); r3.append(el("span", "grow", cost(d.cycle)));
       const tot = el("input", "in num"); tot.inputMode = "decimal"; tot.placeholder = "0.00"; tot.value = d.total ? d.total.toFixed(2) : ""; tot.style.maxWidth = "110px"; tot.id = "fCost"; tot.setAttribute("aria-label", T("Costo"));
@@ -4351,10 +4357,12 @@ function editSub(sub) {
       const g = el("div", "group"), r = el("div", "row");
       const q = el("input", "in left"); q.type = "search"; q.id = "catCerca"; q.placeholder = T("Cerca un servizio"); q.setAttribute("aria-label", T("Cerca un servizio")); q.autocomplete = "off"; q.spellcheck = false; q.maxLength = 60; q.enterKeyHint = "search";
       r.append(q); g.append(r); body.append(g);
-      const box = el("div"); box.id = "catElenco"; body.append(box);
+      // la regione dell'esito c'è sempre e cambia solo il testo: così i lettori di schermo la annunciano
+      const vuoto = el("div", "secfoot"); vuoto.id = "catVuoto"; vuoto.setAttribute("role", "status");
+      const box = el("div"); box.id = "catElenco"; body.append(vuoto, box);
       const scegli = (v) => {
         if (pannello !== "catalogo") return;
-        d.name = v.nome; d.cat = CATS[v.cat] ? v.cat : "altro"; d.cycle = v.ciclo; catTouched = true;
+        d.name = v.nome; d.cat = CATS[v.cat] ? v.cat : "altro"; d.cycle = v.ciclo; cicloScelto = v.nome; catTouched = true;
         if (d.cycle > 1) d.renewal = now().getMonth() + 1;
         torna("fCost");
       };
@@ -4366,6 +4374,7 @@ function editSub(sub) {
       };
       const lista = () => {
         box.textContent = "";
+        let nessuno = "";
         if (!normalizza(q.value)) {
           for (const c of Object.keys(CATS)) {
             const voci = CATALOGO.filter((v) => (CATS[v.cat] ? v.cat : "altro") === c); if (!voci.length) continue;
@@ -4374,9 +4383,10 @@ function editSub(sub) {
           }
         } else {
           const res = cercaCatalogo(q.value);
-          if (!res.length) { const v = el("div", "secfoot", T("Nessun servizio trovato")); v.id = "catVuoto"; v.setAttribute("role", "status"); box.append(v); }
+          if (!res.length) nessuno = T("Nessun servizio trovato");
           else { const gr = el("div", "group"); res.forEach((v) => gr.append(riga(v))); box.append(gr); }
         }
+        if (vuoto.textContent !== nessuno) vuoto.textContent = nessuno;
         scorriPresto();
       };
       q.addEventListener("input", lista); lista();
@@ -4390,6 +4400,8 @@ function editSub(sub) {
       g.append(ta); body.append(g, el("div", "secfoot", T("Il testo resta solo su questo telefono.")));
       const leggi = el("button", "btn", T("Leggi")); leggi.type = "button"; leggi.id = "incollaLeggi"; body.append(leggi);
       const esito = el("div"); esito.id = "incollaEsito"; esito.setAttribute("role", "status"); body.append(esito);
+      /** Il ciclo letto si applica se viene dal testo o dal catalogo; se è solo assunto, solo con il modulo intatto o se il testo porta un altro servizio del catalogo. */
+      const applicaCiclo = (r) => !r.avvisi.includes("ciclo-assunto") || cicloScelto === null || (cicloScelto !== "" && r.dalCatalogo && r.nome !== cicloScelto);
       const usa = () => {
         const r = lettura; if (!r || pannello !== "incolla") return;
         if (r.nome) {
@@ -4397,9 +4409,10 @@ function editSub(sub) {
           if (r.dalCatalogo) { d.cat = CATS[r.cat] ? r.cat : "altro"; catTouched = true; }
           else if (!catTouched) d.cat = guessCat(r.nome); // fuori catalogo il lettore non sa il tipo: non si sovrascrive una scelta dell'utente
         }
-        if ([1, 3, 6, 12].includes(r.ciclo)) d.cycle = r.ciclo;
+        const conCiclo = applicaCiclo(r);
+        if (conCiclo && [1, 3, 6, 12].includes(r.ciclo)) { d.cycle = r.ciclo; cicloScelto = r.avvisi.includes("ciclo-assunto") ? null : r.nome; }
         if (r.importo !== null && r.valuta === "CHF" && r.importo > 0 && r.importo <= MAX_AMOUNT) d.total = r.importo; // altra valuta: il Costo resta com'e', nessuna conversione
-        if (d.cycle > 1) d.renewal = r.mese >= 1 && r.mese <= 12 ? r.mese : now().getMonth() + 1;
+        if (d.cycle > 1 && (conCiclo || r.mese)) d.renewal = r.mese >= 1 && r.mese <= 12 ? r.mese : now().getMonth() + 1; // ciclo tenuto e nessuna data: resta il mese gia' scelto
         if (Number.isInteger(r.giorno) && r.giorno >= 1 && r.giorno <= 31) { // solo il giorno, nel mese corrente (mai nel passato); 29-31 in un mese corto: l'ultimo giorno
           const n = now(); startDate = new Date(n.getFullYear(), n.getMonth(), Math.min(r.giorno, daysIn(n.getFullYear(), n.getMonth())));
           if (!rem.on) rem.day = startDate.getDate() > 28 ? 1 : startDate.getDate();
@@ -4411,7 +4424,7 @@ function editSub(sub) {
         if (!ta.value.trim()) { esito.append(el("div", "secfoot avviso", T("Incolla prima il testo della ricevuta."))); return; }
         let r = null; try { r = leggiRicevuta(ta.value, now()); } catch (e) { r = null; }
         const utile = r && (r.nome || r.importo !== null || r.giorno !== null || !r.avvisi.includes("ciclo-assunto"));
-        if (!utile) { esito.append(el("div", "secfoot avviso", T("Non ho trovato niente di utile: compila il modulo a mano."))); (r ? r.avvisi : []).forEach((c) => { const t = AVVISI(c); if (t) esito.append(el("div", "secfoot avviso", t)); }); return; }
+        if (!utile) { esito.append(el("div", "secfoot avviso", T("Non ho trovato niente di utile: compila il modulo a mano."))); return; }
         lettura = r;
         const parti = [];
         if (r.nome) parti.push(r.nome);
@@ -4419,7 +4432,7 @@ function editSub(sub) {
         if (!r.avvisi.includes("ciclo-assunto")) parti.push(per(r.ciclo));
         if (r.giorno) parti.push(T("addebito il {0}", r.giorno));
         const gr = el("div", "group"); const rr = el("div", "esito"); rr.textContent = T("Ho trovato:") + " " + parti.join(" · "); gr.append(rr); esito.append(gr);
-        for (const c of r.avvisi) { const t = AVVISI(c); if (t) esito.append(el("div", "secfoot avviso", t)); }
+        for (const c of r.avvisi) { const t = c === "ciclo-assunto" && d.cycle !== 1 && !applicaCiclo(r) ? "" : AVVISI(c); if (t) esito.append(el("div", "secfoot avviso", t)); } // ciclo tenuto: "ho messo Mese" non sarebbe vero
         const bt = el("div", "rapidi"); bt.style.marginTop = "10px";
         const u = el("button", "btn", T("Usa questi dati")); u.type = "button"; u.id = "incollaUsa"; u.addEventListener("click", usa);
         const a = el("button", "btn ghost", T("Annulla")); a.type = "button"; a.id = "incollaAnnulla"; a.addEventListener("click", () => torna());

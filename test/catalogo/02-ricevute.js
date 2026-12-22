@@ -47,6 +47,14 @@ const norm = (r) => JSON.stringify({ ...r, avvisi: [...r.avvisi].sort() });
   L.check("dalCatalogo=true solo con un nome del CATALOGO", await ev((cs) => cs.every((c) => { const r = leggiRicevuta(c.testo, new Date(c.oggi)); return !r.dalCatalogo || CATALOGO.some((v) => v.nome === r.nome && v.cat === r.cat); }), casi));
   L.check("avvisi senza doppioni", out.every((r) => new Set(r.avvisi).size === r.avvisi.length));
 
+  // ciclo assunto e voce di catalogo annuale: vale il catalogo solo se nel testo non c'e' nessuna parola di ciclo
+  const cicli = await ev((ts) => ts.map((t) => { const r = leggiRicevuta(t, new Date(2026, 10, 15)); return [r.ciclo, r.avvisi.includes("ciclo-assunto"), r.avvisi.includes("importi-multipli")]; }),
+    ["Mezza tariffa FFS CHF 190.- al mese", "Microsoft 365 Family\nTotale CHF 99.00\nIVA 8.1% CHF 7.42", "Abbonamento generale FFS\nTotale CHF 3995\noppure CHF 340 al mese", "Spotify CHF 12.95"]);
+  L.eq("catalogo annuale: con una parola di ciclo vince il testo", cicli[0], [1, false, false]);
+  L.eq("catalogo annuale, piu' importi senza parole di ciclo: ciclo del catalogo, senza 'ciclo-assunto'", cicli[1], [12, false, true]);
+  L.eq("catalogo annuale, piu' importi con la parola di ciclo di un altro importo: resta prudente (Mese e 'ciclo-assunto')", cicli[2], [1, true, true]);
+  L.eq("catalogo mensile senza parole di ciclo: come prima (Mese e 'ciclo-assunto')", cicli[3], [1, true, false]);
+
   // =================================================================== D. ingressi estremi
   const t = await ev(() => {
     const forme = (r) => Object.keys(r).join();

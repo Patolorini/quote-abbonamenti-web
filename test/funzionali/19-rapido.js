@@ -72,16 +72,18 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     const r0 = await p.evaluate(() => { const v = document.querySelector("#catElenco .voce"); const r = v.getBoundingClientRect(); return { tag: v.tagName, h: r.height, tile: !!v.querySelector(".tile svg"), testo: v.innerText.replace(/\s+/g, " ").trim(), tipo: v.getAttribute("type") }; });
     L.check("catalogo: ogni voce e' un pulsante alto almeno 40 px con icona del tipo, nome e ciclo suggerito", r0.tag === "BUTTON" && r0.h >= 40 && r0.tile && r0.testo === "Spotify al mese" && r0.tipo === "button", r0);
     // ricerca
+    L.eq("M3: la regione dell'esito esiste gia' prima della ricerca (role=status, vuota, fuori dall'elenco)", await p.evaluate(() => { const v = document.getElementById("catVuoto"); window.__vuoto = v; return v && [v.getAttribute("role"), v.textContent, !!v.closest("#catElenco")]; }), ["status", "", false]);
     await p.fill("#catCerca", "disney");
     L.eq("catalogo: cerca 'disney' -> prima Disney+ (e nessuna intestazione di tipo)", await p.evaluate(() => [document.querySelector("#catElenco .voce .grow > div").textContent, document.querySelectorAll("#catElenco .sechead").length]), ["Disney+", 0]);
     await p.fill("#catCerca", "celeste");
-    L.eq("catalogo: cerca 'celeste' -> 'Nessun servizio trovato' e nessuna voce", await p.evaluate(() => [document.querySelectorAll("#catElenco .voce").length, document.getElementById("catElenco").innerText.trim()]), [0, "Nessun servizio trovato"]);
+    L.eq("catalogo: cerca 'celeste' -> 'Nessun servizio trovato' e nessuna voce", await p.evaluate(() => [document.querySelectorAll("#catElenco .voce").length, (document.getElementById("catVuoto") || {}).textContent, window.__vuoto === document.getElementById("catVuoto")]), [0, "Nessun servizio trovato", true]);
     await p.fill("#catCerca", "tim");
     L.eq("catalogo: cerca 'tim' -> TIM davanti a Financial Times", await p.evaluate(() => { const n = [...document.querySelectorAll("#catElenco .voce .grow > div:first-child")].map((e) => e.textContent); return [n[0], n.indexOf("TIM") < n.indexOf("Financial Times")]; }), ["TIM", true]);
     await p.fill("#catCerca", "Disney Plus");
     L.eq("catalogo: 'Disney Plus' (sinonimo) trova Disney+", await p.evaluate(() => document.querySelector("#catElenco .voce .grow > div").textContent), "Disney+");
     await p.fill("#catCerca", "   ");
     L.check("catalogo: ricerca di soli spazi -> di nuovo l'elenco raggruppato", await p.evaluate(() => document.querySelectorAll("#catElenco .sechead").length === 9));
+    L.check("M3: con dei risultati la regione resta la stessa, svuotata", await p.evaluate(() => !!window.__vuoto && window.__vuoto === document.getElementById("catVuoto") && window.__vuoto.textContent === ""));
     // indietro e Esc: il modulo e' come prima, il fuoco torna al pulsante che ha aperto il pannello
     await p.click("#pannelloIndietro");
     let m = await modulo(p);
@@ -143,6 +145,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     const a = await p.evaluate(() => { const t = document.getElementById("incollaTesto"); return { tag: t.tagName, aria: t.getAttribute("aria-label"), max: t.maxLength, fuoco: document.activeElement.id, titolo: document.getElementById("shTitle").textContent, salva: document.getElementById("shSave").hidden,
       nota: [...document.querySelectorAll("#shBody .secfoot")].map((e) => e.textContent), leggi: document.getElementById("incollaLeggi").textContent, h: document.getElementById("incollaLeggi").getBoundingClientRect().height, modulo: !!document.getElementById("fName"), fogli: document.querySelectorAll(".sheet").length, esito: document.getElementById("incollaEsito").children.length }; });
     L.eq("incolla: textarea con nome accessibile, maxlength 20000, fuoco sul campo, titolo, Salva nascosto, un solo foglio, riquadro vuoto", [a.tag, a.aria, a.max, a.fuoco, a.titolo, a.salva, a.modulo, a.fogli, a.esito], ["TEXTAREA", "Incolla qui il testo della ricevuta", 20000, "incollaTesto", "Incolla una ricevuta", true, false, 1, 0]);
+    L.eq("M1: il campo di testo con il fuoco ha il contorno visibile", await p.evaluate(() => getComputedStyle(document.getElementById("incollaTesto")).outlineStyle), "solid");
     L.check("incolla: nota di privacy e pulsante 'Leggi' alto almeno 40 px", a.nota.includes("Il testo resta solo su questo telefono.") && a.leggi === "Leggi" && a.h >= 40, a);
     // testo vuoto e solo spazi: messaggio, nessun errore, nessun 'Usa'
     await p.click("#incollaLeggi");
@@ -182,7 +185,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     await incolla(p, "Spotify\nTotale CHF 22.95\nIVA 7.7% CHF 1.64 inclusa");
     L.check("avvisi: importi diversi -> 'Più importi: controlla quello giusto'", /Più importi: controlla quello giusto/.test(await esito(p)), await esito(p));
     await incolla(p, "Ciao come stai");
-    L.eq("niente di utile: messaggio e nessun pulsante 'Usa questi dati'", [await esito(p), await p.evaluate(() => !document.getElementById("incollaUsa"))], ["Non ho trovato niente di utile: compila il modulo a mano. Importo non trovato Ciclo non trovato: ho messo Mese Nome non trovato", true]);
+    L.eq("niente di utile: messaggio e nessun pulsante 'Usa questi dati'", [await esito(p), await p.evaluate(() => !document.getElementById("incollaUsa"))], ["Non ho trovato niente di utile: compila il modulo a mano.", true]);
     // data: giorno inesistente -> inizio invariato; 31 in un mese di 30 giorni -> 30 (e promemoria al 1)
     await incolla(p, "Netflix CHF 13.90 al mese, addebito il 31 giugno");
     await p.click("#incollaUsa"); m = await modulo(p);
@@ -276,6 +279,36 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     m = await modulo(p);
     L.eq("I3: nome fuori catalogo con il tipo gia' scelto: resta Musica", [m.nome, m.tipo], ["Fitness Club Uster", "musica"]);
     L.check("nessun errore JS (Indietro, Annulla, tipo)", p.errors.length === 0, p.errors);
+    await p.ctx.close();
+  }
+
+  // =================================================================== D3. ciclo assunto: non sovrascrive un ciclo gia' scelto
+  {
+    const p = await apri();
+    const daCatalogo = async (nome) => { await apriCat(p); await p.fill("#catCerca", nome); await p.click("#catElenco .voce >> nth=0"); await p.waitForTimeout(400); };
+    const leggiE = async (testo) => { await apriInc(p); await p.waitForTimeout(400); await incolla(p, testo); return esito(p); };
+    const usa = async () => { await p.click("#incollaUsa"); await p.waitForTimeout(400); return modulo(p); };
+    const chiudi = async () => { await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" }); await p.click('button[aria-label="Nuovo abbonamento"]'); await p.waitForSelector("#fName"); };
+    await nuovo(p);
+    await daCatalogo("microsoft"); await p.selectOption('select[aria-label="Mese del rinnovo"]', "11");
+    let es = await leggiE("Totale CHF 99.00"), m = await usa();
+    L.eq("I1: catalogo Microsoft 365, poi 'Totale CHF 99.00': resta Anno e il mese del rinnovo scelto, costo 99, nessun 'ho messo Mese'", [m.nome, m.ciclo, m.rinnovo, m.costo, /ho messo Mese/.test(es)], ["Microsoft 365", "Anno", "11", "99.00", false]);
+    es = await leggiE("Totale CHF 9.00 al mese"); m = await usa();
+    L.eq("I1: con la parola di ciclo vince il testo (Mese)", m.ciclo, "Mese");
+    await chiudi(); await daCatalogo("microsoft"); es = await leggiE("Netflix CHF 13.90"); m = await usa();
+    L.eq("I1: un altro servizio del catalogo nel testo porta il suo ciclo (Netflix, Mese)", [m.nome, m.ciclo, /ho messo Mese/.test(es)], ["Netflix", "Mese", true]);
+    await chiudi(); await daCatalogo("generale"); es = await leggiE("Abbonamento generale FFS\nTotale CHF 3995\noppure CHF 340 al mese"); m = await usa();
+    L.eq("I1: stesso servizio del catalogo con piu' importi (ciclo assunto): resta Anno", [m.nome, m.ciclo, /ho messo Mese/.test(es)], ["Abbonamento generale FFS", "Anno", false]);
+    await chiudi(); await p.click('#shBody .seg button:has-text("3 mesi")'); es = await leggiE("Totale CHF 30.00"); m = await usa();
+    L.eq("I1: ciclo scelto a mano (3 mesi): il ciclo assunto non lo cambia", [m.ciclo, m.costo, /ho messo Mese/.test(es)], ["3 mesi", "30.00", false]);
+    await chiudi(); es = await leggiE("Mezza tariffa FFS CHF 190.-");
+    L.eq("I1: modulo intatto, 'Mezza tariffa FFS CHF 190.-' -> all'anno nel riquadro", es, "Ho trovato: Mezza tariffa FFS · CHF 190.00 · all'anno");
+    m = await usa(); L.eq("I1: ... e nel modulo Anno", [m.ciclo, m.costo], ["Anno", "190.00"]);
+    es = await leggiE("Totale CHF 99.00"); m = await usa();
+    L.eq("I1: ciclo venuto da una lettura precedente (non assunto): il ciclo assunto non lo riporta a Mese", m.ciclo, "Anno");
+    await chiudi(); es = await leggiE("Totale CHF 30.00"); m = await usa();
+    L.eq("I1: foglio riaperto, modulo intatto: resta Mese con l'avviso", [m.ciclo, /ho messo Mese/.test(es)], ["Mese", true]);
+    L.check("nessun errore JS (ciclo assunto)", p.errors.length === 0, p.errors);
     await p.ctx.close();
   }
 
@@ -383,7 +416,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     await controlla("incolla (risultato con avvisi)");
     await p.fill("#incollaTesto", "xx 12"); await p.click("#incollaLeggi"); await p.waitForTimeout(150);
     const es2 = await esito(p);
-    L.check(`[${lingua}] niente di utile: frase e avvisi tradotti`, [t["Non ho trovato niente di utile: compila il modulo a mano."], t["Importo non trovato"], t["Nome non trovato"]].every((x) => es2.includes(x.replace(/\s+/g, " "))), es2);
+    L.eq(`[${lingua}] niente di utile: solo la frase tradotta, senza avvisi`, es2, t["Non ho trovato niente di utile: compila il modulo a mano."].replace(/\s+/g, " "));
     await controlla("incolla (niente di utile)");
     L.check(`[${lingua}] nessun errore JS (traduzioni vere)`, p.errors.length === 0, p.errors);
     await p.ctx.close();
