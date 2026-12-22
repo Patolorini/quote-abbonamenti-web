@@ -4,6 +4,8 @@ Web app per tenere traccia degli abbonamenti condivisi (Spotify, Netflix…): ch
 
 Funziona sul telefono come un'app vera: si aggiunge alla schermata Home e funziona anche offline. I dati restano **solo sul tuo dispositivo** (nessun server, nessun account).
 
+Inserimento rapido: in "Nuovo abbonamento", **Scegli dal catalogo** o **Incolla una ricevuta** compilano il modulo; controlli e salvi tu (il testo incollato non viene salvato né inviato).
+
 ## Metterla nella schermata Home dell'iPhone
 1. Apri il link della pagina in **Safari**.
 2. Tocca **Condividi** (il quadrato con la freccia) › **Aggiungi alla schermata Home** › **Aggiungi**.
