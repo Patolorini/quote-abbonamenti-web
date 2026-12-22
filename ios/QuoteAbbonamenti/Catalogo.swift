@@ -149,7 +149,7 @@ let CATALOGO: [VoceCatalogo] = [
     VoceCatalogo(nome: "Fastweb", cat: "internet", ciclo: 1, sin: []),
     VoceCatalogo(nome: "ho. Mobile", cat: "internet", ciclo: 1, sin: ["Ho Mobile"]),
     // Altro
-    VoceCatalogo(nome: "Abbonamento generale FFS", cat: "altro", ciclo: 12, sin: ["GA FFS", "GA SBB", "Generalabonnement", "SBB Generalabonnement", "AG CFF"]),
+    VoceCatalogo(nome: "Abbonamento generale FFS", cat: "altro", ciclo: 12, sin: ["GA FFS", "GA SBB", "Generalabonnement", "SBB Generalabonnement", "AG CFF", "Abbonamento generale", "Abonnement général", "GA 1. Klasse", "GA 2. Klasse"]),
     VoceCatalogo(nome: "Mezza tariffa FFS", cat: "altro", ciclo: 12, sin: ["Mezza tariffa", "Halbtax", "Halbtax SBB", "Demi-tarif"]),
     VoceCatalogo(nome: "Mobility", cat: "altro", ciclo: 1, sin: ["Mobility Carsharing"], debole: true),
     VoceCatalogo(nome: "Amazon Prime", cat: "altro", ciclo: 1, sin: []),
