@@ -4,7 +4,11 @@
  * I motori (motore-foto.js, motore-pdf.js, generati da strumenti/ocr/genera.js) si caricano dalla stessa cartella solo al primo uso. */
 (function () {
   "use strict";
-  const QUI = document.currentScript ? document.currentScript.src.replace(/[^/]*$/, "") : "ocr/";
+  const IO = document.currentScript ? document.currentScript.src : "";
+  const QUI = IO ? IO.replace(/[?#].*$/, "").replace(/[^/]*$/, "") : "ocr/";
+  // Un eventuale "?…" di lettore.js passa anche ai motori: il service worker dell'app non mette in cache gli indirizzi con "?",
+  // così la pagina di prova (prova/) non riempie la cache dell'app.
+  const CODA = (IO.match(/\?[^#]*/) || [""])[0];
   const MAX_BYTE = 20 * 1024 * 1024;
   const MAX_PIXEL = 110e6; // oltre (una piccola immagine compressa può valerne miliardi) la memoria del telefono non basta
   const PAGINE_PDF = 3, LATO_FOTO = 1600, LATO_PDF = 2000, LATO_PROVA = 1200;
@@ -48,7 +52,7 @@
     return new Promise((ok, no) => {
       const s = document.createElement("script");
       const fine = (e) => { s.remove(); if (e) no(e); else ok(); };
-      s.src = QUI + nome;
+      s.src = QUI + nome + CODA;
       s.onload = () => fine(window[globale] ? null : errore("non-scaricato", nome + " è incompleto o non parte"));
       s.onerror = () => fine(errore("non-scaricato", "non riesco a caricare " + nome));
       document.head.appendChild(s);
@@ -377,19 +381,31 @@
     return 0;
   }
 
+  /** La foto decodificata: {img, width, height, chiudi}. Se createImageBitmap rifiuta un formato si riprova con <img> (Safari apre così anche HEIC). */
+  async function apri(file) {
+    try {
+      const b = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file));
+      return { img: b, width: b.width, height: b.height, chiudi: () => b.close() };
+    } catch (e) {
+      const url = URL.createObjectURL(file), img = new Image(), chiudi = () => URL.revokeObjectURL(url);
+      try { img.src = url; await img.decode(); } catch (e2) { chiudi(); throw e; }
+      return { img, width: img.naturalWidth, height: img.naturalHeight, chiudi };
+    }
+  }
+
   async function leggiFoto(file, testa, tipo, op) {
     if (pixel(testa, tipo) > MAX_PIXEL) throw errore("troppo-grande", "immagine di " + Math.round(pixel(testa, tipo) / 1e6) + " milioni di punti");
     op.avanza(0.03, "carico il lettore");
     await motorePronto(op);
     op.avanza(0.15, "preparo la foto");
-    let bitmap;
+    let foto;
     try {
-      bitmap = await op.attendi(createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file)), 30000, "illeggibile");
+      foto = await op.attendi(apri(file), 30000, "illeggibile");
     } catch (e) {
       throw e.codice ? e : errore("formato", "immagine non apribile (" + tipo + "): " + perche(e));
     }
-    const piccola = riduci(bitmap, bitmap.width, bitmap.height, LATO_FOTO);
-    bitmap.close();
+    const piccola = riduci(foto.img, foto.width, foto.height, LATO_FOTO);
+    foto.chiudi();
     await pausa(); op.controlla();
     const pulita = pulisci(piccola);
     op.avanza(0.22, "preparo la foto");
