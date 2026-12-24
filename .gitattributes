@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# I PDF di prova non vanno toccati (niente conversione dei fine riga)
+*.pdf binary

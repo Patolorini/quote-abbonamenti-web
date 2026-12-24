@@ -3,3 +3,6 @@ android/progetto/build/
 android/progetto/assets/
 *.jks
 *.keystore
+# Lettore di ricevute: i motori generati restano fuori da git finché la prova sul telefono non è superata (strumenti/ocr/genera.js)
+ocr/motore-*.js
+strumenti/ocr/node_modules/

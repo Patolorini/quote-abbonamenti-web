@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -35,7 +36,7 @@ import java.lang.ref.WeakReference;
  * e le dà accesso alle funzioni del telefono tramite {@link Bridge}.
  */
 public class MainActivity extends Activity {
-    static final int REQ_AUTH = 1, REQ_SAVE = 2, REQ_OPEN = 3, REQ_PERM = 4;
+    static final int REQ_AUTH = 1, REQ_SAVE = 2, REQ_OPEN = 3, REQ_PERM = 4, REQ_FILE = 5;
 
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
 
@@ -58,6 +59,8 @@ public class MainActivity extends Activity {
     /** Vero quando siamo usciti per una schermata nostra (sblocco, file, permesso, WhatsApp). */
     private boolean internalLeave = false;
     private String pendingSaveContent;
+    /** La risposta che la pagina aspetta dal selettore di file (<input type=file>): va data sempre, anche se si annulla. */
+    private ValueCallback<Uri[]> fileCallback;
     private static long lastRenderGone = -100_000;
 
     /**
@@ -122,6 +125,14 @@ public class MainActivity extends Activity {
                 pageTrusted = false;
                 // L'interfaccia riparte dallo sblocco: i dati sono salvati nelle preferenze, non nella WebView.
                 if (loop) finish(); else recreate();
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            /** <input type=file> della pagina (foto o PDF di una ricevuta): senza questo la WebView non apre niente. */
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                chooseFile(callback, params.getAcceptTypes());
                 return true;
             }
         });
@@ -352,6 +363,33 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Selettore di sistema (nessun permesso: l'utente dà accesso solo al file scelto). Sul thread dell'interfaccia. */
+    private void chooseFile(ValueCallback<Uri[]> callback, String[] accept) {
+        answerFileChooser(null); // una scelta rimasta aperta: senza risposta il selettore non si aprirebbe più
+        if (!pageTrusted) { callback.onReceiveValue(null); return; }
+        String types = accept == null ? "" : android.text.TextUtils.join(",", accept).toLowerCase(java.util.Locale.ROOT);
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        if (types.contains("image") || types.contains("pdf")) {
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf"});
+        }
+        fileCallback = callback;
+        markInternalLeave();
+        try { startActivityForResult(i, REQ_FILE); }
+        catch (Exception e) {
+            internalLeave = false;
+            answerFileChooser(null);
+            js("window.toast && window.toast('Nessuna app per scegliere un file')");
+        }
+    }
+
+    private void answerFileChooser(Uri[] chosen) {
+        ValueCallback<Uri[]> callback = fileCallback;
+        fileCallback = null;
+        if (callback != null) callback.onReceiveValue(chosen);
+    }
+
     void askNotificationPermission() {
         runOnUiThread(new Runnable() {
             @Override
@@ -383,7 +421,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_AUTH) {
+        if (requestCode == REQ_FILE) {
+            Uri u = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            // solo content:// (mai un percorso file:// suggerito da un'altra app, che potrebbe puntare ai nostri dati)
+            answerFileChooser(u != null && "content".equals(u.getScheme()) ? new Uri[]{u} : null);
+        } else if (requestCode == REQ_AUTH) {
             authResult(resultCode == RESULT_OK);
         } else if (requestCode == REQ_SAVE) {
             boolean ok = false;

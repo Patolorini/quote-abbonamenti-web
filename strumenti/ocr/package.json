@@ -1,0 +1,16 @@
+{
+  "name": "remabo-lettore-motori",
+  "private": true,
+  "description": "Genera i motori del lettore di ricevute (ocr/) da versioni fissate. Uso: npm ci && node genera.js",
+  "scripts": { "genera": "node genera.js" },
+  "devDependencies": {
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
+    "@tesseract.js-data/ita": "1.0.0",
+    "esbuild": "0.25.12",
+    "pdfjs-dist": "6.5.438",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "6.1.2"
+  }
+}

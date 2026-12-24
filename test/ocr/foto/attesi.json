@@ -1,0 +1,100 @@
+[
+ {
+  "file": "it-netflix__pulita.jpg",
+  "nome": "Netflix",
+  "importo": 18.9,
+  "ciclo": 1,
+  "giorno": 5
+ },
+ {
+  "file": "de-swisscom__pulita.jpg",
+  "nome": "Swisscom",
+  "importo": 65,
+  "ciclo": 1,
+  "giorno": 25
+ },
+ {
+  "file": "it-palestra__poco-storta.jpg",
+  "nome": "Palestra",
+  "importo": 89,
+  "ciclo": 1,
+  "giorno": 1
+ },
+ {
+  "file": "en-youtube__storta-10.jpg",
+  "nome": "YouTube Premium",
+  "importo": 17.9,
+  "ciclo": 1,
+  "giorno": 28
+ },
+ {
+  "file": "fr-ga__storta-10.jpg",
+  "nome": "Abbonamento generale",
+  "importo": 3995,
+  "ciclo": 12,
+  "giorno": 14
+ },
+ {
+  "file": "it-adobe__prospettiva.jpg",
+  "nome": "Adobe Creative Cloud",
+  "importo": 59.95,
+  "ciclo": 1,
+  "giorno": 16
+ },
+ {
+  "file": "fr-salt__prospettiva.jpg",
+  "nome": "Salt",
+  "importo": 39.95,
+  "ciclo": 1,
+  "giorno": 9
+ },
+ {
+  "file": "de-disney__poca-luce.jpg",
+  "nome": "Disney+",
+  "importo": 139.9,
+  "ciclo": 12,
+  "giorno": 3
+ },
+ {
+  "file": "fr-dazn__poca-luce.jpg",
+  "nome": "DAZN",
+  "importo": 29.9,
+  "ciclo": 1,
+  "giorno": 7
+ },
+ {
+  "file": "en-prime__lontana.jpg",
+  "nome": "Amazon Prime",
+  "importo": 69,
+  "ciclo": 12,
+  "giorno": 22
+ },
+ {
+  "file": "it-spotify__poco-storta__r90.jpg",
+  "nome": "Spotify",
+  "importo": 13.95,
+  "ciclo": 1,
+  "giorno": 12
+ },
+ {
+  "file": "de-icloud__pulita__r270.jpg",
+  "nome": "iCloud+",
+  "importo": 3,
+  "ciclo": 1,
+  "giorno": 18
+ },
+ {
+  "file": "it-palestra__pulita__r180.jpg",
+  "nome": "Palestra",
+  "importo": 89,
+  "ciclo": 1,
+  "giorno": 1
+ },
+ {
+  "file": "fr-ga__poco-storta__r180.jpg",
+  "nome": "Abbonamento generale",
+  "importo": 3995,
+  "ciclo": 12,
+  "giorno": 14
+ }
+]
