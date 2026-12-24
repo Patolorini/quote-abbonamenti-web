@@ -1,6 +1,6 @@
 # Remabo 4.1: leggere una ricevuta da foto o PDF
 
-Data: 2026-12-23. Stato: **in attesa di approvazione**.
+Data: 2026-12-23. Stato: **approvato dall'utente il 2026-12-24**, con due aggiunte (sezione "Foto illeggibile e dati mancanti") e la soglia della prova.
 Si appoggia alla 4.0 (`2026-12-14-inserimento-rapido-design.md`): stesso pannello, stesso lettore di testo, stesso modulo.
 
 ## Intento e perché
@@ -16,6 +16,12 @@ L'utente ha chiesto: nessun copia e incolla, su tutti i telefoni (iPhone 16, Sam
 4. Il testo letto compare nella casella (si può correggere) e l'app preme "Leggi" da sola: compare il riquadro "Ho trovato".
 5. Sotto il riquadro, se il testo viene da una foto: "Letto da una foto: controlla l'importo."
 6. "Usa questi dati" compila il modulo. **Salva** lo preme sempre l'utente.
+
+## Foto illeggibile e dati mancanti (richiesta dell'utente)
+
+**Foto illeggibile** (il lettore non trova né il nome né l'importo): avviso "Non riesco a leggere la foto: rifalla, più dritta, con più luce e da vicino." e pulsante "Scegli un'altra foto". La foto si rifà con la fotocamera del telefono: un pulsante "Scatta" dentro l'app chiederebbe un nuovo permesso su iPhone, quindi non c'è (scelta di chi scrive). Per un PDF illeggibile: "Non riesco a leggere il file: scegline un altro o compila a mano."
+
+**Dati mancanti** (foto, PDF e anche testo incollato): il riquadro "Ho trovato" dice cosa manca; dopo "Usa questi dati" il modulo si apre sulla **prima casella da riempire**, nell'ordine Nome, Costo, Periodo, "Dal giorno". Le caselle mancanti sono segnate con "Da compilare"; il segno sparisce quando si scrive o si cambia il valore. Conta come mancante: nome non trovato; importo non trovato o in valuta diversa da CHF; periodo non trovato e non dato dal catalogo; giorno non trovato. Se non manca niente, il fuoco va sul Costo come oggi.
 
 ## Obiettivi
 
@@ -78,7 +84,7 @@ Scelta dall'utente il 2026-12-23: **B**, perché vuole la lettura automatica anc
 **Errori da mostrare** (in chiaro, dentro il pannello): non riesco a leggere il testo (prova una foto più dritta e chiara, o incolla il testo); PDF protetto da password; formato non supportato; file troppo grande (oltre 20 MB); lettore non scaricato (sito senza rete al primo uso).
 
 **Primo passo del lavoro, prima di tutto il resto:** un APK di prova con il solo lettore, da installare sull'S24. Si installa **accanto** all'app vera (nome di pacchetto diverso, chiave usa e getta, stesse impostazioni della WebView), quindi non tocca i dati.
-**Soglia per andare avanti** (da confermare): su circa 10 ricevute vere dell'utente, comprese alcune di traverso, importo giusto in almeno 8 e in genere meno di 10 secondi l'una. Se non va, ci si ferma e si ridiscute.
+**Soglia per andare avanti** (confermata): su circa 10 ricevute vere dell'utente, comprese alcune di traverso, importo giusto in almeno 8 e in genere meno di 10 secondi l'una. Se non va, ci si ferma e si ridiscute.
 
 **Prove.** Una parte delle foto finte diventa prova fissa in `test/`: importo giusto in almeno 9 casi su 10. Ogni prova dura al massimo 5 minuti. Sull'iPhone le stesse foto nella CI.
 
