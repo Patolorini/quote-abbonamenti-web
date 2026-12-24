@@ -1,5 +1,5 @@
 // Prepara assets/www dell'APK di prova: index.html senza avviare l'app (servono solo le sue funzioni, leggiRicevuta compresa),
-// poi il lettore e la schermata di prova. Uso: node pagina.js <cartella assets/www>. L'index.html del repository non viene toccato.
+// poi il lettore e la schermata di prova (la stessa della pagina prova/ del sito). Uso: node pagina.js <cartella assets/www>. L'index.html del repository non viene toccato.
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "../.."), out = process.argv[2];
@@ -19,5 +19,5 @@ html = html.slice(0, da) + html.slice(a);
 cambia("</body>", '<script src="ocr/lettore.js"></script>\n<script src="schermata.js"></script>\n</body>');
 fs.mkdirSync(path.join(out, "ocr"), { recursive: true });
 fs.writeFileSync(path.join(out, "index.html"), html);
-fs.copyFileSync(path.join(__dirname, "schermata.js"), path.join(out, "schermata.js"));
+fs.copyFileSync(path.join(ROOT, "prova/schermata.js"), path.join(out, "schermata.js"));
 for (const f of ["lettore.js", "motore-foto.js", "motore-pdf.js", "LICENZE.md"]) fs.copyFileSync(path.join(ROOT, "ocr", f), path.join(out, "ocr", f));
