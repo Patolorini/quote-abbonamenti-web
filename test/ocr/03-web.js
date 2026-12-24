@@ -87,6 +87,8 @@ const istantanea = (p) => p.evaluate(async () => {
   await app.reload();
   await enter(app);
   await app.evaluate(() => navigator.serviceWorker.ready);
+  await app.reload(); // con il service worker ormai attivo la pagina ricaricata è di sicuro sotto il suo controllo
+  await enter(app);
   await app.waitForFunction(() => !!navigator.serviceWorker.controller);
   await app.waitForTimeout(500);
   const prima = await istantanea(app);
