@@ -448,6 +448,14 @@
     return buoni >= t.length * 0.6 && (buoni >= 40 || (buoni >= 10 && /\d[.,'’]\d\d/.test(t)));
   }
 
+  /** Dopo la pulizia non è rimasto quasi niente di scuro. */
+  function vuota(c) {
+    const p = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < p.length && n < 30; i += 4) if (p[i] < 128) n++;
+    return n < 30;
+  }
+
   async function leggiPdf(file, op) {
     op.avanza(0.03, "carico il lettore");
     await op.attendi(provaOperai(), 20000, "non-scaricato");
@@ -472,26 +480,26 @@
         const pagina = await op.attendi(doc.getPage(i), 30000, "illeggibile");
         pagine.push({ pagina, righe: await op.attendi(righePagina(pagina), 30000, "illeggibile") });
       }
-      if (pagine.some((p) => testoUtile(p.righe))) {
-        return { testo: pagine.flatMap((p) => p.righe).join("\n"), origine: "pdf-testo" };
-      }
-      // Solo immagini (una foto o una scansione dentro un PDF): la pagina si disegna e si legge come una foto.
-      op.avanza(0.15, "carico il lettore");
-      await motorePronto(op);
-      const righe = [], fetta = 0.83 / pagine.length;
-      for (let i = 0; i < pagine.length; i++) {
-        const { pagina } = pagine[i], uno = pagina.getViewport({ scale: 1 });
-        const vista = pagina.getViewport({ scale: Math.min(6, LATO_PDF / Math.max(uno.width, uno.height)) });
+      // Ogni pagina si decide da sé: il testo dove c'è; le altre (foto o scansioni, anche con un piccolo timbro di testo sopra)
+      // si disegnano e si leggono come una foto. Le righe restano nell'ordine delle pagine.
+      const daLeggere = pagine.filter((p) => !testoUtile(p.righe)), fetta = 0.83 / (daLeggere.length || 1);
+      let daFoto = false;
+      for (const [i, p] of daLeggere.entries()) {
+        const uno = p.pagina.getViewport({ scale: 1 });
+        const vista = p.pagina.getViewport({ scale: Math.min(6, LATO_PDF / Math.max(uno.width, uno.height)) });
         const c = tela(vista.width, vista.height);
-        await op.attendi(pagina.render({ canvas: c, viewport: vista, intent: "print" }).promise, 60000, "illeggibile");
+        await op.attendi(p.pagina.render({ canvas: c, viewport: vista, intent: "print" }).promise, 60000, "illeggibile");
         pulisci(c);
         await pausa(); op.controlla();
+        if (vuota(c)) { libera(c); continue; } // pagina bianca: niente da leggere
+        if (!daFoto) { op.avanza(0.15, "carico il lettore"); await motorePronto(op); daFoto = true; }
         const r = await leggiImmagine(c, op, 0.15 + fetta * i, 0.15 + fetta * (i + 1));
         libera(c);
-        righe.push(...r.righe);
+        if (r.righe.length) p.righe = r.righe; // se la lettura non trova niente resta il poco testo della pagina
       }
+      const righe = pagine.flatMap((p) => p.righe);
       if (!righe.length) throw errore("illeggibile", "nessuna scritta riconosciuta nelle pagine");
-      return { testo: righe.join("\n"), origine: "pdf-foto" };
+      return { testo: righe.join("\n"), origine: daFoto ? "pdf-foto" : "pdf-testo" };
     } finally {
       if (compito) compito.destroy().catch(() => {});
       // il lavoratore si spegne dopo che pdf.js ha chiuso i suoi canali

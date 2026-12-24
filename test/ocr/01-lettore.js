@@ -40,6 +40,15 @@ async function pdfPagine(browser, n) {
   return pdf.toString("base64");
 }
 
+/** Un PDF con una pagina per ogni pezzo di HTML, fatto con Chromium. */
+async function pdfMisto(browser, pagine) {
+  const c = await browser.newContext(), p = await c.newPage();
+  await p.setContent("<meta charset=utf-8><body style='margin:0'>" + pagine.map((h, i) => `<div style="${i ? "break-before:page;" : ""}height:1080px;overflow:hidden;font:16px Arial">${h}</div>`).join(""));
+  const pdf = await p.pdf({ format: "A4" });
+  await c.close();
+  return pdf.toString("base64");
+}
+
 /** PDF protetto da password: basta un dizionario /Encrypt che la password vuota non apre. */
 function pdfProtetto() {
   const hex = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
@@ -120,6 +129,22 @@ const ingrandita = (nome, w, h) => `async () => { const img = new Image(); img.s
   }
   const tante = await leggi(page, { b64: await pdfPagine(browser, 5) });
   check("PDF di 5 pagine: si leggono solo le prime 3", !tante.codice && /numero 3 /.test(tante.testo) && !/numero 4 /.test(tante.testo), tante.codice || tante.testo);
+
+  // PDF misti: ogni pagina si decide da sé (scansione da leggere come foto, testo da prendere com'è), nell'ordine delle pagine
+  const scansione = `<img style="display:block;width:750px" src="data:image/jpeg;base64,${b64("it-netflix__pulita.jpg")}">`;
+  const condizioni = `<p style="padding:40px">Condizioni generali di contratto.<br>La disdetta va comunicata per iscritto entro la scadenza.<br>Spese di sollecito: CHF 5.00</p>`;
+  for (const [nome, pagine, ordine] of [
+    ["scansione, poi condizioni in testo", [scansione, condizioni], /netflix[\s\S]*Condizioni generali/i],
+    ["condizioni in testo, poi scansione", [condizioni, scansione], /Condizioni generali[\s\S]*netflix/i],
+    ["scansione con un piccolo timbro di testo, poi condizioni", [scansione + `<p style="margin:8px">Scansionato con CamScanner</p>`, condizioni], /netflix[\s\S]*Condizioni generali/i],
+  ]) {
+    const r = await leggi(page, { b64: await pdfMisto(browser, pagine) });
+    check(`PDF misto (${nome}): letta anche la scansione, pagine in ordine`, !r.codice && r.origine === "pdf-foto" && r.letto.importo === 18.9 && ordine.test(r.testo) && /Spese di sollecito: CHF 5\.00/.test(r.testo), r.codice ? r.codice + " " + r.dettaglio : [r.origine, r.testo]);
+  }
+  const bianca = await leggi(page, { b64: await pdfMisto(browser, [condizioni, ""]) });
+  check("PDF di testo con una pagina bianca in coda: resta pdf-testo", !bianca.codice && bianca.origine === "pdf-testo" && /Condizioni generali/.test(bianca.testo), bianca.codice || [bianca.origine, bianca.testo]);
+  const fermato = await leggi(page, { b64: await pdfMisto(browser, [condizioni, scansione, scansione]), annulla: 250 });
+  check("PDF misto annullato: annullato e in fretta", fermato.codice === "annullato" && fermato.ms < 1750, [fermato.codice || fermato.origine, fermato.ms]);
 
   // ---- errori
   const errore = async (nome, o, codice) => { const r = await leggi(page, o); eq(nome, r.codice || r.testo, codice); return r; };
