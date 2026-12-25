@@ -46,10 +46,11 @@
 - [ ] Tradurre anche "Nessuna app per scegliere un file" (prova `test/android/lingue.js` oggi rossa).
 - [ ] Versione 4.0.1, `quote-v43`, APK ricostruito e verificato con `apk-check.py`; suite esistenti verdi (salvo le 4 note); commit.
 
-### Task 2: Video tutorial in cinque lingue
-**Files:** Modify: `video/registra.js`, `video/studio.html`, `index.html`, `android/progetto/build.sh`, `android/QuoteAbbonamenti.apk`, `tutorial.mp4`, `README.md`; Create: `tutorial-en.mp4`, `tutorial-de.mp4`, `tutorial-fr.mp4`, `tutorial-es.mp4`; Test: `test/funzionali/21-video-lingue.js`
+### Task 2: Traduzioni del video tutorial (en, de, fr, es)
+Richiesta dell'utente: **il video italiano resta com'è** (`tutorial.mp4` non si registra di nuovo e non si modifica); le altre lingue sono quello stesso video tradotto.
+**Files:** Modify: `video/registra.js`, `video/studio.html`, `index.html`, `android/progetto/build.sh`, `android/QuoteAbbonamenti.apk`, `README.md`; Create: `tutorial-en.mp4`, `tutorial-de.mp4`, `tutorial-fr.mp4`, `tutorial-es.mp4`; Test: `test/funzionali/21-video-lingue.js`
 **Interfaces (Produces):** `tutorial.mp4` (italiano) e `tutorial-<en|de|fr|es>.mp4`; l'app apre quello della lingua in uso.
 - [ ] Prova: con ogni lingua il tutorial apre il file giusto ed esiste; FAIL prima.
-- [ ] Registrazione per lingua: app e scritte del video nella stessa lingua (de senza ß), stessa trama e durata di oggi (circa 2 minuti), ogni file al massimo circa 2,5 MB.
+- [ ] Registrazione di en, de, fr, es con la stessa scaletta del video italiano: stesse scene, stessi tempi e durata; app e scritte nella lingua (de senza ß); ogni file al massimo circa 2,5 MB.
 - [ ] Guardare fotogrammi di ogni lingua: nessuna scritta tagliata o in italiano rimasta.
 - [ ] APK con i cinque video, `apk-check` verde; commit.
