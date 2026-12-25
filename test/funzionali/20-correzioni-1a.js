@@ -363,6 +363,16 @@ blocco(6, "Rinomina: stessa persona o nuova?", async (b, url) => {
   await tocca("Continua");
   L.eq("6u: e infatti il numero di Marco non passa", (await L.S(p)).contacts, { marco: M });
 
+  // senza storico ma il vecchio nome è anche in un altro abbonamento: è un'altra persona, il numero resta suo
+  const altrove = coppia({ start: [2026, 11, 25], contacts: { marco: M } });
+  altrove.subs[1].members = [{ name: "Marco", share: 5 }]; altrove.subs.push(SUB({ id: "d", name: "Disney+", total: 12, members: [{ name: "Luca", share: 6 }], start: [2026, 11, 1] }));
+  await L.seedAndReload(p, altrove); await rinomina(p, 0, "Sara"); await p.waitForTimeout(400);
+  L.eq("6u: senza storico, vecchio nome usato altrove: il nome nuovo non prende il numero", [await sheetOpen(p), (await L.S(p)).subs[0].members[0].name, (await L.S(p)).contacts], [false, "Sara", { marco: M }]);
+  await L.seedAndReload(p, altrove); await rinomina(p, 0, "Luca"); await p.waitForTimeout(400);
+  L.check("6u: idem verso un nome già usato: l'avviso dice 'Luca resta senza numero'", /Luca resta senza numero\./.test(await corpo()) && !/prende il numero/.test(await corpo()), await corpo());
+  await tocca("Continua");
+  L.eq("6u: e il numero resta solo a Marco", (await L.S(p)).contacts, { marco: M });
+
   // stesso numero scritto in due modi e nessun altro abbonamento: niente da dire
   const stesso = coppia({ contacts: { marco: "079 111 11 11", luca: M } }); stesso.subs.pop();
   await L.seedAndReload(p, stesso); await rinomina(p, 0, "Luca"); await tocca("La stessa persona");

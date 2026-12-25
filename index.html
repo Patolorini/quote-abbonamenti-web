@@ -4715,8 +4715,8 @@ function editSub(sub) {
       if (same === true) righe.push(T("Mesi pagati e arretrati di {0} in questo abbonamento passano a {1}.", before, after));
       else if (same === false) righe.push(T("I mesi passati restano a {0}.", before));
       if (suo) { righe.push(T("Si usa il numero di {0}: {1}.", after, suo)); if (mio && otherNumber(x)) righe.push(T("Il numero di {0} ({1}) resta salvato e non passa a {2}.", before, mio, after)); }
-      else { // senza domanda il numero si copia solo come lo fa il salvataggio: non se il nome nuovo era di un'altra riga di qui, o se il vecchio resta
-        const copied = same === true || (same === undefined && !cur.members.some((m) => personKey(m.name) === nk) && !d.members.some((m) => personKey(m.name) === x._k));
+      else { // senza domanda il numero si copia solo come lo fa il salvataggio: non se il nome nuovo era di un'altra riga di qui, o se il vecchio resta qui o altrove
+        const copied = same === true || (same === undefined && !cur.members.some((m) => personKey(m.name) === nk) && !d.members.some((m) => personKey(m.name) === x._k) && !placesOf(x._k).length);
         righe.push(mio && copied ? T("{0} prende il numero di {1}: {2}.", after, before, mio) : T("{0} resta senza numero.", after));
       }
       for (const riga of righe) body.append(el("div", "secfoot", riga));
@@ -4777,7 +4777,8 @@ function editSub(sub) {
           const mem = new Set(terms(out, mk).members.map((y) => personKey(y.name))), from = `${out.id}|${ok}`, to = `${out.id}|${nk}`;
           if (mem.has(nk) && !mem.has(ok) && S.payments[mk][from] && !S.payments[mk][to]) { S.payments[mk][to] = S.payments[mk][from]; delete S.payments[mk][from]; }
         }
-        if (scelte.get(renameKey(x)) !== false && S.contacts[ok] && !S.contacts[nk]) S.contacts[nk] = S.contacts[ok]; // una persona nuova non eredita mai il numero
+        // il numero segue il nome solo per un refuso: mai a una persona nuova, né se il vecchio nome sta in un altro abbonamento (è un'altra persona)
+        if (scelte.get(renameKey(x)) !== false && !placesOf(ok).length && S.contacts[ok] && !S.contacts[nk]) S.contacts[nk] = S.contacts[ok];
       }
     }
     if (rem.on) {
