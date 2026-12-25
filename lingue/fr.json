@@ -512,5 +512,17 @@
   "È l'ultimo promemoria: l'abbonamento sta per scadere.": "C'est le dernier rappel : l'abonnement va bientôt se terminer.",
   "È una prova gratuita": "C'est un essai gratuit",
   "‹ Indietro": "‹ Retour",
-  "Ripristina": "Rétablir"
+  "Ripristina": "Rétablir",
+  "Nome già usato": "Nom déjà utilisé",
+  "{0} c'è già in {1}: diventano una persona sola.": "{0} est déjà dans {1} : les deux deviennent une seule personne.",
+  "C'è già un numero salvato per {0}.": "Un numéro est déjà enregistré pour {0}.",
+  "Mesi pagati e arretrati di {0} in questo abbonamento passano a {1}.": "Les mois payés et les mois passés impayés de {0} dans cet abonnement passent à {1}.",
+  "I mesi passati restano a {0}.": "Les mois passés restent à {0}.",
+  "Si usa il numero di {0}: {1}.": "C'est le numéro de {0} qui est utilisé : {1}.",
+  "Il numero di {0} ({1}) resta salvato e non passa a {2}.": "Le numéro de {0} ({1}) reste enregistré et ne passe pas à {2}.",
+  "{0} prende il numero di {1}: {2}.": "{0} reprend le numéro de {1} : {2}.",
+  "{0} resta senza numero.": "{0} reste sans numéro.",
+  "La stessa persona: mesi pagati e arretrati passano a {0}.": "La même personne : les mois payés et les mois passés impayés passent à {0}.",
+  "Continua": "Continuer",
+  "Cambia nome": "Changer le nom"
 }

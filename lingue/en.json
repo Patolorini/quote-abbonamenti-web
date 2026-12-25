@@ -512,5 +512,17 @@
   "È l'ultimo promemoria: l'abbonamento sta per scadere.": "It's the last reminder: the subscription is about to end.",
   "È una prova gratuita": "It's a free trial",
   "‹ Indietro": "‹ Back",
-  "Ripristina": "Undo"
+  "Ripristina": "Undo",
+  "Nome già usato": "Name already used",
+  "{0} c'è già in {1}: diventano una persona sola.": "{0} is already in {1}: they become one person.",
+  "C'è già un numero salvato per {0}.": "There is already a saved number for {0}.",
+  "Mesi pagati e arretrati di {0} in questo abbonamento passano a {1}.": "{0}'s paid months and past unpaid months in this subscription move to {1}.",
+  "I mesi passati restano a {0}.": "Past months stay with {0}.",
+  "Si usa il numero di {0}: {1}.": "The number used is {0}'s: {1}.",
+  "Il numero di {0} ({1}) resta salvato e non passa a {2}.": "{0}'s number ({1}) stays saved and does not move to {2}.",
+  "{0} prende il numero di {1}: {2}.": "{0} gets {1}'s number: {2}.",
+  "{0} resta senza numero.": "{0} has no number.",
+  "La stessa persona: mesi pagati e arretrati passano a {0}.": "The same person: paid months and past unpaid months move to {0}.",
+  "Continua": "Continue",
+  "Cambia nome": "Change the name"
 }

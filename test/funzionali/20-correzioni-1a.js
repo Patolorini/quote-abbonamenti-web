@@ -264,6 +264,7 @@ blocco(6, "Rinomina: stessa persona o nuova?", async (b, url) => {
   if (await scelta(p, "Una persona nuova").count()) await scelta(p, "Una persona nuova").click();
   st = await L.S(p);
   L.check("6: persona nuova: i mesi pagati restano al vecchio nome", !!st.payments["2026-10"]["n|gulia"] && !st.payments["2026-10"]["n|giulia"], st.payments);
+  L.eq("6: persona nuova: il numero resta al vecchio nome, la nuova non lo eredita", st.contacts, { gulia: "079 111 22 33" });
   await L.tab(p, "Questo mese"); t = await L.txt(p);
   L.check("6: persona nuova: Gulia tiene l'arretrato di novembre", /Gulia\s*1 mese arretrato/.test(t) && /Giulia/.test(t), t);
 
@@ -283,6 +284,89 @@ blocco(6, "Rinomina: stessa persona o nuova?", async (b, url) => {
   await rinomina(p, 0, "Giulia");
   st = await L.S(p);
   L.eq("6: senza mesi pagati né arretrati: salva subito, come prima", [await sheetOpen(p), st.subs[0].members[0].name], [false, "Giulia"]);
+  L.eq("6: correzione di un refuso senza storico: il numero segue il nome", st.contacts.giulia, "079 111 22 33");
+
+  // il nome nuovo è già di un'altra persona: si dice prima di salvare
+  const M = "+41791111111", N = "+41792222222";
+  const coppia = (o = {}) => L.base({
+    subs: [SUB({ id: "n", name: "Netflix", total: 20, members: [{ name: "Marco", share: 10 }], start: o.start || [2026, 9, 1] }),
+      SUB({ id: "s", name: "Spotify", total: 20, members: [{ name: "Luca", share: 5 }], start: [2026, 11, 1] })],
+    contacts: o.contacts || { marco: M, luca: N },
+  });
+  const corpo = () => p.innerText("#shBody").catch(() => "");
+  const titolo = () => p.innerText("#shTitle");
+  const tocca = async (testo) => { await p.waitForTimeout(400); if (await scelta(p, testo).count()) await scelta(p, testo).click(); await p.waitForTimeout(400); };
+
+  // stessa persona
+  await L.seedAndReload(p, coppia()); await rinomina(p, 0, "Luca"); await p.waitForTimeout(400);
+  L.check("6u: la domanda non promette il numero di Marco quando Luca ha il suo", !/numero passano/.test(await corpo()) && /arretrati passano a Luca/.test(await corpo()), await corpo());
+  await tocca("La stessa persona");
+  t = await corpo();
+  L.check("6u: stessa persona: avviso che Luca c'è già in Spotify, con il suo numero", (await sheetOpen(p)) && /Luca c'è già in Spotify: diventano una persona sola\./.test(t) && t.includes(`Si usa il numero di Luca: ${N}.`) && t.includes(`Il numero di Marco (${M}) resta salvato`) && /Mesi pagati e arretrati di Marco in questo abbonamento passano a Luca\./.test(t), t);
+  L.eq("6u: con l'avviso aperto non è ancora salvato niente", [(await L.S(p)).subs[0].members[0].name, (await L.S(p)).contacts], ["Marco", { marco: M, luca: N }]);
+  const alti = await p.evaluate(() => [...document.querySelectorAll("#shBody button")].map((b) => b.getBoundingClientRect().height));
+  L.check("6u: tutti i pulsanti dell'avviso sono alti almeno 40 px", alti.length >= 3 && alti.every((h) => h >= 40), alti);
+  if (await scelta(p, "Cambia nome").count()) {
+    await tocca("Cambia nome");
+    L.eq("6u: 'Cambia nome' torna al modulo senza salvare", [await sheetOpen(p), await names(p).first().inputValue(), (await L.S(p)).subs[0].members[0].name], [true, "Luca", "Marco"]);
+    await p.click("#shSave"); await p.waitForTimeout(400);
+    L.check("6u: dopo essere tornati indietro la domanda si rifà", (await scelta(p, "La stessa persona").count()) === 1, await corpo());
+    await tocca("La stessa persona");
+    await p.click("#pannelloIndietro"); await p.waitForTimeout(400); await p.click("#shSave"); await p.waitForTimeout(400);
+    L.check("6u: anche dopo '‹ Indietro' la domanda si rifà", (await scelta(p, "La stessa persona").count()) === 1, await corpo());
+    await tocca("La stessa persona");
+  }
+  await tocca("Continua");
+  st = await L.S(p);
+  L.eq("6u: confermato: salvato, nessun numero cancellato", [await sheetOpen(p), st.subs[0].members[0].name, st.contacts], [false, "Luca", { marco: M, luca: N }]);
+
+  // persona nuova: entra comunque nel Luca che c'è già
+  await L.seedAndReload(p, coppia()); await rinomina(p, 0, "Luca"); await tocca("Una persona nuova");
+  t = await corpo();
+  L.check("6u: persona nuova: stesso avviso, e dice che i mesi passati restano a Marco", /Luca c'è già in Spotify/.test(t) && /I mesi passati restano a Marco\./.test(t) && t.includes(`Si usa il numero di Luca: ${N}.`), t);
+  await tocca("Continua");
+  st = await L.S(p);
+  L.eq("6u: persona nuova confermata: numeri invariati", [await sheetOpen(p), st.contacts], [false, { marco: M, luca: N }]);
+  L.check("6u: persona nuova: l'arretrato resta a Marco", await p.evaluate(() => arrearsBefore(2026, 11).has("marco") && !arrearsBefore(2026, 11).has("luca")));
+
+  // senza storico: nessuna domanda, ma l'avviso sì
+  await L.seedAndReload(p, coppia({ start: [2026, 11, 25] })); await rinomina(p, 0, "Luca"); await p.waitForTimeout(400);
+  t = await corpo();
+  L.check("6u: senza storico: avviso comunque, senza domanda", (await sheetOpen(p)) && (await titolo()) === "Nome già usato" && /Luca c'è già in Spotify/.test(t) && !/mesi passati/i.test(t), t);
+  await tocca("Continua");
+  L.eq("6u: senza storico confermato: numeri invariati", (await L.S(p)).contacts, { marco: M, luca: N });
+
+  // l'altro Luca non ha un numero: il testo dice quello che succede davvero
+  await L.seedAndReload(p, coppia({ contacts: { marco: M } })); await rinomina(p, 0, "Luca"); await tocca("La stessa persona");
+  L.check("6u: Luca senza numero, stessa persona: 'Luca prende il numero di Marco'", (await corpo()).includes(`Luca prende il numero di Marco: ${M}.`), await corpo());
+  await tocca("Continua");
+  L.eq("6u: il numero è passato a Luca", (await L.S(p)).contacts, { luca: M });
+  await L.seedAndReload(p, coppia({ contacts: { marco: M } })); await rinomina(p, 0, "Luca"); await tocca("Una persona nuova");
+  L.check("6u: Luca senza numero, persona nuova: 'Luca resta senza numero'", /Luca resta senza numero\./.test(await corpo()), await corpo());
+  await tocca("Continua");
+  L.eq("6u: persona nuova: il numero di Marco non passa", (await L.S(p)).contacts, { marco: M });
+  await L.seedAndReload(p, coppia({ start: [2026, 11, 25], contacts: { marco: M } })); await rinomina(p, 0, "Luca"); await p.waitForTimeout(400);
+  L.check("6u: Luca senza numero, senza storico: avviso che prende il numero di Marco", (await corpo()).includes(`Luca prende il numero di Marco: ${M}.`), await corpo());
+
+  // solo un numero salvato con quel nome (nessun altro abbonamento)
+  const orfano = coppia(); orfano.subs.pop();
+  await L.seedAndReload(p, orfano); await rinomina(p, 0, "Luca"); await tocca("La stessa persona");
+  L.check("6u: numero già salvato con quel nome: avviso", /C'è già un numero salvato per Luca\./.test(await corpo()) && !/Spotify/.test(await corpo()), await corpo());
+  await tocca("Continua");
+  L.eq("6u: numeri diversi: restano tutti e due", (await L.S(p)).contacts, { marco: M, luca: N });
+
+  // senza storico, nome di una riga appena tolta dallo stesso abbonamento: qui il numero non si copia, e il testo deve dirlo
+  const tolta = coppia({ start: [2026, 11, 25], contacts: { marco: M } }); tolta.subs.pop(); tolta.subs[0].members.push({ name: "Luca", share: 5 });
+  await L.seedAndReload(p, tolta); await editSub(p, "Netflix");
+  await p.locator('#shBody button[aria-label="Rimuovi persona"]').nth(1).click(); await names(p).first().fill("Luca"); await p.click("#shSave"); await p.waitForTimeout(400);
+  L.check("6u: nome di una riga tolta qui: 'Luca resta senza numero'", /Luca c'è già in Netflix/.test(await corpo()) && /Luca resta senza numero\./.test(await corpo()), await corpo());
+  await tocca("Continua");
+  L.eq("6u: e infatti il numero di Marco non passa", (await L.S(p)).contacts, { marco: M });
+
+  // stesso numero scritto in due modi e nessun altro abbonamento: niente da dire
+  const stesso = coppia({ contacts: { marco: "079 111 11 11", luca: M } }); stesso.subs.pop();
+  await L.seedAndReload(p, stesso); await rinomina(p, 0, "Luca"); await tocca("La stessa persona");
+  L.eq("6u: stesso numero: salva senza avvisi", [await sheetOpen(p), (await L.S(p)).contacts], [false, { luca: M }]);
   L.check("6: nessun errore in console", p.errors.length === 0, p.errors);
 });
 

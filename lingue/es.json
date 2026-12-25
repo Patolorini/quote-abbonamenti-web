@@ -512,5 +512,17 @@
   "È l'ultimo promemoria: l'abbonamento sta per scadere.": "Es el último recordatorio: la suscripción está a punto de terminar.",
   "È una prova gratuita": "Es una prueba gratuita",
   "‹ Indietro": "‹ Atrás",
-  "Ripristina": "Deshacer"
+  "Ripristina": "Deshacer",
+  "Nome già usato": "Nombre ya usado",
+  "{0} c'è già in {1}: diventano una persona sola.": "{0} ya está en {1}: pasan a ser una sola persona.",
+  "C'è già un numero salvato per {0}.": "Ya hay un número guardado para {0}.",
+  "Mesi pagati e arretrati di {0} in questo abbonamento passano a {1}.": "Los meses pagados y los anteriores sin pagar de {0} en esta suscripción pasan a {1}.",
+  "I mesi passati restano a {0}.": "Los meses anteriores quedan con {0}.",
+  "Si usa il numero di {0}: {1}.": "Se usa el número de {0}: {1}.",
+  "Il numero di {0} ({1}) resta salvato e non passa a {2}.": "El número de {0} ({1}) queda guardado y no pasa a {2}.",
+  "{0} prende il numero di {1}: {2}.": "{0} recibe el número de {1}: {2}.",
+  "{0} resta senza numero.": "{0} queda sin número.",
+  "La stessa persona: mesi pagati e arretrati passano a {0}.": "La misma persona: los meses pagados y los anteriores sin pagar pasan a {0}.",
+  "Continua": "Continuar",
+  "Cambia nome": "Cambiar el nombre"
 }
