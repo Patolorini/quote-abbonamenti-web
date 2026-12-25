@@ -63,7 +63,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   // --- arretrati: sub creato a gennaio, nessun pagamento
   p = await L.open(b, url, { time: "2026-06-15T10:00:00", seed: mk({}, [L.sub({ id: "n", name: "Netflix", total: 20, members: [{ name: "Marco", share: 10 }], createdAt: D(2026, 0, 1) })]) });
   t = await L.txt(p);
-  L.check("arretrati: '5 mesi arretrati · CHF 50.00' (gen-mag) + giugno", /5 mesi arretrati · CHF 60\.00/.test(t), t.slice(0, 400));
+  L.check("arretrati: '5 mesi arretrati · CHF 50.00' (solo i mesi passati, senza giugno)", /5 mesi arretrati · CHF 50\.00/.test(t), t.slice(0, 400));
   L.check("arretrati: riga riepilogo 'dai mesi passati'", /CHF 50\.00 dai mesi passati/.test(t), t.slice(0, 300));
   await p.click(".pastdrop"); L.check("menu a tendina mesi passati si apre", (await p.locator(".row.indent").count()) === 5);
   await p.locator('.row.indent .ck').first().click(); L.check("pagare un mese passato lo toglie dall'elenco", (await p.locator(".row.indent").count()) === 4);

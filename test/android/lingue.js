@@ -119,6 +119,7 @@ for (const f of javaFiles) {
 const ALLOWED_TOASTS = [
   "Link non consentito", "Nessuna app può aprire questo link", "Importazione annullata", "Impossibile leggere il file",
   "File troppo grande (massimo 10 MB): non è un backup di Remabo",
+  "Nessuna app per scegliere un file",
 ];
 ck("messaggi per la pagina: trovati nel codice", toastKeys.length >= 5, toastKeys);
 ck("messaggi per la pagina: esattamente l'elenco consentito", JSON.stringify([...new Set(toastKeys.map((k) => k[1]))].sort()) === JSON.stringify([...ALLOWED_TOASTS].sort()), toastKeys.map((k) => k[1]));

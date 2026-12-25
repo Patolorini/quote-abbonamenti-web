@@ -278,6 +278,10 @@ html.privacy body { background: var(--bg) }
 .savewarn { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); background: #B3261E; color: #fff; font-size: .86rem; line-height: 1.35; padding: 10px 12px; border-radius: 12px; z-index: 60; box-shadow: 0 4px 16px rgb(0 0 0 / .3) }
 .savewarn[hidden] { display: none }
 .savewarn button { margin-top: 6px; display: block; background: #fff; color: #B3261E; border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 700 }
+.toast[hidden] { display: none }
+.toast.annullabile { display: flex; align-items: center; gap: 12px; width: max-content; border-radius: 16px; padding: 6px 6px 6px 16px; text-align: left }
+.toast.annullabile span { min-width: 0 }
+.toast.annullabile button { flex: none; min-height: 44px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; font-weight: 800; cursor: pointer }
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); font-size: .88rem; padding: 9px 16px; border-radius: 999px; z-index: 40; max-width: calc(100% - 32px); text-align: center }
 
 /* schermata di accesso */
@@ -617,6 +621,7 @@ en:{
 "Ancora da incassare: {0}":"Still to collect: {0}",
 "Ancora niente da mostrare":"Nothing to show yet",
 "Anno":"Year",
+"Anno non valido: scegli un anno tra {0} e {1}.":"Invalid year: choose a year between {0} and {1}.",
 "Annulla":"Cancel",
 "Apri l'app per i dettagli e per disdire in tempo.":"Open the app for details and to cancel in time.",
 "Apri l'app per i dettagli.":"Open the app for details.",
@@ -697,6 +702,7 @@ en:{
 "Dati aggiornati da un'altra scheda":"Data updated from another tab",
 "Dati cancellati":"Data erased",
 "Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni":"Sample data loaded: you can edit or erase it in Settings",
+"Dati ripristinati":"Data restored",
 "Del colore":"Tinted",
 "Dito":"Finger",
 "Dividi in parti uguali (te incluso)":"Split equally (including you)",
@@ -728,6 +734,7 @@ en:{
 "Grafite":"Graphite",
 "Guarda di nuovo":"Watch again",
 "Guarda il video tutorial":"Watch the video tutorial",
+"Hai cambiato «{0}» in «{1}». È la stessa persona o una nuova?":"You changed “{0}” to “{1}”. Is it the same person or a new one?",
 "Hanno pagato tutti":"Everyone has paid",
 "Ho trovato:":"I found:",
 "I codici non coincidono: riprova.":"The passcodes don't match: try again.",
@@ -796,6 +803,8 @@ en:{
 "La prova finisce {0}. Ti avviso {1}, così puoi disdire se non ti interessa.":"The trial ends on {0}. I'll let you know on {1}, so you can cancel if you're not interested.",
 "La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.":"The share is split into monthly installments, rounded to 5 cents; the last installment of the period corrects the difference.",
 "La scadenza per pagare è il giorno del promemoria.":"The due date for paying is the reminder day.",
+"La stessa persona":"The same person",
+"La stessa persona: mesi pagati, arretrati e numero passano a {0}.":"The same person: paid months, past unpaid months and number move to {0}.",
 "La tua parte":"Your share",
 "La tua parte è zero: paghi tutto con gli altri.":"Your share is zero: everyone else pays it all.",
 "La tua parte ≈ {0} al mese":"Your share ≈ {0} per month",
@@ -815,6 +824,7 @@ en:{
 "Lo trovi e lo modifichi anche in Promemoria.":"You can also find and edit it in Reminders.",
 "Lunedì dopo":"Monday after",
 "Mai":"Never",
+"Manca il nome per la quota di {0}":"A name is missing for the share of {0}",
 "Mancante":"Missing",
 "Mare":"Sea",
 "Mattina 08:00":"Morning 08:00",
@@ -840,6 +850,7 @@ en:{
 "Nessun promemoria":"No reminders",
 "Nessun servizio trovato":"No service found",
 "Nessun sollecito: ricevi solo il promemoria.":"No nudge: you only get the reminder.",
+"Nessuna app per scegliere un file":"No app to choose a file",
 "Nessuna app può aprire questo link":"No app can open this link",
 "Nessuna quota":"No shares",
 "Nessuno":"None",
@@ -918,6 +929,7 @@ en:{
 "Rinnovo e disdetta":"Renewal and cancellation",
 "Ripeti il codice":"Repeat the passcode",
 "Ripetizione":"Repeat",
+"Ripristina":"Undo",
 "Rosa":"Pink",
 "Rosso":"Red",
 "SMS a {0}":"SMS to {0}",
@@ -955,6 +967,7 @@ en:{
 "Sostituisci":"Replace",
 "Statistiche":"Statistics",
 "Stelle":"Stars",
+"Stessa persona?":"Same person?",
 "Su misura":"Custom",
 "Subito":"Instant",
 "Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app.":"Notifications don't arrive on the web: you can see due dates and late payments by opening the app.",
@@ -989,6 +1002,8 @@ en:{
 "Un giorno in meno":"One fewer day",
 "Un giorno in più":"One more day",
 "Un video di meno di due minuti che spiega come usare l'app.":"A video under two minutes long that explains how to use the app.",
+"Una persona nuova":"A new person",
+"Una persona nuova: i mesi passati restano a {0}.":"A new person: past months stay with {0}.",
 "Una prova gratuita finisce {0}":"A free trial ends {0}",
 "Una rata al mese":"Monthly installments",
 "Una volta: {0} alle {1}":"Once: {0} at {1}",
@@ -1006,6 +1021,8 @@ en:{
 "al trimestre":"per quarter",
 "all'anno":"per year",
 "c'è un altro promemoria":"there's another reminder",
+"dal {0}":"from {0}",
+"dall'{0}":"from {0}",
 "data sconosciuta":"unknown date",
 "domani":"tomorrow",
 "entro {0}":"by {0}",
@@ -1038,6 +1055,7 @@ en:{
 "{0} all'anno":"{0} per year",
 "{0} attivata":"{0} turned on",
 "{0} attivato":"{0} turned on",
+"{0} c'è già in questo abbonamento: usa un nome diverso.":"{0} is already in this subscription: use a different name.",
 "{0} compare due volte: usa nomi diversi.":"{0} appears twice: use different names.",
 "{0} dai mesi passati":"{0} from past months",
 "{0} di {1}":"{0} of {1}",
@@ -1072,6 +1090,7 @@ en:{
 "{0} · rinnovo {1}":"{0} · renews {1}",
 "{0} · tua {1}":"{0} · your {1}",
 "{0}: colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato \"Riduci movimento\".":"{0}: colors, animated background and themed subscription icons. The animations stop if you've turned on “Reduce motion” on your phone.",
+"{0}: manca la quota. Scrivila o togli la persona.":"{0}: the share is missing. Enter it or remove the person.",
 "{0}: {1} di {2} pagato":"{0}: {1} of {2} paid",
 "{0}: {1} pagato":"{0}: {1} paid",
 "È l'ultimo promemoria: l'abbonamento sta per scadere.":"It's the last reminder: the subscription is about to end.",
@@ -1118,6 +1137,7 @@ de:{
 "Ancora da incassare: {0}":"Noch offen: {0}",
 "Ancora niente da mostrare":"Noch nichts zu sehen",
 "Anno":"Jahr",
+"Anno non valido: scegli un anno tra {0} e {1}.":"Ungültiges Jahr: wähle ein Jahr zwischen {0} und {1}.",
 "Annulla":"Abbrechen",
 "Apri l'app per i dettagli e per disdire in tempo.":"Öffne die App für Details und um rechtzeitig zu kündigen.",
 "Apri l'app per i dettagli.":"Öffne die App für Details.",
@@ -1198,6 +1218,7 @@ de:{
 "Dati aggiornati da un'altra scheda":"Daten von einem anderen Tab aktualisiert",
 "Dati cancellati":"Daten gelöscht",
 "Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni":"Beispieldaten geladen: Du kannst sie in den Einstellungen bearbeiten oder löschen",
+"Dati ripristinati":"Daten wiederhergestellt",
 "Del colore":"Eingefärbt",
 "Dito":"Finger",
 "Dividi in parti uguali (te incluso)":"Zu gleichen Teilen aufteilen (du inklusive)",
@@ -1229,6 +1250,7 @@ de:{
 "Grafite":"Graphit",
 "Guarda di nuovo":"Nochmals ansehen",
 "Guarda il video tutorial":"Video-Anleitung ansehen",
+"Hai cambiato «{0}» in «{1}». È la stessa persona o una nuova?":"Du hast «{0}» in «{1}» geändert. Ist es dieselbe Person oder eine neue?",
 "Hanno pagato tutti":"Alle haben bezahlt",
 "Ho trovato:":"Gefunden:",
 "I codici non coincidono: riprova.":"Die Codes stimmen nicht überein: Versuch es nochmals.",
@@ -1297,6 +1319,8 @@ de:{
 "La prova finisce {0}. Ti avviso {1}, così puoi disdire se non ti interessa.":"Die Testphase endet am {0}. Ich sage dir am {1} Bescheid, damit du kündigen kannst, wenn es dich nicht interessiert.",
 "La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.":"Der Anteil wird in monatliche Raten aufgeteilt, auf 5 Rappen gerundet; die letzte Rate der Periode gleicht die Differenz aus.",
 "La scadenza per pagare è il giorno del promemoria.":"Die Fälligkeit zum Bezahlen ist der Tag der Erinnerung.",
+"La stessa persona":"Dieselbe Person",
+"La stessa persona: mesi pagati, arretrati e numero passano a {0}.":"Dieselbe Person: bezahlte Monate, offene frühere Monate und Nummer gehen an {0}.",
 "La tua parte":"Dein Anteil",
 "La tua parte è zero: paghi tutto con gli altri.":"Dein Anteil ist null: Die anderen zahlen alles.",
 "La tua parte ≈ {0} al mese":"Dein Anteil ≈ {0} pro Monat",
@@ -1316,6 +1340,7 @@ de:{
 "Lo trovi e lo modifichi anche in Promemoria.":"Du findest und bearbeitest es auch unter «Erinnerungen».",
 "Lunedì dopo":"Montag danach",
 "Mai":"Nie",
+"Manca il nome per la quota di {0}":"Zum Anteil von {0} fehlt der Name",
 "Mancante":"Fehlt",
 "Mare":"Meer",
 "Mattina 08:00":"Morgens 08:00",
@@ -1341,6 +1366,7 @@ de:{
 "Nessun promemoria":"Keine Erinnerung",
 "Nessun servizio trovato":"Kein Dienst gefunden",
 "Nessun sollecito: ricevi solo il promemoria.":"Keine Nachfrage: Du erhältst nur die Erinnerung.",
+"Nessuna app per scegliere un file":"Keine App, um eine Datei zu wählen",
 "Nessuna app può aprire questo link":"Keine App kann diesen Link öffnen",
 "Nessuna quota":"Keine Anteile",
 "Nessuno":"Keine",
@@ -1419,6 +1445,7 @@ de:{
 "Rinnovo e disdetta":"Verlängerung und Kündigung",
 "Ripeti il codice":"Code wiederholen",
 "Ripetizione":"Wiederholung",
+"Ripristina":"Rückgängig",
 "Rosa":"Rosa",
 "Rosso":"Rot",
 "SMS a {0}":"SMS an {0}",
@@ -1456,6 +1483,7 @@ de:{
 "Sostituisci":"Ersetzen",
 "Statistiche":"Statistik",
 "Stelle":"Sterne",
+"Stessa persona?":"Dieselbe Person?",
 "Su misura":"Eigene",
 "Subito":"Sofort",
 "Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app.":"Im Web kommen keine Benachrichtigungen an: Fälligkeiten und Verspätungen siehst du in der App.",
@@ -1490,6 +1518,8 @@ de:{
 "Un giorno in meno":"Ein Tag weniger",
 "Un giorno in più":"Ein Tag mehr",
 "Un video di meno di due minuti che spiega come usare l'app.":"Ein Video von unter zwei Minuten Länge, das erklärt, wie die App funktioniert.",
+"Una persona nuova":"Eine neue Person",
+"Una persona nuova: i mesi passati restano a {0}.":"Eine neue Person: frühere Monate bleiben bei {0}.",
 "Una prova gratuita finisce {0}":"Eine Testphase endet am {0}",
 "Una rata al mese":"Monatliche Raten",
 "Una volta: {0} alle {1}":"Einmalig: am {0} um {1}",
@@ -1507,6 +1537,8 @@ de:{
 "al trimestre":"pro Quartal",
 "all'anno":"pro Jahr",
 "c'è un altro promemoria":"da ist eine weitere Erinnerung",
+"dal {0}":"ab {0}",
+"dall'{0}":"ab {0}",
 "data sconosciuta":"Datum unbekannt",
 "domani":"morgen",
 "entro {0}":"bis {0}",
@@ -1539,6 +1571,7 @@ de:{
 "{0} all'anno":"{0} pro Jahr",
 "{0} attivata":"{0} aktiviert",
 "{0} attivato":"{0} aktiviert",
+"{0} c'è già in questo abbonamento: usa un nome diverso.":"{0} ist schon in diesem Abo: nimm einen anderen Namen.",
 "{0} compare due volte: usa nomi diversi.":"{0} kommt doppelt vor: Verwende verschiedene Namen.",
 "{0} dai mesi passati":"{0} aus früheren Monaten",
 "{0} di {1}":"{0} von {1}",
@@ -1573,6 +1606,7 @@ de:{
 "{0} · rinnovo {1}":"{0} · Verlängerung {1}",
 "{0} · tua {1}":"{0} · dein Anteil {1}",
 "{0}: colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato \"Riduci movimento\".":"{0}: Farben, animierter Hintergrund und Abo-Symbole im Design. Die Animationen stoppen, wenn du auf dem Handy «Bewegung reduzieren» aktiviert hast.",
+"{0}: manca la quota. Scrivila o togli la persona.":"{0}: der Anteil fehlt. Trag ihn ein oder entferne die Person.",
 "{0}: {1} di {2} pagato":"{0}: {1} von {2} bezahlt",
 "{0}: {1} pagato":"{0}: {1} bezahlt",
 "È l'ultimo promemoria: l'abbonamento sta per scadere.":"Das ist die letzte Erinnerung: Das Abo läuft bald ab.",
@@ -1619,6 +1653,7 @@ fr:{
 "Ancora da incassare: {0}":"Encore à encaisser : {0}",
 "Ancora niente da mostrare":"Rien à montrer pour l'instant",
 "Anno":"An",
+"Anno non valido: scegli un anno tra {0} e {1}.":"Année non valable : choisis une année entre {0} et {1}.",
 "Annulla":"Annuler",
 "Apri l'app per i dettagli e per disdire in tempo.":"Ouvre l'app pour les détails et pour résilier à temps.",
 "Apri l'app per i dettagli.":"Ouvre l'app pour les détails.",
@@ -1699,6 +1734,7 @@ fr:{
 "Dati aggiornati da un'altra scheda":"Données mises à jour depuis un autre onglet",
 "Dati cancellati":"Données effacées",
 "Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni":"Données d'exemple chargées : tu peux les modifier ou les supprimer dans les Réglages",
+"Dati ripristinati":"Données rétablies",
 "Del colore":"Teinté",
 "Dito":"Doigt",
 "Dividi in parti uguali (te incluso)":"Partager à parts égales (toi inclus)",
@@ -1730,6 +1766,7 @@ fr:{
 "Grafite":"Graphite",
 "Guarda di nuovo":"Revoir",
 "Guarda il video tutorial":"Regarder le tutoriel vidéo",
+"Hai cambiato «{0}» in «{1}». È la stessa persona o una nuova?":"Tu as remplacé « {0} » par « {1} ». Est-ce la même personne ou une nouvelle ?",
 "Hanno pagato tutti":"Tout le monde a payé",
 "Ho trovato:":"J'ai trouvé :",
 "I codici non coincidono: riprova.":"Les codes ne correspondent pas : réessaie.",
@@ -1798,6 +1835,8 @@ fr:{
 "La prova finisce {0}. Ti avviso {1}, così puoi disdire se non ti interessa.":"L'essai se termine le {0}. Je te préviens le {1}, comme ça tu peux résilier si ça ne t'intéresse pas.",
 "La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.":"La part est divisée en mensualités, arrondies à 5 centimes ; la dernière mensualité de la période corrige la différence.",
 "La scadenza per pagare è il giorno del promemoria.":"L'échéance pour payer, c'est le jour du rappel.",
+"La stessa persona":"La même personne",
+"La stessa persona: mesi pagati, arretrati e numero passano a {0}.":"La même personne : les mois payés, les mois passés impayés et le numéro passent à {0}.",
 "La tua parte":"Ta part",
 "La tua parte è zero: paghi tutto con gli altri.":"Ta part est nulle : les autres paient tout.",
 "La tua parte ≈ {0} al mese":"Ta part ≈ {0} par mois",
@@ -1817,6 +1856,7 @@ fr:{
 "Lo trovi e lo modifichi anche in Promemoria.":"Tu le trouves et tu le modifies aussi dans Rappels.",
 "Lunedì dopo":"Lundi après",
 "Mai":"Jamais",
+"Manca il nome per la quota di {0}":"Il manque le nom pour la part de {0}",
 "Mancante":"Manquant",
 "Mare":"Mer",
 "Mattina 08:00":"Matin 08:00",
@@ -1842,6 +1882,7 @@ fr:{
 "Nessun promemoria":"Aucun rappel",
 "Nessun servizio trovato":"Aucun service trouvé",
 "Nessun sollecito: ricevi solo il promemoria.":"Aucune relance : tu reçois seulement le rappel.",
+"Nessuna app per scegliere un file":"Aucune application pour choisir un fichier",
 "Nessuna app può aprire questo link":"Aucune app ne peut ouvrir ce lien",
 "Nessuna quota":"Aucune part",
 "Nessuno":"Aucun",
@@ -1920,6 +1961,7 @@ fr:{
 "Rinnovo e disdetta":"Renouvellement et résiliation",
 "Ripeti il codice":"Répète le code",
 "Ripetizione":"Répétition",
+"Ripristina":"Rétablir",
 "Rosa":"Rose",
 "Rosso":"Rouge",
 "SMS a {0}":"SMS à {0}",
@@ -1957,6 +1999,7 @@ fr:{
 "Sostituisci":"Remplacer",
 "Statistiche":"Statistiques",
 "Stelle":"Étoiles",
+"Stessa persona?":"La même personne ?",
 "Su misura":"Personnalisée",
 "Subito":"Immédiat",
 "Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app.":"Sur le web, les notifications n'arrivent pas : tu vois les échéances et les retards en ouvrant l'app.",
@@ -1991,6 +2034,8 @@ fr:{
 "Un giorno in meno":"Un jour de moins",
 "Un giorno in più":"Un jour de plus",
 "Un video di meno di due minuti che spiega come usare l'app.":"Une vidéo de moins de deux minutes qui explique comment utiliser l'app.",
+"Una persona nuova":"Une nouvelle personne",
+"Una persona nuova: i mesi passati restano a {0}.":"Une nouvelle personne : les mois passés restent à {0}.",
 "Una prova gratuita finisce {0}":"Un essai gratuit se termine le {0}",
 "Una rata al mese":"Une par mois",
 "Una volta: {0} alle {1}":"Une fois : {0} à {1}",
@@ -2008,6 +2053,8 @@ fr:{
 "al trimestre":"par trimestre",
 "all'anno":"par an",
 "c'è un altro promemoria":"il y a un autre rappel",
+"dal {0}":"dès le {0}",
+"dall'{0}":"dès le {0}",
 "data sconosciuta":"date inconnue",
 "domani":"demain",
 "entro {0}":"d'ici le {0}",
@@ -2040,6 +2087,7 @@ fr:{
 "{0} all'anno":"{0} par an",
 "{0} attivata":"{0} activée",
 "{0} attivato":"{0} activé",
+"{0} c'è già in questo abbonamento: usa un nome diverso.":"{0} est déjà dans cet abonnement : utilise un autre nom.",
 "{0} compare due volte: usa nomi diversi.":"{0} apparaît deux fois : utilise des noms différents.",
 "{0} dai mesi passati":"{0} des mois passés",
 "{0} di {1}":"{0} sur {1}",
@@ -2074,6 +2122,7 @@ fr:{
 "{0} · rinnovo {1}":"{0} · renouvellement {1}",
 "{0} · tua {1}":"{0} · ta part {1}",
 "{0}: colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato \"Riduci movimento\".":"{0} : couleurs, arrière-plan animé et icônes des abonnements aux couleurs du thème. Les animations s'arrêtent si tu as activé « Réduire les animations » dans le téléphone.",
+"{0}: manca la quota. Scrivila o togli la persona.":"{0} : la part manque. Saisis-la ou retire la personne.",
 "{0}: {1} di {2} pagato":"{0} : {1} sur {2} payé",
 "{0}: {1} pagato":"{0} : {1} payé",
 "È l'ultimo promemoria: l'abbonamento sta per scadere.":"C'est le dernier rappel : l'abonnement va bientôt se terminer.",
@@ -2120,6 +2169,7 @@ es:{
 "Ancora da incassare: {0}":"Aún por cobrar: {0}",
 "Ancora niente da mostrare":"Aún no hay nada que mostrar",
 "Anno":"Año",
+"Anno non valido: scegli un anno tra {0} e {1}.":"Año no válido: elige un año entre {0} y {1}.",
 "Annulla":"Cancelar",
 "Apri l'app per i dettagli e per disdire in tempo.":"Abre la app para ver los detalles y dar de baja a tiempo.",
 "Apri l'app per i dettagli.":"Abre la app para ver los detalles.",
@@ -2200,6 +2250,7 @@ es:{
 "Dati aggiornati da un'altra scheda":"Datos actualizados desde otra pestaña",
 "Dati cancellati":"Datos borrados",
 "Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni":"Datos de ejemplo cargados: puedes editarlos o borrarlos en Ajustes",
+"Dati ripristinati":"Datos restaurados",
 "Del colore":"Teñido",
 "Dito":"Huella",
 "Dividi in parti uguali (te incluso)":"Dividir a partes iguales (tú incluido)",
@@ -2231,6 +2282,7 @@ es:{
 "Grafite":"Grafito",
 "Guarda di nuovo":"Ver de nuevo",
 "Guarda il video tutorial":"Ver el videotutorial",
+"Hai cambiato «{0}» in «{1}». È la stessa persona o una nuova?":"Has cambiado «{0}» por «{1}». ¿Es la misma persona o una nueva?",
 "Hanno pagato tutti":"Todos han pagado",
 "Ho trovato:":"He encontrado:",
 "I codici non coincidono: riprova.":"Los códigos no coinciden: inténtalo de nuevo.",
@@ -2299,6 +2351,8 @@ es:{
 "La prova finisce {0}. Ti avviso {1}, così puoi disdire se non ti interessa.":"La prueba termina el {0}. Te aviso el {1}, así puedes darla de baja si no te interesa.",
 "La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.":"La parte se divide en cuotas mensuales, redondeadas a 5 céntimos; la última cuota del periodo corrige la diferencia.",
 "La scadenza per pagare è il giorno del promemoria.":"El vencimiento para pagar es el día del recordatorio.",
+"La stessa persona":"La misma persona",
+"La stessa persona: mesi pagati, arretrati e numero passano a {0}.":"La misma persona: los meses pagados, los anteriores sin pagar y el número pasan a {0}.",
 "La tua parte":"Tu parte",
 "La tua parte è zero: paghi tutto con gli altri.":"Tu parte es cero: los demás pagan todo.",
 "La tua parte ≈ {0} al mese":"Tu parte ≈ {0} al mes",
@@ -2318,6 +2372,7 @@ es:{
 "Lo trovi e lo modifichi anche in Promemoria.":"También lo encuentras y editas en Recordatorios.",
 "Lunedì dopo":"Lunes después",
 "Mai":"Nunca",
+"Manca il nome per la quota di {0}":"Falta el nombre para la parte de {0}",
 "Mancante":"Pendiente",
 "Mare":"Mar",
 "Mattina 08:00":"Mañana 08:00",
@@ -2343,6 +2398,7 @@ es:{
 "Nessun promemoria":"Ningún recordatorio",
 "Nessun servizio trovato":"Ningún servicio encontrado",
 "Nessun sollecito: ricevi solo il promemoria.":"Sin seguimiento: solo recibes el recordatorio.",
+"Nessuna app per scegliere un file":"Ninguna aplicación para elegir un archivo",
 "Nessuna app può aprire questo link":"Ninguna app puede abrir este enlace",
 "Nessuna quota":"Ninguna parte",
 "Nessuno":"Ninguno",
@@ -2421,6 +2477,7 @@ es:{
 "Rinnovo e disdetta":"Renovación y baja",
 "Ripeti il codice":"Repite el código",
 "Ripetizione":"Repetición",
+"Ripristina":"Deshacer",
 "Rosa":"Rosa",
 "Rosso":"Rojo",
 "SMS a {0}":"SMS a {0}",
@@ -2458,6 +2515,7 @@ es:{
 "Sostituisci":"Reemplazar",
 "Statistiche":"Estadísticas",
 "Stelle":"Estrellas",
+"Stessa persona?":"¿La misma persona?",
 "Su misura":"Personalizado",
 "Subito":"Inmediato",
 "Sul web le notifiche non arrivano: scadenze e ritardi li vedi aprendo l'app.":"En la web las notificaciones no llegan: ves los vencimientos y retrasos al abrir la app.",
@@ -2492,6 +2550,8 @@ es:{
 "Un giorno in meno":"Un día menos",
 "Un giorno in più":"Un día más",
 "Un video di meno di due minuti che spiega come usare l'app.":"Un vídeo de menos de dos minutos que explica cómo usar la app.",
+"Una persona nuova":"Una persona nueva",
+"Una persona nuova: i mesi passati restano a {0}.":"Una persona nueva: los meses anteriores quedan con {0}.",
 "Una prova gratuita finisce {0}":"Una prueba gratuita termina el {0}",
 "Una rata al mese":"Cuota mensual",
 "Una volta: {0} alle {1}":"Una vez: {0} a las {1}",
@@ -2509,6 +2569,8 @@ es:{
 "al trimestre":"al trimestre",
 "all'anno":"al año",
 "c'è un altro promemoria":"hay otro recordatorio",
+"dal {0}":"desde el {0}",
+"dall'{0}":"desde el {0}",
 "data sconosciuta":"fecha desconocida",
 "domani":"mañana",
 "entro {0}":"a más tardar el {0}",
@@ -2541,6 +2603,7 @@ es:{
 "{0} all'anno":"{0} al año",
 "{0} attivata":"{0} activada",
 "{0} attivato":"{0} activado",
+"{0} c'è già in questo abbonamento: usa un nome diverso.":"{0} ya está en esta suscripción: usa otro nombre.",
 "{0} compare due volte: usa nomi diversi.":"{0} aparece dos veces: usa nombres distintos.",
 "{0} dai mesi passati":"{0} de meses pasados",
 "{0} di {1}":"{0} de {1}",
@@ -2575,6 +2638,7 @@ es:{
 "{0} · rinnovo {1}":"{0} · renovación {1}",
 "{0} · tua {1}":"{0} · tu parte {1}",
 "{0}: colori, sfondo animato e icone degli abbonamenti in tema. Le animazioni si fermano se nel telefono hai attivato \"Riduci movimento\".":"{0}: colores, fondo animado e iconos de las suscripciones en el tema. Las animaciones se detienen si tienes activado «Reducir movimiento» en el teléfono.",
+"{0}: manca la quota. Scrivila o togli la persona.":"{0}: falta la parte. Escríbela o quita a la persona.",
 "{0}: {1} di {2} pagato":"{0}: {1} de {2} pagado",
 "{0}: {1} pagato":"{0}: {1} pagado",
 "È l'ultimo promemoria: l'abbonamento sta per scadere.":"Es el último recordatorio: la suscripción está a punto de terminar.",
@@ -3435,6 +3499,7 @@ function tooDeep(root, max = 40) {
 }
 function dropBadKeys(j) { for (const o of [j, j.settings]) if (o && typeof o === "object") for (const k of BAD_KEYS) if (hasOwn(o, k)) delete o[k]; }
 let lastRaw = null, startupNotice = "";
+let undo = null; // "Annulla" in attesa dopo una cancellazione (vedi offerUndo): solo in memoria, mai nei dati ne' nel backup
 let S = load();
 applyLang(true);
 function load() {
@@ -3451,6 +3516,7 @@ function load() {
 let saveTimer = null;
 /** Salva i dati. Restituisce false se non è stato possibile (spazio pieno o archivio bloccato): su Android basta il ponte nativo. */
 function save() {
+  if (undo && dataJson() !== undo.after) dropUndo(); // i dati sono cambiati: annullare cancellerebbe le modifiche nuove
   const json = JSON.stringify(S);
   let viaBridge = false, viaLocal = true;
   try { if (A && A.saveData) { A.saveData(json); viaBridge = true; } } catch (e) {}
@@ -3473,7 +3539,37 @@ function showSaveWarning(on) {
 }
 /** Mostra un messaggio. Lo traduce (cerca il testo italiano nel dizionario; se non c'e' resta com'e'): chi ha valori da inserire scrive toast(T("... {0}", v)).
     Qui non si registra la chiave (trad e non T): un messaggio gia' composto o con dati dell'utente non deve finire fra i testi da tradurre. */
-function toast(msg, ms = 2400) { const t = $("toast"); t.textContent = trad(String(msg)); t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms); }
+function toast(msg, ms = 2400) { const t = $("toast"); undo = null; t.classList.remove("annullabile"); t.textContent = trad(String(msg)); t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { dropUndo(); t.hidden = true; }, ms); }
+
+// ---------- "Annulla" dopo una cancellazione o una sostituzione dei dati ----------
+const UNDO_MS = 8000;
+const dataJson = () => JSON.stringify({ ...S, settings: undefined });
+/** Toglie "Annulla" (scaduto, dati cambiati, foglio aperto, app bloccata): la copia in memoria si butta. */
+function dropUndo() {
+  if (!undo) return;
+  undo = null; const t = $("toast"); t.hidden = true; t.textContent = ""; t.classList.remove("annullabile");
+}
+/** Copia dei dati prima di cancellarli o sostituirli (withSettings: anche le impostazioni, per l'importazione). */
+const beforeErase = (withSettings) => ({ data: dataJson(), settings: withSettings ? JSON.stringify(S.settings) : null,
+  any: !!(S.subs.length || S.reminders.length || Object.keys(S.payments).length || Object.keys(S.contacts).length) });
+/** Messaggio con il pulsante "Annulla" per 8 secondi; se non c'era niente da recuperare, solo il messaggio. */
+function offerUndo(msg, before) {
+  if (!before.any) { toast(msg); return; }
+  toast(msg, UNDO_MS);
+  const t = $("toast"), text = el("span", null, t.textContent), b = el("button", null, LANG === "it" ? T("Annulla") : T("Ripristina")); b.type = "button"; b.addEventListener("click", applyUndo); // altrove "Annulla" = chiudi (Cancel): qui serve "ripristina"
+  t.textContent = ""; t.append(text, b); t.classList.add("annullabile");
+  undo = { ...before, after: dataJson() };
+}
+/** Rimette i dati di prima. Blocco e codice restano quelli di adesso. */
+function applyUndo() {
+  const u = undo; dropUndo();
+  if (!u || dataJson() !== u.after) return;
+  const settings = u.settings ? { ...JSON.parse(u.settings), ...lockOnly(S.settings), tutorialSeen: S.settings.tutorialSeen } : S.settings;
+  S = { ...JSON.parse(u.data), settings }; settledSnap.key = "";
+  if (u.settings) { applyLang(true); applyTheme(); }
+  const ok = save(); render();
+  if (ok) toast(T("Dati ripristinati")); // se non si salva, lo dice già l'avviso di save()
+}
 /* Due schede aperte: se un'altra scheda salva, questa rilegge i dati invece di sovrascriverli con i suoi (vecchi). */
 function syncFromStorage() {
   if (A) return;
@@ -3482,6 +3578,7 @@ function syncFromStorage() {
   const mine = S; let fresh; try { fresh = JSON.parse(raw); } catch (e) { return; }
   if (!fresh || fresh.v !== 1 || tooDeep(fresh)) return;
   S = load(); // load() aggiorna lastRaw
+  dropUndo();
   settledSnap.key = "";
   applyLang(); // un'altra scheda puo' aver cambiato la lingua (con un foglio aperto si applica alla chiusura, qui sotto)
   if (!$("sheet").hidden) { closeSheet(); toast(T("I dati sono stati cambiati in un'altra scheda: riapri la modifica"), 4000); } else { render(); toast(T("Dati aggiornati da un'altra scheda")); }
@@ -3547,6 +3644,15 @@ function nextCharge(sub, from = now()) {
 const cancelDeadline = (charge, notice) => new Date(charge.getFullYear(), charge.getMonth(), charge.getDate() - Math.max(1, notice || 0), 9);
 const alertDate = (charge, notice, before) => { const d = cancelDeadline(charge, notice); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - Math.max(0, before), 9); };
 const inTrial = (sub) => sub.trialEnd && endOfDay(new Date(sub.trialEnd)) >= now();
+/** Il giorno del primo addebito vero: quello dopo la fine della prova gratuita (null = nessuna prova). */
+function firstCharge(sub) {
+  const e = sub.trialEnd ? new Date(sub.trialEnd) : null;
+  return e && !isNaN(e) ? new Date(e.getFullYear(), e.getMonth(), e.getDate() + 1) : null;
+}
+/** Durante la prova nessuno deve niente e i mesi finiti prima del primo addebito non si pagano mai. asOf = quando si chiede (oggi, o quando arriva la notifica). */
+function trialFree(sub, y, m, asOf = now()) { const f = firstCharge(sub); return !!f && (asOf < f || new Date(y, m + 1, 0) < f); }
+/** Un abbonamento costa già: è iniziato e non è in prova ("La tua parte" e statistiche). */
+const costsNow = (sub) => subStart(sub) <= now() && !inTrial(sub);
 
 // ---------- promemoria sul calendario vero ----------
 function nominal(r, y, m) { const n = daysIn(y, m); return new Date(y, m, r.day === 0 ? n : Math.min(r.day, n), r.h, r.m); }
@@ -3616,25 +3722,39 @@ function dueDateRaw(sub, y, m) {
   const ds = S.reminders.filter((r) => r.on && (r.all || r.subs.includes(sub.id))).map((r) => belonging(r, y, m)).filter(Boolean);
   return ds.length ? new Date(Math.min(...ds)) : new Date(y, m, 1, 9);
 }
-function peopleFor(y, m) {
-  if (!memo) return peopleForRaw(y, m);
-  const k = y * 16 + m; let c = memo.people.get(k); if (!c) memo.people.set(k, (c = peopleForRaw(y, m)));
+/** "Tutto al rinnovo" con il mese del rinnovo caduto dentro la prova: quell'addebito non c'è stato, la quota intera si paga nel mese del primo addebito vero
+    (se nel frattempo non è già stata segnata come pagata). t = condizioni del mese. */
+function movedByTrial(sub, t, y, m, pk) {
+  const f = firstCharge(sub);
+  if (!f || t.cycle <= 1 || t.split === "rate" || f.getFullYear() !== y || f.getMonth() !== m) return false;
+  const back = cyclePos(t, m + 1), start = subStart(sub); // mesi passati dall'ultimo mese di rinnovo
+  if (!back || new Date(y, m - back, 1) < new Date(start.getFullYear(), start.getMonth(), 1)) return false;
+  for (let k = back; k > 0; k--) if ((S.payments[keyOf(new Date(y, m - k, 1))] || {})[`${sub.id}|${pk}`]) return false;
+  return true;
+}
+/** Chi deve pagare nel mese. asOf serve alle notifiche, che si leggono più avanti: la prova gratuita si giudica a quel momento. */
+function peopleFor(y, m, asOf) {
+  if (!memo) return peopleForRaw(y, m, asOf);
+  const k = `${y * 16 + m}/${asOf ? +startOfDay(asOf) : ""}`; let c = memo.people.get(k); if (!c) memo.people.set(k, (c = peopleForRaw(y, m, asOf)));
   return c.slice(); // copia dell'elenco: chi lo riceve può aggiungere persone senza toccare la memoria
 }
-function peopleForRaw(y, m) {
+function peopleForRaw(y, m, asOf) {
   const key = mkey(y, m), map = new Map(), n = now();
   for (const s of S.subs) {
     if (subStart(s) > new Date(y, m + 1, 0)) continue; // abbonamento aggiunto dopo
     const tm = terms(s, key);
     for (const mem of tm.members) {
-      const share = dueShare(tm, mem.share, m + 1);
       const pk = personKey(mem.name);
-      if (!share || !pk) continue;
-      if (!map.has(pk)) map.set(pk, { key: pk, name: mem.name.trim(), items: [] });
+      if (!pk) continue;
+      const share = dueShare(tm, mem.share, m + 1) || (movedByTrial(s, tm, y, m, pk) ? mem.share : 0);
+      if (!share) continue;
       const paid = (S.payments[key] || {})[`${s.id}|${pk}`] || null;
+      if (!paid && trialFree(s, y, m, asOf)) continue; // un pagamento già segnato resta visibile
+      if (!map.has(pk)) map.set(pk, { key: pk, name: mem.name.trim(), items: [] });
       let due = dueDate(s, y, m);
-      const created = subStart(s);
+      const created = subStart(s), first = firstCharge(s);
       if (created > due) due = new Date(created.getFullYear(), created.getMonth(), created.getDate(), 9);
+      if (first && first > due && keyOf(first) === key) due = new Date(first.getFullYear(), first.getMonth(), first.getDate(), 9); // non si paga prima del primo addebito
       map.get(pk).items.push({ sub: s, share: paid ? paid.amount : share, paid, due, late: paid ? 0 : Math.max(0, daysBetween(due, n)) });
     }
   }
@@ -3659,7 +3779,7 @@ function intlDigits(phone) {
   return r.length >= 8 && r.length <= 15 ? r : ""; // E.164: al massimo 15 cifre (di più = due numeri nello stesso campo)
 }
 const phoneOk = (v) => v.replace(/\D/g, "").length <= 15;
-// quote non pagate dei mesi prima di (y, m), per persona (al massimo 5 anni indietro)
+// quote non pagate e già scadute (rispetto a oggi, non al mese che si guarda) dei mesi prima di (y, m), per persona (al massimo 5 anni indietro)
 function arrearsBefore(y, m) {
   const out = new Map();
   if (!S.subs.length) return out;
@@ -3668,7 +3788,7 @@ function arrearsBefore(y, m) {
   const stop = new Date(y, m, 1);
   for (; d < stop; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
     for (const p of peopleFor(d.getFullYear(), d.getMonth())) for (const it of p.items) {
-      if (it.paid) continue;
+      if (it.paid || !it.late) continue;
       if (!out.has(p.key)) out.set(p.key, { name: p.name, items: [] });
       out.get(p.key).items.push({ ...it, y: d.getFullYear(), m: d.getMonth() });
     }
@@ -3686,13 +3806,15 @@ function messageFor(p, owed, y, m, past = []) {
   if (S.settings.sign.trim()) lines.push(S.settings.sign.trim());
   return lines.join("\n");
 }
-function notificationText(subs, y, m, hide = false) {
+/** Quanti mesi diversi coprono le quote arretrate (due abbonamenti dello stesso mese sono un mese). */
+const monthCount = (items) => new Set(items.map((i) => mkey(i.y, i.m))).size;
+function notificationText(subs, y, m, hide = false, asOf) {
   const owed = new Map();
-  for (const p of peopleFor(y, m)) for (const i of p.items) if (subs.includes(i.sub)) {
+  for (const p of peopleFor(y, m, asOf)) for (const i of p.items) if (subs.includes(i.sub)) {
     const o = owed.get(p.key) || { name: p.name, total: 0, subs: [] }; o.total += i.share; o.subs.push(i.sub.name); owed.set(p.key, o);
   }
   if (!owed.size) {
-    const ren = subs.filter((s) => isRenewal(terms(s, mkey(y, m)), m + 1));
+    const ren = subs.filter((s) => isRenewal(terms(s, mkey(y, m)), m + 1) && !trialFree(s, y, m, asOf) && subStart(s) <= new Date(y, m + 1, 0));
     return ren.length ? { title: T("Rinnovo abbonamenti"), body: hide ? T("Apri l'app per i dettagli.") : ren.map((s) => s.name).join(", ") } : null;
   }
   if (hide) return { title: T("Quote da incassare"), body: T("Apri l'app per vedere chi deve pagare.") }; // niente nomi né importi sullo schermo bloccato
@@ -3709,25 +3831,27 @@ async function copyText(text) {
   if (A && A.copy) { A.copy(text); toast(T("Messaggio copiato")); return; }
   try { await navigator.clipboard.writeText(text); toast(T("Messaggio copiato")); } catch (e) { toast(T("Copia non riuscita")); }
 }
+/** Vero se il file è salvato. Su Android l'esito arriva dopo (window.onFileSaved); nel browser uno scaricamento non si può seguire e conta come salvato. */
 async function saveFile(name, mime, content) {
-  if (A && A.saveFile) { A.saveFile(name, mime, content); return; }
+  if (A && A.saveFile) { A.saveFile(name, mime, content); return false; }
   try {
     const file = new File([content], name, { type: mime });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       quiet(); await navigator.share({ files: [file], title: name });
-      toast(T("File pronto: scegli “Salva su File” o dove vuoi tenerlo")); return;
+      toast(T("File pronto: scegli “Salva su File” o dove vuoi tenerlo")); return true;
     }
-  } catch (e) { if (e && e.name === "AbortError") return; }
+  } catch (e) { if (e && e.name === "AbortError") return false; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = name;
   document.body.append(a); a.click(); a.remove(); toast(T("File scaricato"));
+  return true;
 }
 
 /* ==========================================================================
    Notifiche: calcolate qui e passate ad Android, che le programma.
    ========================================================================== */
-function notifActions(subs, y, m, hide = false) {
+function notifActions(subs, y, m, hide = false, asOf) {
   const owed = new Map(), key = mkey(y, m);
-  for (const p of peopleFor(y, m)) for (const i of p.items) if (subs.includes(i.sub) && !i.paid) {
+  for (const p of peopleFor(y, m, asOf)) for (const i of p.items) if (subs.includes(i.sub) && !i.paid) {
     const o = owed.get(p.key) || { name: p.name, sum: 0, items: [] };
     o.sum += i.share; o.items.push({ s: i.sub.id, m: key, p: p.key, a: i.share }); owed.set(p.key, o);
   }
@@ -3746,11 +3870,11 @@ function buildScheduleRaw() {
   for (const r of S.reminders.filter((x) => x.on)) {
     const subs = subsOf(r); if (!subs.length) continue;
     for (const o of nextWithMonth(r, 3)) {
-      const t = notificationText(subs, o.y, o.m, hide); if (!t) continue;
+      const t = notificationText(subs, o.y, o.m, hide, o.date); if (!t) continue;
       let body = t.body;
       const last = lastOcc(r);
       if (r.rep === "mese" && last && sameDay(last, o.date)) body += "\n" + T("È l'ultimo promemoria: l'abbonamento sta per scadere.");
-      list.push({ at: +o.date, title: hide ? t.title : r.label || t.title, body, actions: notifActions(subs, o.y, o.m, hide), snooze: T("Ricordamelo domani") });
+      list.push({ at: +o.date, title: hide ? t.title : r.label || t.title, body, actions: notifActions(subs, o.y, o.m, hide, o.date), snooze: T("Ricordamelo domani") });
     }
   }
   // solleciti: un mese alla volta, solo chi non ha ancora pagato
@@ -3765,12 +3889,12 @@ function buildScheduleRaw() {
       if (f < e.at) e.at = f; subsOf(r).forEach((s) => e.subs.add(s)); mesiVisti.set(mk, e);
     }
     for (const e of mesiVisti.values()) {
-      const unpaid = peopleFor(e.y, e.m).map((p) => ({ p, items: p.items.filter((i) => !i.paid && e.subs.has(i.sub)) })).filter((x) => x.items.length);
+      const unpaid = peopleFor(e.y, e.m, e.at).map((p) => ({ p, items: p.items.filter((i) => !i.paid && e.subs.has(i.sub)) })).filter((x) => x.items.length);
       if (!unpaid.length) continue;
       const tot = unpaid.reduce((a, x) => a + x.items.reduce((b, i) => b + i.share, 0), 0);
       list.push({ at: +e.at, title: hide ? T("Ancora da incassare") : T("Ancora da incassare: {0}", chf(tot)),
         body: hide ? T("Apri l'app per mandare un sollecito.") : unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\n" + T("Tocca per mandare un sollecito."),
-        actions: notifActions([...e.subs], e.y, e.m, hide), snooze: T("Ricordamelo domani") });
+        actions: notifActions([...e.subs], e.y, e.m, hide, e.at), snooze: T("Ricordamelo domani") });
     }
   }
   // rinnovi e prove gratuite
@@ -3987,12 +4111,13 @@ function renderMonth(v) {
   for (const p of monthPerson ? people.filter((x) => x.key === monthPerson) : people) {
     if (settledSnap.set.has(p.key)) { settled.push(p); continue; }
     const past = arr.has(p.key) ? arr.get(p.key).items : [];
-    const owed = p.items.filter((i) => !i.paid), owedSum = owed.reduce((a, i) => a + i.share, 0) + past.reduce((a, i) => a + i.share, 0), late = Math.max(0, ...owed.map((i) => i.late), ...past.map((i) => i.late));
+    const pastSum = past.reduce((a, i) => a + i.share, 0);
+    const owed = p.items.filter((i) => !i.paid), owedSum = owed.reduce((a, i) => a + i.share, 0) + pastSum, late = Math.max(0, ...owed.map((i) => i.late), ...past.map((i) => i.late));
     const head = el("div", "sechead"); head.append(el("span", "nm", p.name));
     const hdr = {};
     let stTxt, stCls = "st";
     if (!owedSum) stTxt = T("Pagato");
-    else if (past.length) { stTxt = Tn(past.length, "{0} mese arretrato · {1}", "{0} mesi arretrati · {1}", chf(owedSum)); stCls += " late"; }
+    else if (past.length) { stTxt = Tn(monthCount(past), "{0} mese arretrato · {1}", "{0} mesi arretrati · {1}", chf(pastSum)); stCls += " late"; }
     else if (late) { stTxt = Tn(late, "in ritardo di {0} giorno · {1}", "in ritardo di {0} giorni · {1}", chf(owedSum)); stCls += " late"; hdr.late = late; }
     else { hdr.due = new Date(Math.min(...owed.map((i) => +i.due))); stTxt = T("entro {0} · {1}", fmtDM(hdr.due), chf(owedSum)); }
     head.append(el("span", stCls, stTxt));
@@ -4001,10 +4126,10 @@ function renderMonth(v) {
     for (const it of p.items) g.append(monthItemRow(p, it, y, m, hdr));
     if (past.length) {
       // menu a tendina: chiuso di default, si apre toccando
-      const open = expandedPast.has(p.key), pastSum = past.reduce((a, i) => a + i.share, 0);
+      const open = expandedPast.has(p.key);
       const dr = el("button", "pastdrop" + (open ? " open" : ""));
       dr.setAttribute("aria-expanded", open);
-      dr.innerHTML = `<span class="grow">${Tn(past.length, "{0} mese passato non pagato", "{0} mesi passati non pagati")}</span><span class="amt">${chf(pastSum)}</span><span class="chev">›</span>`;
+      dr.innerHTML = `<span class="grow">${Tn(monthCount(past), "{0} mese passato non pagato", "{0} mesi passati non pagati")}</span><span class="amt">${chf(pastSum)}</span><span class="chev">›</span>`;
       dr.addEventListener("click", () => { if (open) expandedPast.delete(p.key); else expandedPast.add(p.key); render(); });
       g.append(dr);
       for (const it of open ? past : []) {
@@ -4064,7 +4189,7 @@ function renderSubs(v) {
   let mine = 0; const k = keyOf(now()), byCat = new Map();
   for (const s of [...S.subs].sort((a, b) => a.name.localeCompare(b.name))) {
     const t = terms(s, k), c = CATS[s.cat] ? s.cat : "altro";
-    mine += monthly(t, myShareOf(t));
+    if (costsNow(s)) mine += monthly(t, myShareOf(t));
     if (!byCat.has(c)) byCat.set(c, { tot: 0, subs: [] });
     const e = byCat.get(c); e.tot += monthly(t, t.total); e.subs.push(s);
   }
@@ -4085,6 +4210,8 @@ function renderSubs(v) {
   v.append(el("div", "secfoot", T("La tua parte ≈ {0} al mese", chf(mine))));
 }
 const closedCats = new Set(); // tipi chiusi nella scheda Abbonamenti: solo in memoria (tutti aperti all'avvio, non nei dati ne' nel backup)
+/** "dal 1 marzo 2027" per un abbonamento che deve ancora iniziare (in italiano "dall'8", "dall'11"). */
+function fromText(d) { const day = `${fmtLong(d)} ${calL().di}${d.getFullYear()}`; return d.getDate() === 8 || d.getDate() === 11 ? T("dall'{0}", day) : T("dal {0}", day); }
 /** Riga di un abbonamento nella scheda Abbonamenti (al tocco apre il foglio di modifica). */
 function subRow(s, k) {
   const t = terms(s, k), my = myShareOf(t);
@@ -4095,8 +4222,9 @@ function subRow(s, k) {
   if (inTrial(s)) ttl.append(el("span", "badge mid", T("prova fino {0}", fmtDM(new Date(s.trialEnd)))));
   gr.append(ttl);
   const who = t.members.length ? t.members.map((x) => x.name).join(", ") : T("Solo tu");
-  const c = !inTrial(s) && (t.cycle > 1 || s.renewalAlert) ? nextCharge(s) : null;
-  gr.append(el("div", "sub one", c && daysBetween(now(), c) <= 30 ? (t.members.length ? T("rinnovo {0} · {1}", fmtDM(c), who) : T("{0} · rinnovo {1}", who, fmtDM(c))) : (t.members.length ? T("tua {0} · {1}", chf(my), who) : T("{0} · tua {1}", who, chf(my)))));
+  const from = subStart(s), future = from > now();
+  const c = !future && !inTrial(s) && (t.cycle > 1 || s.renewalAlert) ? nextCharge(s) : null;
+  gr.append(el("div", "sub one", future ? `${fromText(from)} · ${who}` : c && daysBetween(now(), c) <= 30 ? (t.members.length ? T("rinnovo {0} · {1}", fmtDM(c), who) : T("{0} · rinnovo {1}", who, fmtDM(c))) : (t.members.length ? T("tua {0} · {1}", chf(my), who) : T("{0} · tua {1}", who, chf(my)))));
   const right = el("div", "amt"); right.append(el("span", null, chf(t.total))); if (t.cycle > 1) right.append(el("span", "per", per(t.cycle)));
   row.append(tl.firstChild, gr, right);
   tappable(row, () => editSub(s));
@@ -4138,6 +4266,7 @@ document.addEventListener("keydown", (e) => {
   else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
 });
 function openSheet(title, build, onSave, saveLabel = T("Salva")) {
+  dropUndo(); // il foglio lavora su una copia dei dati di adesso
   if ($("sheet").hidden) sheetOpener = rememberOpener();
   sheetBack = null; $("shTitle").textContent = title; $("shSave").textContent = saveLabel; $("shSave").hidden = false;
   const body = $("shBody"); body.textContent = "";
@@ -4148,6 +4277,41 @@ function closeSheet() { const o = sheetOpener; sheetOpener = null; sheetBack = n
 $("shCancel").addEventListener("click", () => (sheetBack ? sheetBack() : closeSheet())); // "Annulla" con un pannello aperto (inserimento rapido) torna al modulo
 $("shSave").addEventListener("click", () => { if (sheetSave && sheetSave() !== false) closeSheet(); });
 const setSaveEnabled = (ok) => { $("shSave").disabled = !ok; };
+
+// ---------- campi data ----------
+const YEAR_MIN = 2000;
+const yearMax = () => now().getFullYear() + 5;
+/** "AAAA-MM-GG" scritto o scelto in un campo data: null se incompleto o con un anno assurdo. */
+function parseDay(v) { const m = DAY_RE.exec(v); return m && +m[1] >= YEAR_MIN && +m[1] <= yearMax() ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+const badYear = () => T("Anno non valido: scegli un anno tra {0} e {1}.", YEAR_MIN, yearMax());
+/** Campo data: onDay riceve solo date buone; finché quella scritta non lo è resta com'è (si sta ancora scrivendo) e Salva si ferma (badDate). */
+function dateInput(id, date, onDay) {
+  const i = el("input", "in link"); i.type = "date"; i.id = id; i.value = isoDay(date); i.min = `${YEAR_MIN}-01-01`; i.max = `${yearMax()}-12-31`;
+  i.dataset.good = i.value; // ultima data accettata (o quella già salvata, anche se vecchia: non si blocca chi non la tocca)
+  i.addEventListener("change", () => { const d = parseDay(i.value); if (!d) return; i.dataset.good = i.value; onDay(d, i); });
+  i.addEventListener("blur", () => { if (!i.isConnected) return; if (!i.value) i.value = i.dataset.good; else if (i.value !== i.dataset.good && !parseDay(i.value)) toast(badYear(), 4000); });
+  return i;
+}
+/** Vero (con avviso) se nel foglio c'è una data scritta che non va: il salvataggio si ferma. */
+function badDate() {
+  const i = [...$("shBody").querySelectorAll('input[type="date"]')].find((x) => x.value !== x.dataset.good && !parseDay(x.value));
+  if (i) { toast(badYear(), 4000); i.focus(); }
+  return !!i;
+}
+/** Ridisegna il contenuto di `box` senza togliere dal documento il campo `keep` (toglierlo gli farebbe perdere il fuoco mentre ci si scrive):
+    `draw` disegna in un contenitore a parte, poi si sostituisce solo quello che sta intorno al campo. */
+function redrawAround(box, keep, draw) {
+  const fresh = el("div"); draw(fresh);
+  let a = keep, b = fresh.querySelector("#" + keep.id);
+  if (!b) { box.textContent = ""; box.append(...fresh.childNodes); return; }
+  while (a !== box) {
+    const all = [...b.parentNode.childNodes], i = all.indexOf(b), up = b.parentNode;
+    while (a.previousSibling) a.previousSibling.remove();
+    while (a.nextSibling) a.nextSibling.remove();
+    a.before(...all.slice(0, i)); a.after(...all.slice(i + 1));
+    a = a.parentNode; b = up;
+  }
+}
 
 function editSub(sub) {
   const isNew = !sub;
@@ -4173,6 +4337,36 @@ function editSub(sub) {
   const cleanMembers = () => d.members.map((x) => ({ name: x.name.trim(), share: round2(x.share) })).filter((x) => x.name && x.share > 0);
   const termsChanged = () => { if (isNew) return false; const cyc = (x) => [x.cycle, x.cycle > 1 ? x.renewal || 1 : 0, x.cycle > 1 ? x.split || "rate" : 0]; const a = JSON.stringify({ t: round2(cur.total), c: cyc(cur), m: cur.members.map((x) => [personKey(x.name), round2(x.share)]) }); const b = JSON.stringify({ t: round2(d.total), c: cyc(d), m: cleanMembers().map((x) => [personKey(x.name), x.share]) }); return a !== b; };
   const dup = () => { const seen = new Set(); for (const x of cleanMembers()) { const kk = personKey(x.name); if (seen.has(kk)) return x.name; seen.add(kk); } return null; };
+  const renewalAfterTrial = () => { if (isNew && d.trialEnd && d.cycle > 1) d.renewal = firstCharge(d).getMonth() + 1; }; // nuovo in prova: il primo rinnovo vero è quando la prova finisce
+
+  // persone rinominate con uno storico in questo abbonamento: si chiede se è la stessa persona. scelte: "vecchio>nuovo" -> true (stessa) / false (nuova)
+  const scelte = new Map(), renameKey = (x) => `${x._k}>${personKey(x.name)}`;
+  let domanda = null, chiedi = null;
+  const oldName = (ok) => (cur.members.find((x) => personKey(x.name) === ok) || { name: ok }).name.trim();
+  const hasPast = (ok) => { // mesi pagati o arretrati in questo abbonamento
+    if (Object.values(S.payments).some((x) => x[`${sub.id}|${ok}`])) return true;
+    const a = arrearsBefore(now().getFullYear(), now().getMonth() + 1).get(ok);
+    return !!a && a.items.some((i) => i.sub.id === sub.id);
+  };
+  const nameTaken = (nk) => [cur, sub, ...(sub.history || [])].some((c) => (c.members || []).some((x) => personKey(x.name) === nk)) || Object.values(S.payments).some((x) => x[`${sub.id}|${nk}`]);
+  const renamedWithPast = () => (isNew ? [] : d.members.filter((x) => x._k && personKey(x.name) && personKey(x.name) !== x._k && x.share > 0 && hasPast(x._k)));
+  /** "La stessa persona": nome nuovo in tutte le versioni di prezzo, pagamenti e numero. Il numero resta anche al vecchio nome se un altro abbonamento lo usa. */
+  const samePerson = (rows) => {
+    const to = new Map(rows.map((x) => [x._k, x.name.trim()]));
+    const ren = (list) => (list || []).map((m) => (to.has(personKey(m.name)) ? { ...m, name: to.get(personKey(m.name)) } : m));
+    sub.members = ren(sub.members); cur.members = ren(cur.members);
+    sub.history = (sub.history || []).map((h) => ({ ...h, members: ren(h.members) }));
+    for (const x of rows) {
+      const ok = x._k, nk = personKey(x.name);
+      for (const month of Object.values(S.payments)) if (month[`${sub.id}|${ok}`]) { month[`${sub.id}|${nk}`] = month[`${sub.id}|${ok}`]; delete month[`${sub.id}|${ok}`]; }
+      if (S.contacts[ok]) {
+        if (!S.contacts[nk]) S.contacts[nk] = S.contacts[ok];
+        if (!S.subs.some((s) => [s, ...(s.history || [])].some((c) => c.members.some((m) => personKey(m.name) === ok)))) delete S.contacts[ok];
+      }
+      x._k = nk;
+    }
+    settledSnap.key = "";
+  };
 
   // inserimento rapido (solo nuovo abbonamento): pannello "modulo" | "catalogo" | "incolla" dentro lo stesso foglio. Solo in memoria: mai in S, nei dati o nel backup.
   let pannello = "modulo", incollato = "", lettura = null;
@@ -4180,12 +4374,12 @@ function editSub(sub) {
   let cicloScelto = null;
   const titolo = isNew ? T("Nuovo abbonamento") : T("Modifica");
   openSheet(titolo, (body) => {
-    const drawModulo = () => {
-      body.textContent = "";
+    const drawModulo = (into = body) => {
+      into.textContent = "";
       if (isNew) {
         const rp = el("div", "rapidi");
         for (const [id, lab, dove] of [["rapidoCat", T("Scegli dal catalogo"), "catalogo"], ["rapidoIncolla", T("Incolla una ricevuta"), "incolla"]]) { const b = el("button", "btn ghost", lab); b.type = "button"; b.id = id; b.addEventListener("click", () => vaiA(dove)); rp.append(b); }
-        body.append(rp);
+        into.append(rp);
       }
       // nome e costo
       const g1 = el("div", "group");
@@ -4194,18 +4388,17 @@ function editSub(sub) {
       nm.addEventListener("input", () => { d.name = nm.value; if (!catTouched) { const c = guessCat(d.name); if (c !== d.cat) { d.cat = c; tl.innerHTML = tile(c); body.querySelectorAll(".cat").forEach((b) => b.classList.toggle("sel", b.dataset.c === c)); } } validate(); });
       tl.style.display = "contents"; r1.append(tl, nm); g1.append(r1);
       const r2 = el("div", "row"); const seg = el("div", "seg");
-      for (const [c, lab] of [[1, T("Mese")], [3, T("3 mesi")], [6, T("6 mesi")], [12, T("Anno")]]) { const b = el("button", d.cycle === c ? "sel" : null, lab); b.addEventListener("click", () => { d.cycle = c; cicloScelto = ""; draw(); }); seg.append(b); }
+      for (const [c, lab] of [[1, T("Mese")], [3, T("3 mesi")], [6, T("6 mesi")], [12, T("Anno")]]) { const b = el("button", d.cycle === c ? "sel" : null, lab); b.addEventListener("click", () => { d.cycle = c; cicloScelto = ""; renewalAfterTrial(); draw(); }); seg.append(b); }
       r2.append(seg); g1.append(r2);
       const r3 = el("div", "row"); r3.append(el("span", "grow", cost(d.cycle)));
       const tot = el("input", "in num"); tot.inputMode = "decimal"; tot.placeholder = "0.00"; tot.value = d.total ? d.total.toFixed(2) : ""; tot.style.maxWidth = "110px"; tot.id = "fCost"; tot.setAttribute("aria-label", T("Costo"));
       tot.addEventListener("input", () => { if (rawAmount(tot.value) > MAX_AMOUNT) { tot.value = String(MAX_AMOUNT); toast(T("Importo massimo: CHF {0}", MAX_AMOUNT)); } d.total = parseAmount(tot.value); updateMine(); validate(); });
       r3.append(tot, el("span", "sub", "CHF")); g1.append(r3);
-      body.append(g1);
+      into.append(g1);
       // inizio
-      body.append(el("div", "sechead", T("Da quando lo dividete")));
+      into.append(el("div", "sechead", T("Da quando lo dividete")));
       const gs = el("div", "group"); const rs0 = el("div", "row"); const ls0 = el("label", "grow", T("Dal giorno")); ls0.htmlFor = "fStart";
-      const ss = el("input", "in link"); ss.type = "date"; ss.id = "fStart"; ss.value = isoDay(startDate);
-      ss.addEventListener("change", () => { if (!ss.value) { ss.value = isoDay(startDate); return; } const [yy, mm, dd] = ss.value.split("-").map(Number); startDate = new Date(yy, mm - 1, dd); draw(); });
+      const ss = dateInput("fStart", startDate, (day, inp) => { startDate = day; keepFocus(inp); });
       rs0.append(ls0, ss); gs.append(rs0);
       const startAgo = Math.max(0, monthsAgo(startDate));
       const newPast = Math.max(0, startAgo - (isNew ? 0 : origStart));
@@ -4214,30 +4407,30 @@ function editSub(sub) {
         const sp = el("input", "switch"); sp.type = "checkbox"; sp.id = "swPastPaid"; sp.checked = pastPaid;
         sp.addEventListener("change", () => { pastPaid = sp.checked; draw(); }); rp.append(lp, sp); gs.append(rp);
       }
-      body.append(gs);
-      body.append(el("div", "secfoot", d.cycle === 1 ? T("L'addebito è il {0} di ogni mese.", billing() || startDate.getDate()) : T("L'addebito è il {0} di ogni rinnovo.", billing() || startDate.getDate())));
-      if (newPast) body.append(el("div", "secfoot", pastPaid ? T("I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato.") : T("I mesi passati restano da pagare: in Questo mese, con ‹, vedi chi è in ritardo.")));
+      into.append(gs);
+      into.append(el("div", "secfoot", d.cycle === 1 ? T("L'addebito è il {0} di ogni mese.", billing() || startDate.getDate()) : T("L'addebito è il {0} di ogni rinnovo.", billing() || startDate.getDate())));
+      if (newPast) into.append(el("div", "secfoot", pastPaid ? T("I mesi passati vengono segnati come pagati: li trovi con ‹ in Questo mese e puoi togliere la spunta a chi non ha pagato.") : T("I mesi passati restano da pagare: in Questo mese, con ‹, vedi chi è in ritardo.")));
       if (d.cycle > 1) {
-        body.append(el("div", "sechead", T("Rinnovo")));
+        into.append(el("div", "sechead", T("Rinnovo")));
         const g = el("div", "group");
         const r = el("div", "row"); r.append(el("span", "grow", T("Mese del rinnovo")));
         const sel = el("select", "in"); sel.setAttribute("aria-label", T("Mese del rinnovo")); months().forEach((mm, i) => { const o = new Option(cap(mm), i + 1); if (d.renewal === i + 1) o.selected = true; sel.append(o); });
         sel.addEventListener("change", () => { d.renewal = +sel.value; dopoSelect(sel, draw); }); r.append(sel); g.append(r);
         const r4 = el("div", "row"); const s2 = el("div", "seg");
         for (const [val, lab] of [["rate", T("Una rata al mese")], ["unica", T("Tutto al rinnovo")]]) { const b = el("button", d.split === val ? "sel" : null, lab); b.addEventListener("click", () => { d.split = val; draw(); }); s2.append(b); }
-        r4.append(s2); g.append(r4); body.append(g);
-        body.append(el("div", "secfoot", d.split === "rate" ? T("La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.") : T("Nel mese del rinnovo ({0}) ognuno paga la quota intera; negli altri mesi niente.", months()[d.renewal - 1])));
+        r4.append(s2); g.append(r4); into.append(g);
+        into.append(el("div", "secfoot", d.split === "rate" ? T("La quota viene divisa in rate mensili, arrotondate ai 5 centesimi; l'ultima rata del periodo corregge la differenza.") : T("Nel mese del rinnovo ({0}) ognuno paga la quota intera; negli altri mesi niente.", months()[d.renewal - 1])));
       }
       // tipo
-      body.append(el("div", "sechead", T("Tipo")));
+      into.append(el("div", "sechead", T("Tipo")));
       const gc = el("div", "group"); const cats = el("div", "cats");
       for (const [c, info] of Object.entries(CATS)) {
         const b = el("button", "cat" + (d.cat === c ? " sel" : "")); b.dataset.c = c; b.innerHTML = tile(c) + `<span>${esc(catName(c))}</span>`;
         b.addEventListener("click", () => { d.cat = c; catTouched = true; draw(); }); cats.append(b);
       }
-      gc.append(cats); body.append(gc);
+      gc.append(cats); into.append(gc);
       // persone
-      body.append(el("div", "sechead", d.cycle === 1 ? T("Con chi lo dividi") : T("Con chi lo dividi (quota {0})", per(d.cycle))));
+      into.append(el("div", "sechead", d.cycle === 1 ? T("Con chi lo dividi") : T("Con chi lo dividi (quota {0})", per(d.cycle))));
       const gm = el("div", "group");
       d.members.forEach((mem, i) => {
         const r = el("div", "row");
@@ -4251,12 +4444,12 @@ function editSub(sub) {
       const add = el("div", "row"); add.append(el("span", "grow link", T("+ Aggiungi persona"))); tappable(add, () => { d.members.push({ name: "", share: 0 }); draw(); }); gm.append(add);
       const eq = el("div", "row"); eq.append(el("span", "grow link", T("Dividi in parti uguali (te incluso)")));
       tappable(eq, () => { const named = d.members.filter((x) => x.name.trim()); if (!d.total || !named.length) { toast(T("Inserisci prima il costo e almeno un nome")); return; } const each = rappen(d.total / (named.length + 1)); named.forEach((x) => (x.share = each)); draw(); });
-      gm.append(eq); body.append(gm);
-      const mineEl = el("div", "secfoot"); mineEl.id = "mineNote"; body.append(mineEl);
+      gm.append(eq); into.append(gm);
+      const mineEl = el("div", "secfoot"); mineEl.id = "mineNote"; into.append(mineEl);
       // da quando vale il cambio
-      const effBox = el("div"); effBox.id = "effBox"; body.append(effBox);
+      const effBox = el("div"); effBox.id = "effBox"; into.append(effBox);
       // promemoria
-      body.append(el("div", "sechead", T("Promemoria")));
+      into.append(el("div", "sechead", T("Promemoria")));
       const gp = el("div", "group");
       const shared = S.reminders.filter((r) => r.on && (r.all || (sub && r.subs.includes(sub.id))) && r !== ownRem);
       shared.forEach((r) => { const rr = el("div", "row"); const gg = el("div", "grow"); gg.append(el("div", null, r.label || whenText(r)), el("div", "sub", r.all ? T("Promemoria per tutti gli abbonamenti") : T("Promemoria condiviso con altri abbonamenti"))); rr.append(gg); gp.append(rr); });
@@ -4271,20 +4464,19 @@ function editSub(sub) {
         const ihm = el("input", "in link"); ihm.type = "time"; ihm.id = "remTime"; ihm.value = `${two(rem.h)}:${two(rem.m)}`;
         ihm.addEventListener("change", () => { if (!ihm.value) return; const [hh, mi] = ihm.value.split(":").map(Number); rem.h = hh; rem.m = mi; }); rhm.append(lhm, ihm); gp.append(rhm);
       }
-      body.append(gp);
-      body.append(el("div", "secfoot", rem.on ? (rem.day === 0 ? T("Ogni mese l'ultimo giorno: è la scadenza per pagare.") : rem.day > 28 ? T("Ogni mese il {0} (nei mesi più corti l'ultimo giorno): è la scadenza per pagare.", rem.day) : T("Ogni mese il {0}: è la scadenza per pagare.", rem.day)) + " " + (shared.length ? T("Con più promemoria vale il primo del mese.") + " " : "") + T("Lo trovi e lo modifichi anche in Promemoria.") : shared.length ? T("La scadenza per pagare è il giorno del promemoria.") : T("Senza promemoria la scadenza è il 1° del mese.")));
+      into.append(gp);
+      into.append(el("div", "secfoot", rem.on ? (rem.day === 0 ? T("Ogni mese l'ultimo giorno: è la scadenza per pagare.") : rem.day > 28 ? T("Ogni mese il {0} (nei mesi più corti l'ultimo giorno): è la scadenza per pagare.", rem.day) : T("Ogni mese il {0}: è la scadenza per pagare.", rem.day)) + " " + (shared.length ? T("Con più promemoria vale il primo del mese.") + " " : "") + T("Lo trovi e lo modifichi anche in Promemoria.") : shared.length ? T("La scadenza per pagare è il giorno del promemoria.") : T("Senza promemoria la scadenza è il 1° del mese.")));
       // rinnovo e disdetta
-      body.append(el("div", "sechead", T("Rinnovo e disdetta")));
+      into.append(el("div", "sechead", T("Rinnovo e disdetta")));
       const gr = el("div", "group");
       d.billingDay = billing(); // l'addebito è il giorno d'inizio (ricalcolato solo se cambi la data)
       const rt = el("div", "row"); const lt = el("label", "grow", T("È una prova gratuita")); lt.htmlFor = "swTrial";
       const st = el("input", "switch"); st.type = "checkbox"; st.id = "swTrial"; st.checked = !!d.trialEnd;
-      st.addEventListener("change", () => { d.trialEnd = st.checked ? new Date(now().getFullYear(), now().getMonth(), now().getDate() + 30).toISOString() : null; draw(); });
+      st.addEventListener("change", () => { d.trialEnd = st.checked ? new Date(now().getFullYear(), now().getMonth(), now().getDate() + 30).toISOString() : null; renewalAfterTrial(); draw(); });
       rt.append(lt, st); gr.append(rt);
       if (d.trialEnd) {
         const re = el("div", "row"); const le = el("label", "grow", T("La prova finisce il")); le.htmlFor = "trialEnd";
-        const de = el("input", "in link"); de.type = "date"; de.id = "trialEnd"; const te = new Date(d.trialEnd); de.value = `${te.getFullYear()}-${two(te.getMonth() + 1)}-${two(te.getDate())}`;
-        de.addEventListener("change", () => { if (de.value) { const [yy, mm, dd] = de.value.split("-").map(Number); d.trialEnd = new Date(yy, mm - 1, dd).toISOString(); draw(); } });
+        const de = dateInput("trialEnd", new Date(d.trialEnd), (day, inp) => { d.trialEnd = day.toISOString(); renewalAfterTrial(); keepFocus(inp); });
         re.append(le, de); gr.append(re);
       }
       const ra = el("div", "row"); const la = el("label", "grow", d.trialEnd ? T("Avvisami prima della fine") : T("Avvisami prima del rinnovo")); la.htmlFor = "swAlert";
@@ -4302,25 +4494,27 @@ function editSub(sub) {
         const sn = el("select", "in"); sn.setAttribute("aria-label", T("Preavviso di disdetta")); [[0, T("Nessuno")], [7, T("7 giorni")], [14, T("14 giorni")], [30, T("1 mese")], [60, T("2 mesi")], [90, T("3 mesi")]].forEach(([vv, lab]) => sn.append(new Option(lab, vv))); sn.value = d.notice || 0;
         sn.addEventListener("change", () => { d.notice = +sn.value; dopoSelect(sn, draw); }); rn.append(sn); gr.append(rn);
       }
-      body.append(gr);
+      into.append(gr);
       let summary;
       if (d.trialEnd) { const te = new Date(d.trialEnd), al = new Date(te.getFullYear(), te.getMonth(), te.getDate() - d.alertDays); summary = T("La prova finisce {0}. Ti avviso {1}, così puoi disdire se non ti interessa.", fmtDate(te), fmtDate(al)); }
       else { const c = nextCharge(d); summary = !c ? "" : (sub && d.billingDay === sub.billingDay && !isNew ? T("Addebito il {0}.", d.billingDay || 1) : T("Addebito il {0} (il giorno d'inizio).", d.billingDay || 1)) + " " + T("Prossimo rinnovo: {0}. Per disdire: entro {1}.", fmtDate(c), fmtDate(cancelDeadline(c, d.notice))) + (d.renewalAlert ? " " + T("Ti avviso {0}.", fmtDate(alertDate(c, d.notice, d.alertDays))) : ""); }
-      body.append(el("div", "secfoot", summary));
+      into.append(el("div", "secfoot", summary));
       if (!isNew) {
         const gd = el("div", "group"); gd.style.marginTop = "18px";
         const rdl = el("div", "row"); const lbl = el("span", "grow danger", delConfirm ? T("Tocca di nuovo per eliminare") : T("Elimina abbonamento"));
         rdl.append(lbl); tappable(rdl, () => {
           if (!delConfirm) { delConfirm = true; lbl.textContent = T("Tocca di nuovo per eliminare"); rdl.setAttribute("aria-label", T("Tocca di nuovo per eliminare {0}", d.name)); return; }
+          const before = beforeErase();
           S.subs = S.subs.filter((x) => x.id !== sub.id);
           for (const mk in S.payments) for (const pk in S.payments[mk]) if (pk.startsWith(sub.id + "|")) delete S.payments[mk][pk];
           S.reminders = S.reminders.filter((r) => { const had = r.subs.includes(sub.id); r.subs = r.subs.filter((x) => x !== sub.id); return r.all || !had || r.subs.length > 0; }); // niente promemoria rimasti senza abbonamenti
-          save(); closeSheet(); toast(T("Abbonamento eliminato"));
+          save(); closeSheet(); offerUndo(T("Abbonamento eliminato"), before);
         }, T("Elimina abbonamento {0}", d.name));
-        gd.append(rdl); body.append(gd);
+        gd.append(rdl); into.append(gd);
       }
-      updateMine(); validate();
+      if (into === body) { updateMine(); validate(); }
     };
+    const keepFocus = (inp) => { redrawAround(body, inp, drawModulo); updateMine(); validate(); scorriPresto(); };
     const updateMine = () => {
       const others = d.members.reduce((a, x) => a + (x.share || 0), 0), mine = d.total - others, dp = dup();
       const n = $("mineNote"); if (n) { n.textContent = dp ? T("{0} compare due volte: usa nomi diversi.", dp) : mine < -0.001 ? T("Le quote superano il costo di {0}: correggile per poter salvare.", chf(-mine)) : T("La tua quota: {0} {1}.", chf(mine), per(d.cycle)); n.style.color = dp || mine < -0.001 ? "var(--late)" : ""; }
@@ -4344,7 +4538,7 @@ function editSub(sub) {
       pannello = p; blocca();
       sheetBack = p === "modulo" ? null : () => torna();
       $("shSave").hidden = p !== "modulo";
-      $("shTitle").textContent = p === "catalogo" ? T("Scegli dal catalogo") : p === "incolla" ? T("Incolla una ricevuta") : titolo;
+      $("shTitle").textContent = p === "catalogo" ? T("Scegli dal catalogo") : p === "incolla" ? T("Incolla una ricevuta") : p === "persona" ? T("Stessa persona?") : titolo;
       draw(); body.scrollTop = 0;
     };
     /** Torna al modulo scartando il pannello e il testo incollato; il fuoco va al campo `fuoco` (il Costo dopo una scelta) o al pulsante che aveva aperto il pannello. */
@@ -4365,6 +4559,7 @@ function editSub(sub) {
         if (pannello !== "catalogo") return;
         d.name = v.nome; d.cat = CATS[v.cat] ? v.cat : "altro"; d.cycle = v.ciclo; cicloScelto = v.nome; catTouched = true;
         if (d.cycle > 1) d.renewal = now().getMonth() + 1;
+        renewalAfterTrial();
         torna("fCost");
       };
       const riga = (v) => {
@@ -4443,14 +4638,41 @@ function editSub(sub) {
       leggi.addEventListener("click", () => { incollato = ta.value; mostra(); });
       try { ta.focus(); } catch (e) {}
     };
-    const draw = () => (pannello === "catalogo" ? disegnaCatalogo() : pannello === "incolla" ? disegnaIncolla() : drawModulo());
+    const disegnaPersona = () => {
+      body.textContent = ""; body.append(indietro());
+      const x = domanda, before = oldName(x._k), after = x.name.trim();
+      body.append(el("div", "secfoot", T("Hai cambiato «{0}» in «{1}». È la stessa persona o una nuova?", before, after)));
+      const bt = el("div", "rapidi");
+      for (const [same, lab, cls] of [[true, T("La stessa persona"), "btn"], [false, T("Una persona nuova"), "btn ghost"]]) {
+        const b = el("button", cls, lab); b.type = "button"; b.addEventListener("click", () => { scelte.set(renameKey(x), same); vaiA("modulo"); if (sheetSave() !== false) closeSheet(); }); bt.append(b);
+      }
+      body.append(bt, el("div", "secfoot", T("La stessa persona: mesi pagati, arretrati e numero passano a {0}.", after)), el("div", "secfoot", T("Una persona nuova: i mesi passati restano a {0}.", before)));
+    };
+    chiedi = (x) => { domanda = x; vaiA("persona"); };
+    const draw = () => (pannello === "catalogo" ? disegnaCatalogo() : pannello === "incolla" ? disegnaIncolla() : pannello === "persona" ? disegnaPersona() : drawModulo());
     const over = () => d.total - d.members.reduce((a, x) => a + (x.share || 0), 0) < -0.001; // quote oltre il costo: non si salva
     const validate = () => setSaveEnabled(d.name.trim() && d.total > 0 && !dup() && !over());
     draw();
   }, () => {
     const members = cleanMembers();
-    if (!d.name.trim() || !(d.total > 0) || dup()) return false;
+    if (!d.name.trim() || !(d.total > 0) || dup() || badDate()) return false;
+    // una riga a metà (nome senza quota o quota senza nome) non si scarta in silenzio; una riga del tutto vuota sì
+    const half = d.members.findIndex((x) => !!x.name.trim() !== round2(x.share) > 0);
+    if (half >= 0) {
+      const x = d.members[half], named = !!x.name.trim();
+      toast(named ? T("{0}: manca la quota. Scrivila o togli la persona.", x.name.trim()) : T("Manca il nome per la quota di {0}", chf(x.share)), 4000);
+      const field = $("shBody").querySelectorAll(`input[aria-label="${named ? T("Quota") : T("Nome persona")}"]`)[half];
+      if (field) field.focus();
+      return false;
+    }
     if (d.total - cleanMembers().reduce((a, x) => a + x.share, 0) < -0.001) { toast(T("Le quote superano il costo: correggile prima di salvare")); return false; }
+    const renamed = renamedWithPast();
+    const taken = renamed.find((x) => nameTaken(personKey(x.name)));
+    if (taken) { toast(T("{0} c'è già in questo abbonamento: usa un nome diverso.", taken.name.trim()), 4000); return false; }
+    const open = renamed.find((x) => !scelte.has(renameKey(x)));
+    if (open) { chiedi(open); return false; }
+    const same = renamed.filter((x) => scelte.get(renameKey(x)));
+    if (same.length) samePerson(same);
     const out = { ...d, name: d.name.trim(), total: round2(d.total), members, billingDay: billing() };
     const startAgo = Math.max(0, monthsAgo(startDate));
     if (isNew || startDate.getTime() !== origDate.getTime()) Object.assign(out, startFields(startDate));
@@ -4502,7 +4724,7 @@ function renderStats(v) {
   setTop(T("Statistiche"));
   if (!S.subs.length) { emptyState(v, T("Ancora niente da mostrare"), T("Aggiungi un abbonamento: qui vedrai quanto spendi e chi paga puntuale."), [[T("Prova con dati di esempio"), loadSample, true]]); return; }
   const k = keyOf(now()); let mine = 0, all = 0; const byCat = new Map();
-  for (const s of S.subs) { const t = terms(s, k); mine += monthly(t, myShareOf(t)); all += monthly(t, t.total); const ck = CATS[s.cat] ? s.cat : "altro"; byCat.set(ck, (byCat.get(ck) || 0) + monthly(t, myShareOf(t))); }
+  for (const s of S.subs.filter(costsNow)) { const t = terms(s, k); mine += monthly(t, myShareOf(t)); all += monthly(t, t.total); const ck = CATS[s.cat] ? s.cat : "altro"; byCat.set(ck, (byCat.get(ck) || 0) + monthly(t, myShareOf(t))); }
   const g1 = el("div", "group"); g1.innerHTML = `<div class="kpis"><div><small class="sub">${esc(T("La tua parte"))}</small><b class="hero">${chf(mine)}<span class="unit"> ${esc(T("al mese"))}</span></b><span class="sub">${esc(T("{0} all'anno", chf(mine * 12)))} · <span class="save">${esc(T("risparmi {0}", chf((all - mine) * 12)))}</span></span><span class="sub">${esc(T("In tutto ≈ {0} al mese", chf(all)))}</span></div></div>`;
   v.append(g1);
   // ciambella
@@ -4513,7 +4735,7 @@ function renderStats(v) {
   for (const [c, val] of slices) { const len = val / sum * C; arcs += `<circle cx="58" cy="58" r="${R}" fill="none" stroke="${CATS[c].color}" stroke-width="16" stroke-dasharray="${Math.max(0, len - 1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 58 58)"/>`; off += len; }
   dn.innerHTML = `<svg viewBox="0 0 116 116" role="img" aria-label="${esc(T("La tua spesa per tipo"))}"><circle cx="58" cy="58" r="${R}" fill="none" stroke="var(--bg)" stroke-width="16"/>${arcs}<text x="58" y="63" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${mine.toFixed(2)}</text></svg>`;
   const lg = el("div", "legend"); for (const [c, val] of slices) lg.insertAdjacentHTML("beforeend", `<div><i style="background:${CATS[c].color}"></i><span>${esc(catName(c))}</span><em>${chf(val)}</em></div>`);
-  if (!slices.length) lg.append(el("span", "sub", T("La tua parte è zero: paghi tutto con gli altri.")));
+  if (!slices.length && S.subs.some(costsNow)) lg.append(el("span", "sub", T("La tua parte è zero: paghi tutto con gli altri.")));
   dn.append(lg); g2.append(dn); v.append(g2);
   // barre 6 mesi
   const mesiVisti = []; for (let i = 5; i >= 0; i--) { const d = new Date(now().getFullYear(), now().getMonth() - i, 1); mesiVisti.push([d.getFullYear(), d.getMonth()]); }
@@ -4655,9 +4877,9 @@ function editReminder(rem) {
   let delConfirm = false;
   const spec = () => ({ ...d, endDate: d.endMode === "data" ? d.endDate : null });
   openSheet(isNew ? T("Nuovo promemoria") : T("Modifica promemoria"), (body) => {
-    const draw = () => {
-      const sc = body.scrollTop; body.textContent = ""; const s = spec();
-      body.append(el("div", "sechead", T("Giorno del mese")));
+    const draw = (into = body) => {
+      const sc = body.scrollTop; into.textContent = ""; const s = spec();
+      into.append(el("div", "sechead", T("Giorno del mese")));
       const gc = el("div", "group");
       const last = lastOcc(s), mStart = new Date(cv.y, cv.m, 1), mEnd = new Date(cv.y, cv.m + 1, 0, 23, 59);
       const active = s.rep === "una" ? (s.onceY === cv.y && s.onceM === cv.m) : (mEnd >= startOfDay(new Date(s.start)) && (!last || mStart <= last));
@@ -4680,16 +4902,16 @@ function editReminder(rem) {
           const cn = el("div", "calnote"); cn.innerHTML = note; w.append(cn);
         },
       });
-      body.append(gc, el("div", "secfoot", T("Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo.")));
+      into.append(gc, el("div", "secfoot", T("Il giorno del promemoria è la scadenza: dopo, chi non ha pagato risulta in ritardo.")));
       // ripetizione
-      body.append(el("div", "sechead", T("Ripetizione")));
+      into.append(el("div", "sechead", T("Ripetizione")));
       const gr = el("div", "group"), rr = el("div", "row"), sg = el("div", "seg");
       for (const [val, lab] of [["mese", T("Ogni mese")], ["una", T("Solo una volta")]]) { const b = el("button", d.rep === val ? "sel" : null, lab); b.addEventListener("click", () => {
         d.rep = val; if (val === "una") { let y = cv.y, m = cv.m; if (occurrence(d, y, m) < now()) { const nx = new Date(y, m + 1, 1); y = nx.getFullYear(); m = nx.getMonth(); } d.onceY = y; d.onceM = m; cv.y = y; cv.m = m; } draw(); }); sg.append(b); }
-      rr.append(sg); gr.append(rr); body.append(gr);
-      body.append(el("div", "secfoot", d.rep === "una" ? T("Arriva solo {0}. Scegli mese e giorno nel calendario.", fmtDate(occurrence(d, d.onceY, d.onceM))) : T("Lo imposti una volta e si ripete ogni mese nello stesso giorno.")));
+      rr.append(sg); gr.append(rr); into.append(gr);
+      into.append(el("div", "secfoot", d.rep === "una" ? T("Arriva solo {0}. Scegli mese e giorno nel calendario.", fmtDate(occurrence(d, d.onceY, d.onceM))) : T("Lo imposti una volta e si ripete ogni mese nello stesso giorno.")));
       if (d.rep === "mese") {
-        body.append(el("div", "sechead", T("Fine del promemoria")));
+        into.append(el("div", "sechead", T("Fine del promemoria")));
         const ge = el("div", "group"), re = el("div", "row"), se = el("div", "seg");
         for (const [val, lab] of [["mai", T("Mai")], ["dopo", T("Dopo N volte")], ["data", T("In una data")]]) { const b = el("button", d.endMode === val ? "sel" : null, lab); b.addEventListener("click", () => { d.endMode = val; draw(); }); se.append(b); }
         re.append(se); ge.append(re);
@@ -4703,40 +4925,39 @@ function editReminder(rem) {
         }
         if (d.endMode === "data") {
           const rd = el("div", "row"), ld = el("label", "grow", T("L'abbonamento scade il")); ld.htmlFor = "endDate";
-          const de = el("input", "in link"); de.type = "date"; de.id = "endDate"; const ed = new Date(d.endDate); de.value = `${ed.getFullYear()}-${two(ed.getMonth() + 1)}-${two(ed.getDate())}`;
-          de.addEventListener("change", () => { if (de.value) { const [yy, mm, dd] = de.value.split("-").map(Number); d.endDate = new Date(yy, mm - 1, dd).toISOString(); draw(); } });
+          const de = dateInput("endDate", new Date(d.endDate), (day, inp) => { d.endDate = day.toISOString(); redrawAround(body, inp, draw); setSaveEnabled(d.all || d.subs.length > 0); scorriPresto(); });
           rd.append(ld, de); ge.append(rd);
         }
-        body.append(ge);
+        into.append(ge);
         const l2 = lastOcc(spec());
-        body.append(el("div", "secfoot", d.endMode === "mai" ? T("Continua finché non lo metti in pausa o lo elimini.") : !l2 ? T("Con questa data non arriva nessun avviso: scegline una più avanti.") : T("Ultimo avviso: {0}.", fmtDate(l2)) + " " + (sequence(spec()).filter((x) => x > now()).length ? Tn(sequence(spec()).filter((x) => x > now()).length, "Ne resta {0}, poi si ferma da solo.", "Ne restano {0}, poi si ferma da solo.") : T("Il promemoria è già finito."))));
+        into.append(el("div", "secfoot", d.endMode === "mai" ? T("Continua finché non lo metti in pausa o lo elimini.") : !l2 ? T("Con questa data non arriva nessun avviso: scegline una più avanti.") : T("Ultimo avviso: {0}.", fmtDate(l2)) + " " + (sequence(spec()).filter((x) => x > now()).length ? Tn(sequence(spec()).filter((x) => x > now()).length, "Ne resta {0}, poi si ferma da solo.", "Ne restano {0}, poi si ferma da solo.") : T("Il promemoria è già finito."))));
       }
       // fine settimana
-      body.append(el("div", "sechead", T("Se cade di sabato o domenica")));
+      into.append(el("div", "sechead", T("Se cade di sabato o domenica")));
       const gw = el("div", "group"), rw = el("div", "row"), sw2 = el("div", "seg");
       for (const [val, lab] of [["no", T("Non spostare")], ["prima", T("Venerdì prima")], ["dopo", T("Lunedì dopo")]]) { const b = el("button", d.we === val ? "sel" : null, lab); b.addEventListener("click", () => { d.we = val; draw(); }); sw2.append(b); }
-      rw.append(sw2); gw.append(rw); body.append(gw);
+      rw.append(sw2); gw.append(rw); into.append(gw);
       // ora
-      body.append(el("div", "sechead", T("Ora")));
+      into.append(el("div", "sechead", T("Ora")));
       const go = el("div", "group"), ro = el("div", "row"); const lo = el("label", "grow", T("Ora")); lo.htmlFor = "remTime";
       const ti = el("input", "in link"); ti.type = "time"; ti.id = "remTime"; ti.value = `${two(d.h)}:${two(d.m)}`;
       ti.addEventListener("change", () => { const [hh, mm] = ti.value.split(":").map(Number); if (!isNaN(hh)) { d.h = hh; d.m = mm || 0; draw(); } });
       ro.append(lo, ti); go.append(ro);
       const cq = el("div", "chips"); for (const [lab, hh, mm] of [[T("Mattina 08:00"), 8, 0], [T("Pranzo 12:30"), 12, 30], [T("Sera 18:30"), 18, 30]]) { const b = el("button", "chip" + (d.h === hh && d.m === mm ? " sel" : ""), lab); b.addEventListener("click", () => { d.h = hh; d.m = mm; draw(); }); cq.append(b); }
-      go.append(cq); body.append(go);
+      go.append(cq); into.append(go);
       // prossimi avvisi
-      body.append(el("div", "sechead", T("Prossimi avvisi")));
+      into.append(el("div", "sechead", T("Prossimi avvisi")));
       const gn = el("div", "group"), up = nextOcc(spec(), 3), l3 = lastOcc(spec());
       if (!up.length) { const r = el("div", "row"); r.append(el("span", "grow sub", T("Nessun avviso in arrivo: la data è già passata."))); gn.append(r); }
       for (const x of up) { const r = el("div", "row"); r.append(el("span", "grow", `${cap(withYear(x))} · ${two(d.h)}:${two(d.m)}`), el("span", "sub", l3 && sameDay(x, l3) ? T("ultimo") : (() => { const dd = daysBetween(now(), x); return dd === 0 ? T("oggi") : dd === 1 ? T("domani") : T("tra {0} giorni", dd); })())); gn.append(r); }
-      body.append(gn);
+      into.append(gn);
       // titolo
-      body.append(el("div", "sechead", T("Titolo della notifica")));
+      into.append(el("div", "sechead", T("Titolo della notifica")));
       const gt = el("div", "group"), rt = el("div", "row"), lt = el("input", "in left");
-      const autoTitle = () => { const chosen = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id)), nx = nextWithMonth(spec(), 1)[0], t = chosen.length ? (nx ? notificationText(chosen, nx.y, nx.m) : notificationText(chosen, now().getFullYear(), now().getMonth())) : null; return t ? t.title : T("Nessuna quota"); }; lt.placeholder = T("Facoltativo: se vuoto mostra il totale"); lt.value = d.label; lt.setAttribute("aria-label", T("Titolo"));
-      lt.addEventListener("input", () => { d.label = lt.value; const nt = body.querySelector(".notif .nbTitle"); if (nt) nt.textContent = d.label || autoTitle(); }); /* l'anteprima segue mentre scrivi */ rt.append(lt); gt.append(rt); body.append(gt);
+      const autoTitle = () => { const chosen = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id)), nx = nextWithMonth(spec(), 1)[0], t = chosen.length ? (nx ? notificationText(chosen, nx.y, nx.m, false, nx.date) : notificationText(chosen, now().getFullYear(), now().getMonth())) : null; return t ? t.title : T("Nessuna quota"); }; lt.placeholder = T("Facoltativo: se vuoto mostra il totale"); lt.value = d.label; lt.setAttribute("aria-label", T("Titolo"));
+      lt.addEventListener("input", () => { d.label = lt.value; const nt = body.querySelector(".notif .nbTitle"); if (nt) nt.textContent = d.label || autoTitle(); }); /* l'anteprima segue mentre scrivi */ rt.append(lt); gt.append(rt); into.append(gt);
       // abbonamenti
-      body.append(el("div", "sechead", T("Per quali abbonamenti")));
+      into.append(el("div", "sechead", T("Per quali abbonamenti")));
       const gs = el("div", "group"), ra = el("div", "row"), la = el("label", "grow", T("Tutti gli abbonamenti")); la.htmlFor = "allSw";
       const sa = el("input", "switch"); sa.type = "checkbox"; sa.id = "allSw"; sa.checked = d.all; sa.addEventListener("change", () => { d.all = sa.checked; draw(); });
       ra.append(la, sa); gs.append(ra);
@@ -4745,26 +4966,26 @@ function editReminder(rem) {
         r.innerHTML = `<span class="ck${on ? " on" : ""}">${on ? "✓" : ""}</span>` + tile(sb.cat) + `<span class="grow">${esc(sb.name)}</span>`;
         tappable(r, () => { d.subs = on ? d.subs.filter((x) => x !== sb.id) : [...d.subs, sb.id]; draw(); }, sb.name, "checkbox"); r.setAttribute("aria-checked", on); gs.append(r);
       }
-      body.append(gs);
+      into.append(gs);
       // anteprima
       const chosenSubs = d.all ? S.subs : S.subs.filter((x) => d.subs.includes(x.id));
-      body.append(el("div", "sechead", T("Come arriverà la notifica")));
+      into.append(el("div", "sechead", T("Come arriverà la notifica")));
       if (chosenSubs.length) {
-        const nx = nextWithMonth(spec(), 1)[0], t = nx ? notificationText(chosenSubs, nx.y, nx.m) : notificationText(chosenSubs, now().getFullYear(), now().getMonth());
+        const nx = nextWithMonth(spec(), 1)[0], t = nx ? notificationText(chosenSubs, nx.y, nx.m, false, nx.date) : notificationText(chosenSubs, now().getFullYear(), now().getMonth());
         const nb = el("div", "notif"); nb.innerHTML = `<div class="ap">${appIcon()}</div><div class="grow"><div class="t"><span>Remabo</span><span>${nx ? fmtShort(nx.date) + ", " + two(d.h) + ":" + two(d.m) : ""}</span></div><b class="nbTitle">${esc(d.label || (t ? t.title : T("Nessuna quota")))}</b><p>${esc(t ? t.body : T("In questo mese non c'è niente da chiedere."))}</p></div>`;
-        body.append(nb, el("div", "secfoot", A ? T("Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”.") : T("Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche.")));
-      } else body.append(el("div", "secfoot", T("Scegli almeno un abbonamento per vedere la notifica.")));
+        into.append(nb, el("div", "secfoot", A ? T("Tenendo premuta la notifica trovi “… ha pagato”, “Hanno pagato tutti” e “Ricordamelo domani”.") : T("Così arriverebbe nell'app per Android o iPhone; nella versione web non arrivano notifiche.")));
+      } else into.append(el("div", "secfoot", T("Scegli almeno un abbonamento per vedere la notifica.")));
       if (!isNew) {
         const gd = el("div", "group"); gd.style.marginTop = "18px"; const rd = el("div", "row"), lb = el("span", "grow danger", T("Elimina promemoria"));
         rd.append(lb); tappable(rd, () => { if (!delConfirm) { delConfirm = true; lb.textContent = T("Tocca di nuovo per eliminare"); return; } S.reminders = S.reminders.filter((x) => x.id !== d.id); save(); closeSheet(); toast(T("Promemoria eliminato")); });
-        gd.append(rd); body.append(gd);
+        gd.append(rd); into.append(gd);
       }
       setSaveEnabled(d.all || d.subs.length > 0);
-      body.scrollTop = sc;
+      if (into === body) body.scrollTop = sc;
     };
     draw();
   }, () => {
-    if (!d.all && !d.subs.length) return false;
+    if ((!d.all && !d.subs.length) || badDate()) return false;
     const out = spec();
     if (out.endMode !== "data") out.endDate = null;
     if (isNew) S.reminders.push(out); else S.reminders[S.reminders.findIndex((x) => x.id === d.id)] = out;
@@ -4903,7 +5124,7 @@ function renderSettings(v) {
   const addRow = (text, fn) => { const r = el("div", "row"); r.append(el("span", "grow link", text)); tappable(r, fn); g7.append(r); };
   addRow(T("Esporta backup"), () => exportBackup());
   addRow(T("Importa backup"), () => openBackup());
-  addRow(T("Esporta pagamenti per Excel (CSV)"), () => saveFile(`Remabo-pagamenti-${day}.csv`, "text/csv", paymentsCSV()));
+  addRow(T("Esporta pagamenti per Excel (CSV)"), () => { backupDate = null; saveFile(`Remabo-pagamenti-${day}.csv`, "text/csv", paymentsCSV()); });
   v.append(g7, el("div", "secfoot", (A ? T("I dati restano solo su questo telefono: esporta ogni tanto un backup (per esempio su Google Drive) per non perderli se cambi telefono.") : T("I dati restano solo su questo dispositivo, dentro l'app: esporta ogni tanto un backup (per esempio su iCloud Drive con “Salva su File”) per non perderli se cambi telefono.")) + (st.lastBackup ? " " + T("Ultimo backup: {0}.", fmtDate(new Date(st.lastBackup))) : "")));
   // dati
   v.append(el("div", "sechead", T("Aiuto")));
@@ -4913,19 +5134,25 @@ function renderSettings(v) {
   const g8 = el("div", "group");
   const r8 = el("div", "row"), l8 = el("span", "grow link", T("Carica dati di esempio")); let smp = false; r8.append(l8);
   tappable(r8, () => { if (S.subs.length && !smp) { smp = true; l8.textContent = T("Sostituisce i tuoi dati: tocca di nuovo"); return; } loadSample(); }); g8.append(r8);
-  let wipe = false; const r9 = el("div", "row"), l9 = el("span", "grow danger", T("Cancella tutti i dati")); r9.append(l9);
-  tappable(r9, () => { if (!wipe) { wipe = true; l9.textContent = T("Tocca di nuovo per cancellare tutto"); return; } const keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); toast(T("Dati cancellati")); });
+  let wipe = 0; const r9 = el("div", "row"), l9 = el("span", "grow danger", T("Cancella tutti i dati")); r9.append(l9);
+  tappable(r9, () => {
+    if (!wipe) { wipe = performance.now(); l9.textContent = T("Tocca di nuovo per cancellare tutto"); return; }
+    if (performance.now() - wipe < 1000) return; // il secondo tocco di un doppio tocco non vale
+    const before = beforeErase(), keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); offerUndo(T("Dati cancellati"), before);
+  });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
+  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.1") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.1", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
 const lockOnly = (st) => Object.fromEntries(LOCK_KEYS.map((k) => [k, st[k]]));
 const withoutLock = (st) => { const o = { ...st }; for (const k of LOCK_KEYS) delete o[k]; return o; };
-function exportBackup() {
+let backupDate = null; // Android: data da scrivere quando il file del backup risulta salvato
+function markBackup(iso) { S.settings.lastBackup = iso; save(); render(); }
+async function exportBackup() {
   const d = new Date(), day = `${keyOf(d)}-${two(d.getDate())}`;
-  saveFile(`Remabo-backup-${day}.json`, "application/json", JSON.stringify({ ...S, settings: withoutLock(S.settings), exportedAt: d.toISOString() }, null, 2));
-  S.settings.lastBackup = d.toISOString(); save();
+  backupDate = A && A.saveFile ? d.toISOString() : null;
+  if (await saveFile(`Remabo-backup-${day}.json`, "application/json", JSON.stringify({ ...S, settings: withoutLock(S.settings), exportedAt: d.toISOString() }, null, 2))) markBackup(d.toISOString());
 }
 function paymentsCSV() {
   const names = Object.fromEntries(S.subs.map((s) => [s.id, s.name]));
@@ -4948,9 +5175,9 @@ function openBackup() {
     openSheet(T("Importa backup"), (body) => {
       body.append(el("div", "secfoot", T("Backup del {0}: {1}, {2} e {3}.", when, Tn(j.subs.length, "{0} abbonamento", "{0} abbonamenti"), Tn(nPay, "{0} pagamento", "{0} pagamenti"), Tn((j.reminders || []).length, "1 promemoria", "{0} promemoria"))),
         el("div", "secfoot", T("Tocca “Sostituisci” per sostituire tutti i dati attuali con quelli del backup.")));
-    }, () => { const keep = lockOnly(S.settings), seen = S.settings.tutorialSeen; const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt;
+    }, () => { const keep = lockOnly(S.settings), seen = S.settings.tutorialSeen, before = beforeErase(true); const n = Object.assign(DEFAULT(), j, { settings: Object.assign(DEFAULT().settings, j.settings, keep) }); delete n.exportedAt;
       if (!(j.settings && hasOwn(j.settings, "lang")) && S.settings.lang !== undefined) n.settings.lang = S.settings.lang; /* un backup senza lang (anche uno 3.9) non cambia la lingua scelta; con lang, vale quella del backup */
-      if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyLang(true); applyTheme(); toast(save() ? T("Backup importato") : T("Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta")); }, T("Sostituisci"));
+      if (!j.settings || j.settings.tutorialSeen === undefined) n.settings.tutorialSeen = !!seen || (Array.isArray(n.subs) && n.subs.length > 0); /* un backup vecchio non rimette il tutorial a chi l'ha già visto */ migrateTheme(n.settings); sanitize(n); S = n; settledSnap.key = ""; applyLang(true); applyTheme(); const msg = save() ? T("Backup importato") : T("Backup caricato ma NON salvato: spazio pieno. Libera spazio o esporta"); offerUndo(msg, before); }, T("Sostituisci"));
   };
   if (A && A.openFile) { window.__onFile = handle; A.openFile(); return; }
   const i = document.createElement("input"); i.type = "file"; i.accept = "application/json,.json";
@@ -4961,6 +5188,7 @@ function openBackup() {
 
 // ---------- dati di esempio ----------
 function loadSample() {
+  const before = beforeErase();
   const n = now(), D = (k, d) => new Date(n.getFullYear(), n.getMonth() + k, d).toISOString(), created = D(-5, 1);
   const sub = (id, name, cat, total, members, extra = {}) => ({ id, name, cat, total, cycle: 1, renewal: 1, split: "rate", members: members.map(([nm, sh]) => ({ name: nm, share: sh })), history: [], ...startFields(new Date(n.getFullYear(), n.getMonth() - 5, extra.billingDay || 1)), billingDay: 0, renewalAlert: false, alertDays: 3, notice: 0, trialEnd: null, ...extra });
   S.subs = [
@@ -4982,7 +5210,7 @@ function loadSample() {
     S.payments[mkey(y, m)][`${it.sub.id}|${p.key}`].on = (on < n ? on : n).toISOString(); } } };
   for (let k = 5; k >= 1; k--) { const d = new Date(n.getFullYear(), n.getMonth() - k, 1); pay(d.getFullYear(), d.getMonth()); }
   pay(n.getFullYear(), n.getMonth(), "giulia");
-  save(); tab = "mese"; render(); toast(T("Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni"));
+  save(); tab = "mese"; render(); offerUndo(T("Dati di esempio caricati: puoi modificarli o cancellarli nelle Impostazioni"), before);
 }
 
 /* ==========================================================================
@@ -5148,6 +5376,7 @@ function pinClockGuard() {
 }
 const waitText = (ms) => { const s = Math.ceil(ms / 1000); return s < 60 ? Tn(s, "{0} secondo", "{0} secondi") : Tn(Math.ceil(s / 60), "{0} minuto", "{0} minuti"); };
 function showLock() {
+  dropUndo();
   lockTimers.forEach(clearTimeout); lockTimers = []; // un'apertura in corso non deve più chiudere il blocco appena rimesso
   const L = $("lock"), mode = lockMode(); setInert(true); $("lockGreet").textContent = greeting(); $("lockErr").hidden = true;
   L.classList.remove("opening", "success"); L.classList.toggle("pinmode", mode === "pin"); L.hidden = false; void L.offsetWidth; L.classList.add("intro");
@@ -5265,7 +5494,7 @@ window.onAppResume = (msAway) => {
 };
 window.onPendingPayments = () => applyPending();
 window.onFileOpened = (text) => { if (window.__onFile) window.__onFile(text); };
-window.onFileSaved = (ok) => toast(ok ? T("File salvato") : T("File non salvato"));
+window.onFileSaved = (ok) => { const iso = backupDate; backupDate = null; toast(ok ? T("File salvato") : T("File non salvato")); if (ok && iso) markBackup(iso); };
 window.onNotificationsChanged = () => render();
 window.onNightModeChanged = () => applyTheme();
 window.toast = toast;

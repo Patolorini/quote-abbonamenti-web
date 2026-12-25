@@ -157,6 +157,7 @@ Ordine: prodotto (abbonamenti, soldi, pagamenti) → persone → rinnovo e disde
 | Colore principale / Colori | Main color / Colors | Hauptfarbe / Farben | Couleur principale / Couleurs | Color principal / Colores | "Su misura" = "Custom" / "Eigene" / "Personnalisée" / "Personalizado". |
 | Sfondo | Background | Hintergrund | Arrière-plan | Fondo | Toni dello sfondo: Neutro = Neutral / Neutral / Neutre / Neutro; Caldo = Warm / Warm / Chaud / Cálido; Del colore = Tinted / Eingefärbt / Teinté / Teñido. |
 | Annulla | Cancel | Abbrechen | Annuler | Cancelar | [BREVE] pulsante. NON per disdire. |
+| Ripristina | Undo | Rückgängig | Rétablir | Deshacer | [BREVE] pulsante del messaggio dopo una cancellazione (in italiano si legge "Annulla"). |
 | Salva | Save | Speichern | Enregistrer | Guardar | [BREVE] "Salvato" = Saved / Gespeichert / Enregistré / Guardado. |
 | Elimina | Delete | Löschen | Supprimer | Eliminar | [BREVE] [2→1] "Elimina" e "Cancella" sono verbi diversi solo in it; vedi anche "Cancella" = Erase. "Tocca di nuovo per eliminare" = "Tap again to delete". |
 | Chiudi | Close | Schliessen | Fermer | Cerrar | [BREVE] de con "ss". |

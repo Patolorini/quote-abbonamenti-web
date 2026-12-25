@@ -27,6 +27,7 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.setting
   L.check("Impostazioni mostra 'Ultimo backup'", /Ultimo backup: .*2026/.test(await L.txt(p)));
   // --- cancella tutto (doppio tocco)
   await p.click("text=Cancella tutti i dati"); L.eq("prima pressione: dati ancora presenti", (await L.S(p)).subs.length, 2);
+  await p.waitForTimeout(1100); // il secondo tocco entro 1 s non vale
   await p.click("text=Tocca di nuovo per cancellare tutto");
   let st = await L.S(p);
   L.eq("cancellati: subs/pagamenti/promemoria/contatti vuoti", [st.subs.length, Object.keys(st.payments).length, st.reminders.length, Object.keys(st.contacts).length], [0, 0, 0, 0]);
@@ -99,10 +100,12 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.setting
   L.check("rinomina: appare 'Da quando vale il cambio'", /Da quando vale il cambio/.test(await p3.innerText("#shBody")));
   L.eq("rinomina: con pagamenti già segnati questo mese il cambio parte dal mese prossimo (default)", await p3.inputValue("#effBox select"), "1");
   await L.scegli(p3, "#effBox select", "0");
-  await p3.click("#shSave"); st = await L.S(p3);
+  await p3.click("#shSave");
+  L.check("rinomina: con uno storico chiede se è la stessa persona", /È la stessa persona o una nuova\?/.test(await p3.innerText("#shBody")));
+  await p3.waitForTimeout(400); await p3.click('#shBody button:text-is("La stessa persona")'); st = await L.S(p3);
   L.check("rinomina: pagamento di giugno ora su n|marcus (stesso importo/data)", !!st.payments["2026-06"]["n|marcus"] && st.payments["2026-06"]["n|marcus"].amount === 10 && !st.payments["2026-06"]["n|marco"], Object.keys(st.payments["2026-06"]));
   L.check("rinomina: il numero di telefono segue la persona", st.contacts.marcus === "079 123 45 67", st.contacts);
-  L.check("rinomina: maggio resta a 'Marco' (storico)", !!st.payments["2026-05"]["n|marco"]);
+  L.check("rinomina, stessa persona: anche maggio passa a n|marcus", !!st.payments["2026-05"]["n|marcus"] && !st.payments["2026-05"]["n|marco"], Object.keys(st.payments["2026-05"]));
   await L.tab(p3, "Questo mese");
   const mt = await L.txt(p3);
   L.check("Questo mese: Marcus risulta pagato (nessun arretrato attribuito a lui per giugno)", /Marcus/.test(mt) && !/Marco[\s\S]*in ritardo/.test(mt) , mt);

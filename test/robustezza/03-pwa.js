@@ -115,7 +115,7 @@ const S = require('./server');
     const ev = await changed;
     let k1 = []; for (let i = 0; i < 20; i++) { await p2.waitForTimeout(250); k1 = await p2.evaluate(() => caches.keys()); if (!k1.includes('quote-v31')) break; }
     L.check('aggiornamento: il nuovo service worker prende il controllo da solo', ev === 'controllerchange', ev);
-    L.check('aggiornamento: le cache "quote-*" vecchie vengono cancellate, resta solo la nuova', k1.filter((k) => k.startsWith('quote-')).join() === 'quote-v42', k1.join(','));
+    L.check('aggiornamento: le cache "quote-*" vecchie vengono cancellate, resta solo la nuova', k1.filter((k) => k.startsWith('quote-')).join() === 'quote-v43', k1.join(','));
     L.check('aggiornamento: non tocca le cache di altre app', k1.includes('altra-app'), k1.join(','));
     await c2.setOffline(true);
     await p2.reload().catch(() => {}); await L.waitReady(p2).catch(() => {});

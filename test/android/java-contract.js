@@ -40,4 +40,7 @@ const allowed = (u) => { try { const x = new URL(u); return x.protocol === "sms:
 ck("URL WhatsApp costruito da JS ammesso dal filtro Java", allowed("https://wa.me/41791234567?text=ciao%20%F0%9F%99%82"));
 ck("URL SMS costruito da JS ammesso dal filtro Java", allowed("sms:+41791234567?body=ciao"));
 ck("URL SMS senza numero ammesso", allowed("sms:?body=ciao"));
+// il backup si scrive svuotando il file scelto (con il solo "w" può restare in coda il vecchio e il file non si apre più)
+const main = J("MainActivity.java");
+ck('salvataggio file: aperto in "wt" (con "rwt" di riserva), mai nel modo predefinito', /openOutputStream\(uri, "wt"\)/.test(main) && /openOutputStream\(uri, "rwt"\)/.test(main) && !/openOutputStream\([^,()]*(\([^()]*\))?\)/.test(main), "openOutputStream senza modo");
 process.exit(fails ? 1 : 0);

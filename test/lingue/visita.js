@@ -459,7 +459,7 @@ passo("togli il codice", "blocco-pin", async (p, h) => {
   await h.codice("#shBody", PIN_OK); await h.aspetta("#sheet", "hidden", 6000);
 });
 passo("Impostazioni: cancella tutti i dati e rimetti l'esempio", null, async (p, h) => {
-  await h.tab(5); await h.clic("#view .row > .danger >> nth=0", { attesa: 100 }); await h.registra("cancella: chiede conferma"); await h.clic("#view .row > .danger >> nth=0", { attesa: 300 });
+  await h.tab(5); await h.clic("#view .row > .danger >> nth=0", { attesa: 1100 }); /* il secondo tocco entro 1 s non vale */ await h.registra("cancella: chiede conferma"); await h.clic("#view .row > .danger >> nth=0", { attesa: 300 });
   await h.tab(5); await h.clic("#view .row > span.grow.link >> nth=-1", { attesa: 400 }); // senza dati non chiede conferma
 });
 

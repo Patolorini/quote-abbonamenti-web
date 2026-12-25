@@ -5,8 +5,9 @@ const L = require("./lib.js");
   await p.waitForSelector("#lock:not([hidden])"); await p.click("#unlockBtn"); await p.waitForSelector("#tut:not([hidden])"); await p.click("#tut .tfoot .alt");
   await L.tab(p, "Statistiche");
   const t = await L.txt(p);
-  // valori attesi calcolati dai dati di esempio: Spotify 22.95-11.5=11.45; Netflix 20.90-10.45=10.45; Disney 12.90-6.45=6.45; iCloud 14.85-9.90=4.95; M365 99-49.5=49.5 /12 = 4.125
-  const mine = 11.45 + 10.45 + 6.45 + 4.95 + 49.5 / 12, all = 22.95 + 20.9 + 12.9 + 14.85 + 99 / 12;
+  // valori attesi calcolati dai dati di esempio: Spotify 22.95-11.5=11.45; Netflix 20.90-10.45=10.45; iCloud 14.85-9.90=4.95; M365 99-49.5=49.5 /12 = 4.125
+  // (Disney+ degli esempi è in prova gratuita: finché dura non conta, né nella mia parte né nel totale)
+  const mine = 11.45 + 10.45 + 4.95 + 49.5 / 12, all = 22.95 + 20.9 + 14.85 + 99 / 12;
   const chf = (n) => "CHF " + (Math.round(n * 100) / 100).toFixed(2);
   L.check(`la tua parte = ${chf(mine)} al mese`, t.includes(chf(mine)), t.slice(0, 200));
   L.check(`in tutto = ${chf(all)}`, t.includes(chf(all)));

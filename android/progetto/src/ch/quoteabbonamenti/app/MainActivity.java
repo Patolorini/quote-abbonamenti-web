@@ -431,7 +431,7 @@ public class MainActivity extends Activity {
             boolean ok = false;
             if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingSaveContent != null) {
                 try {
-                    OutputStream out = getContentResolver().openOutputStream(data.getData());
+                    OutputStream out = openTruncated(data.getData());
                     if (out != null) {
                         out.write(pendingSaveContent.getBytes("UTF-8"));
                         out.close();
@@ -472,6 +472,15 @@ public class MainActivity extends Activity {
                     }
                 }
             }, "import-backup").start();
+        }
+    }
+
+    /** Il file scelto, sempre svuotato: con il solo "w" alcuni archivi lasciano in coda un pezzo del file vecchio e il backup non si apre più. */
+    private OutputStream openTruncated(Uri uri) throws java.io.IOException {
+        try {
+            return getContentResolver().openOutputStream(uri, "wt");
+        } catch (Exception e) {
+            return getContentResolver().openOutputStream(uri, "rwt"); // archivi che non conoscono "wt"
         }
     }
 
