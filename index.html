@@ -5109,7 +5109,7 @@ function renderSettings(v) {
     if (custom) { lb.style.background = curA; lb.style.color = onColor(curA); lb.textContent = "✓"; }
     const ci = el("input"); ci.type = "color"; ci.value = curA.toLowerCase(); ci.addEventListener("change", () => { st.accent = ci.value.toUpperCase(); save(); applyTheme(); render(); });
     lb.append(ci); sws.append(lb); gc.append(sws);
-    const rb = el("div", "row"); rb.append(el("span", "grow", T("Sfondo")));
+    const rb = el("div", "row"), rl = el("span", "grow", T("Sfondo")); rl.style.flex = "1 0 auto"; rb.append(rl); // l'etichetta resta intera (Hintergrund, Background): si stringono i pulsanti
     const sb = el("div", "seg"); sb.style.flex = "0 1 230px";
     for (const [val, lab] of Object.entries(BACKS)) { const b = el("button", (st.back || "tinta") === val ? "sel" : null, T(lab)); b.addEventListener("click", () => { st.back = val; save(); applyTheme(); render(); }); sb.append(b); }
     rb.append(sb); gc.append(rb);
@@ -5222,7 +5222,7 @@ function renderSettings(v) {
     const before = beforeErase(), keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); offerUndo(T("Dati cancellati"), before);
   });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.1") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.1", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
+  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.2") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.2", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
@@ -5509,6 +5509,8 @@ function openLock() {
    Tutorial: al primo accesso e da Impostazioni › Aiuto
    ========================================================================== */
 let tutClose = null;
+/** Il video tutorial nella lingua in uso nell'app: tutorial.mp4 è l'italiano, le altre lingue hanno il proprio file. */
+const videoTutorial = () => (LANG === "it" ? "tutorial.mp4" : `tutorial-${LANG}.mp4`);
 /** Video "Come funziona" (meno di 2 minuti) con i pulsanti per continuare. */
 function showTutorial(again) {
   const tut = $("tut"), first = !again && !S.subs.length; // (non chiamarla T: e' la funzione di traduzione)
@@ -5519,8 +5521,10 @@ function showTutorial(again) {
   const bar = el("div", "tbar"); bar.append(el("span", null, T("Come funziona · meno di 2 minuti")));
   const skip = el("button", null, first ? T("Salta") : T("Chiudi")); skip.addEventListener("click", close); bar.append(skip);
   const body = el("div", "tbody vid");
-  const v = el("video"); v.src = "tutorial.mp4"; v.muted = true; v.autoplay = true; v.controls = true; v.preload = "auto";
+  const v = el("video"); v.src = videoTutorial(); v.muted = true; v.autoplay = true; v.controls = true; v.preload = "auto";
   v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.setAttribute("aria-label", T("Video tutorial di Remabo"));
+  // il file della lingua non si apre (manca, rete assente): si passa una volta sola all'italiano
+  v.addEventListener("error", () => { if (v.readyState || !v.isConnected || v.getAttribute("src") === "tutorial.mp4") return; v.src = "tutorial.mp4"; const p = v.play(); if (p && p.catch) p.catch(() => {}); });
   v.addEventListener("ended", () => { nx.textContent = first ? T("Aggiungi il primo abbonamento") : T("Fatto"); nx.classList.add("pulse"); });
   body.append(v);
   const foot = el("div", "tfoot");

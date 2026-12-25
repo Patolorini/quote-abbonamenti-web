@@ -8,7 +8,7 @@ const L = require("./lib.js");
   await p.reload(); await L.enter(p);
   L.check("pagina controllata dal service worker dopo il ricarico", await p.evaluate(() => !!navigator.serviceWorker.controller));
   const cached = await p.evaluate(async () => { const ks = await caches.keys(); const c = await caches.open(ks[0]); return [ks, (await c.keys()).map((r) => new URL(r.url).pathname)]; });
-  L.eq("cache creata con versione", cached[0], ["quote-v43"]);
+  L.eq("cache creata con versione", cached[0], ["quote-v44"]);
   L.check("cache contiene index, manifest, icone", ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"].every((x) => cached[1].includes(x)), cached[1]);
   // offline
   await p.context().setOffline(true);
@@ -26,7 +26,7 @@ const L = require("./lib.js");
   // il video tutorial non è nella cache: offline il pulsante non deve rompere l'app
   await p.goto(url); await L.enter(p); await p.context().setOffline(true); await L.tab(p, "Impostazioni"); await p.click("text=Guarda il video tutorial");
   L.check("offline: tutorial si apre anche se il video non carica", await p.locator("#tut").isVisible()); await p.click("#tut .tbar button");
-  const jsErr = p.errors.filter((e) => !/Failed to load resource|net::ERR|tutorial\.mp4|ERR_INTERNET_DISCONNECTED|reqfailed/.test(e));
+  const jsErr = p.errors.filter((e) => !/Failed to load resource|net::ERR|tutorial(-\w\w)?\.mp4|ERR_INTERNET_DISCONNECTED|reqfailed/.test(e));
   L.check("nessun errore JS offline", jsErr.length === 0, jsErr);
   await p.context().setOffline(false);
   // aggiornamento: network-first

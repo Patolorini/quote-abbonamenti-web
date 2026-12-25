@@ -30,7 +30,8 @@ try:
     a = z.read("assets/www/index.html"); b = open(os.path.join(ROOT, "index.html"), "rb").read()
     check("APK: index.html identico a quello del repository", a == b,
           "differisce (%d vs %d byte, sha %s vs %s)" % (len(a), len(b), hashlib.sha1(a).hexdigest()[:8], hashlib.sha1(b).hexdigest()[:8]))
-    check("APK: tutorial.mp4 identico", z.read("assets/www/tutorial.mp4") == open(os.path.join(ROOT, "tutorial.mp4"), "rb").read())
+    for n in ["tutorial.mp4"] + [f"tutorial-{l}.mp4" for l in ("en", "de", "fr", "es")]:  # il video tutorial, uno per lingua
+        check(f"APK: {n} identico", ("assets/www/" + n) in z.namelist() and os.path.isfile(os.path.join(ROOT, n)) and z.read("assets/www/" + n) == open(os.path.join(ROOT, n), "rb").read())
     check("APK: firmato (META-INF/*.RSA presente)", any(n.startswith("META-INF/") and n.endswith(".RSA") for n in z.namelist()))
 except Exception as e:
     check("APK leggibile", False, str(e)); z = None

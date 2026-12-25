@@ -31,7 +31,7 @@ async function open(browser, url, o = {}) {
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error") page.errors.push("console: " + m.text()); });
-  page.on("requestfailed", (r) => { if (!/tutorial\.mp4/.test(r.url())) page.errors.push("reqfailed: " + r.url()); });
+  page.on("requestfailed", (r) => { if (!/tutorial(-\w\w)?\.mp4/.test(r.url())) page.errors.push("reqfailed: " + r.url()); });
   if (o.time) await page.clock.install({ time: new Date(o.time) });
   if (o.seed) await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem("__seeded")) { localStorage.setItem(k, v); sessionStorage.setItem("__seeded", "1"); } }, ["qa.data.v1", JSON.stringify(o.seed)]);
   if (o.pin) await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem("__seededp")) { localStorage.setItem(k, v); sessionStorage.setItem("__seededp", "1"); } }, ["qa.pin.v1", JSON.stringify(o.pin)]);
