@@ -1,0 +1,193 @@
+// Correzioni 4.0.4, lotto 1B (agenti/19-advisor-miglioramenti.md, righe 11-15): testi e importi delle notifiche.
+// Uso: node test/funzionali/22-notifiche-1b.js [numero del blocco…]  (senza numeri: tutti)
+const L = require("./lib.js");
+const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
+const ISO = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+const SUB = (o) => L.sub({ createdAt: D(2026, 0, 1), ...o });
+const REM = (o) => ({ id: "r", day: 20, h: 9, m: 0, we: "no", rep: "mese", onceY: 2026, onceM: 5, endMode: "mai", endCount: 12, endDate: null, start: D(2026, 0, 1), label: "", all: true, subs: [], on: true, ...o });
+const PAID = (a) => ({ on: D(2026, 5, 3), amount: a });
+const OGGI = "2026-06-15T10:00:00+02:00";
+const solo = process.argv.slice(2);
+const blocchi = [];
+const blocco = (n, nome, fn) => blocchi.push({ n, nome, fn });
+
+const st = (o = {}) => L.base({ ...o, settings: { ...L.base().settings, fu: 5, ...(o.settings || {}) } });
+const apri = (b, url, state) => L.open(b, url, { time: OGGI, seed: state });
+/** Le voci di buildSchedule() con la data leggibile (ora di Zurigo). */
+const sched = (p) => p.evaluate(() => buildSchedule().map((x) => { const d = new Date(x.at), t = (n) => String(n).padStart(2, "0"); return { ...x, d: `${d.getFullYear()}-${t(d.getMonth() + 1)}-${t(d.getDate())} ${t(d.getHours())}:${t(d.getMinutes())}` }; }));
+const del = (list, giorno) => list.filter((x) => x.d.startsWith(giorno));
+const brevi = (list) => list.map((x) => `${x.d} ${x.title} | ${x.body}`);
+const somma = (a) => Math.round(a.items.reduce((t, i) => t + i.a, 0) * 100) / 100;
+
+// ---------------------------------------------------------------- 1. tutto pagato
+blocco(1, "tutto pagato: nessuna voce per quel mese", async (b, url) => {
+  const stato = st({
+    subs: [SUB({ id: "n", name: "Netflix", members: [{ name: "Marco", share: 10 }] }), SUB({ id: "solo", name: "Palestra", total: 50 })],
+    payments: { "2026-06": { "n|marco": PAID(10) } }, reminders: [REM()],
+  });
+  const p = await apri(b, url, stato); const s = await sched(p);
+  L.eq("1: giugno tutto pagato: né 'Da incassare' né 'Rinnovo abbonamenti' il 20 giugno", brevi(del(s, "2026-06-20")), []);
+  L.eq("1: giugno tutto pagato: nessun sollecito il 25 giugno", brevi(del(s, "2026-06-25")), []);
+  L.check("1: luglio (non pagato) resta", del(s, "2026-07-20").some((x) => x.title === "Da incassare: CHF 10.00"), brevi(s));
+  L.eq("1: notificationText torna null", await p.evaluate(() => notificationText(S.subs, 2026, 5)), null);
+  L.eq("1: notificationText torna null anche con gli importi nascosti", await p.evaluate(() => notificationText(S.subs, 2026, 5, true)), null);
+  await L.tab(p, "Promemoria"); await p.click('#view .grow.tap:has-text("Il 20 del mese")');
+  const prev = await p.locator("#shBody .notif").innerText();
+  L.check("1: anteprima in app: dice che in questo mese non c'è niente da chiedere", /In questo mese non c'è niente da chiedere\./.test(prev) && !/Marco|Da incassare|Rinnovo abbonamenti/.test(prev), prev);
+  L.check("1: nessun errore JS", p.errors.length === 0, p.errors);
+  await p.ctx.close();
+});
+
+// ---------------------------------------------------------------- 2. pagato in parte
+blocco(2, "pagato in parte: titolo, nomi e pulsanti contano solo i non pagati", async (b, url) => {
+  const stato = st({
+    subs: [SUB({ id: "n", name: "Netflix", total: 30, members: [{ name: "Marco", share: 10 }, { name: "Giulia", share: 10 }] }),
+      SUB({ id: "s", name: "Spotify", total: 20, members: [{ name: "Marco", share: 5 }, { name: "Ugo", share: 4 }] })],
+    payments: { "2026-06": { "n|marco": PAID(10), "s|ugo": PAID(4) } }, reminders: [REM()],
+  });
+  const p = await apri(b, url, stato); const s = await sched(p);
+  const x = del(s, "2026-06-20")[0];
+  L.eq("2: titolo con la sola somma da incassare", x && x.title, "Da incassare: CHF 15.00");
+  L.eq("2: solo chi manca, con i soli abbonamenti non pagati", x && x.body, "Giulia: CHF 10.00 (Netflix)\nMarco: CHF 5.00 (Spotify)\nTocca per segnare chi ha pagato.");
+  L.eq("2: i pulsanti coincidono con il testo", x && x.actions.map((a) => [a.title, somma(a)]), [["Giulia ha pagato", 10], ["Marco ha pagato", 5], ["Hanno pagato tutti", 15]]);
+  L.check("2: nessun errore JS", p.errors.length === 0, p.errors);
+  await p.ctx.close();
+});
+
+// ---------------------------------------------------------------- 3. rinnovo senza quote di altri
+blocco(3, "senza quote di altri nel mese del rinnovo: resta 'Rinnovo abbonamenti'", async (b, url) => {
+  const p = await apri(b, url, st({ subs: [SUB({ id: "solo", name: "Palestra", total: 50 })], reminders: [REM()] }));
+  const x = del(await sched(p), "2026-06-20")[0];
+  L.eq("3: titolo, testo e nessun pulsante", x && [x.title, x.body, x.actions], ["Rinnovo abbonamenti", "Palestra", []]);
+  await p.ctx.close();
+});
+
+// ---------------------------------------------------------------- 4. prezzo e periodo alla data del rinnovo
+blocco(4, "prezzo e periodo alla data del rinnovo", async (b, url) => {
+  const v = (from, total, cycle, renewal, members = []) => ({ from, total, members, cycle, renewal, split: "rate" });
+  const p = await apri(b, url, st({
+    subs: [
+      SUB({ id: "n", name: "Netflix", total: 30, billingDay: 5, renewalAlert: true, history: [v("0000-01", 20, 1, 1), v("2026-07", 30, 1, 1)] }),
+      SUB({ id: "o", name: "Office", total: 200, cycle: 12, renewal: 8, billingDay: 5, renewalAlert: true, notice: 30, history: [v("0000-01", 20, 1, 1), v("2026-07", 200, 12, 8)] }),
+      SUB({ id: "t", name: "Disney", total: 18, trialEnd: D(2026, 6, 10, 0), history: [v("0000-01", 12, 1, 1), v("2026-07", 18, 1, 1)] }),
+    ],
+  }));
+  const s = await sched(p), di = (n) => s.filter((x) => x.title.includes(n));
+  L.eq("4: da 20 a 30 dal mese prossimo: gli avvisi dopo il cambio dicono 30", di("Netflix si rinnova").map((x) => (x.body.match(/CHF [\d.]+ [^.]+\./) || [""])[0]), ["CHF 30.00 al mese.", "CHF 30.00 al mese."]);
+  const of = di("Office si rinnova")[0];
+  L.check("4: passaggio ad annuale con preavviso lungo: importo e periodo del rinnovo", !!of && /CHF 200\.00 all'anno/.test(of.body), brevi(di("Office")));
+  const tr = di("La prova di Disney")[0];
+  L.check("4: prova gratuita: 'Dopo costerà' usa il prezzo del primo addebito", !!tr && /CHF 18\.00 al mese/.test(tr.body), brevi(di("Disney")));
+  await p.ctx.close();
+});
+
+// ---------------------------------------------------------------- 5. primo addebito dopo la prova
+const prova = (o = {}) => SUB({ id: "tr", name: "Disney", total: 12.9, members: [{ name: "Luca", share: 6.45 }], createdAt: D(2026, 5, 1), trialEnd: D(2026, 6, 10, 0), ...o });
+blocco(5, "prova che finisce dopo il promemoria del mese: avviso il giorno del primo addebito", async (b, url) => {
+  const casi = async (nome, o) => { const p = await apri(b, url, st(o)); const s = await sched(p); L.check(`5: ${nome}: nessun errore JS`, p.errors.length === 0, p.errors); await p.ctx.close(); return s; };
+  const addebito = (s) => del(s, "2026-07-11");
+  const conPulsanti = (s) => s.filter((x) => x.d.startsWith("2026-07") && x.actions.some((a) => a.items.some((i) => i.s === "tr")));
+
+  const s = await casi("promemoria il 1°", { subs: [prova()], reminders: [REM({ day: 1, label: "Soldi" })] });
+  const x = addebito(s)[0];
+  L.eq("5: una sola voce, alle 9:00 del giorno del primo addebito", addebito(s).map((v) => v.d), ["2026-07-11 09:00"]);
+  L.eq("5: dice chi deve pagare", x && [x.title, x.body], ["Da incassare: CHF 6.45", "Luca: CHF 6.45 (Disney)\nTocca per segnare chi ha pagato."]);
+  L.eq("5: ha il pulsante 'ha pagato' e 'Ricordamelo domani'", x && [x.actions.map((a) => a.title), x.snooze], [["Luca ha pagato"], "Ricordamelo domani"]);
+  L.eq("5: ref della voce", x && x.ref, { k: "rem", y: 2026, m: 6, subs: ["tr"], label: "" });
+  L.eq("5: alt della voce", x && x.alt, { title: "Quote da incassare", body: "Apri l'app per vedere chi deve pagare." });
+
+  const dopo = await casi("promemoria il 20", { subs: [prova()], reminders: [REM({ day: 20 })] });
+  L.eq("5: promemoria del mese dopo il primo addebito: nessun doppione", conPulsanti(dopo).filter((v) => !v.title.startsWith("Ancora")).map((v) => v.d), ["2026-07-20 09:00"]);
+  const stesso = await casi("promemoria lo stesso giorno", { subs: [prova()], reminders: [REM({ day: 11 })] });
+  L.eq("5: promemoria il giorno del primo addebito: una sola voce", addebito(stesso).length, 1);
+
+  L.eq("5: senza promemoria: nessun avviso", addebito(await casi("senza promemoria", { subs: [prova()] })).length, 0);
+  L.eq("5: promemoria in pausa: nessun avviso", addebito(await casi("in pausa", { subs: [prova()], reminders: [REM({ day: 1, on: false })] })).length, 0);
+  L.eq("5: promemoria di un altro abbonamento: nessun avviso", addebito(await casi("altro", { subs: [prova(), SUB({ id: "n", name: "Netflix" })], reminders: [REM({ day: 1, all: false, subs: ["n"] })] })).length, 0);
+  L.eq("5: promemoria già finito: nessun avviso", addebito(await casi("finito", { subs: [prova()], reminders: [REM({ day: 1, endMode: "dopo", endCount: 3 })] })).length, 0);
+  L.eq("5: quota già pagata: nessun avviso", addebito(await casi("pagata", { subs: [prova()], reminders: [REM({ day: 1 })], payments: { "2026-07": { "tr|luca": PAID(6.45) } } })).length, 0);
+  L.eq("5: senza quote di altri: nessun avviso", addebito(await casi("solo", { subs: [prova({ members: [] })], reminders: [REM({ day: 1 })] })).length, 0);
+
+  const due = await casi("due prove lo stesso giorno", { subs: [prova(), prova({ id: "tr2", name: "Sky", members: [{ name: "Ada", share: 3 }] })], reminders: [REM({ day: 1 })] });
+  L.eq("5: due prove che finiscono lo stesso giorno: una voce sola", addebito(due).map((v) => [v.title, v.ref.subs]), [["Da incassare: CHF 9.45", ["tr", "tr2"]]]);
+
+  const nasc = await casi("nascosti", { subs: [prova()], reminders: [REM({ day: 1 })], settings: { hideNotif: true } });
+  L.eq("5: con 'Nascondi importi' il testo è generico", addebito(nasc).map((v) => [v.title, v.body, v.actions.map((a) => a.title)]), [["Quote da incassare", "Apri l'app per vedere chi deve pagare.", ["Segna tutto pagato"]]]);
+});
+
+// ---------------------------------------------------------------- 6. ref e alt
+blocco(6, "voci con pulsanti: ref e alt", async (b, url) => {
+  const stato = st({
+    subs: [SUB({ id: "n", name: "Netflix", total: 30, members: [{ name: "Marco", share: 10 }] }), SUB({ id: "s", name: "Spotify", members: [{ name: "Giulia", share: 5 }] })],
+    reminders: [REM({ label: "Soldi di Marco", endMode: "dopo", endCount: 7 })],
+  });
+  const p = await apri(b, url, stato); const s = await sched(p);
+  const bott = s.filter((x) => x.actions.length);
+  L.check("6: ci sono promemoria e solleciti con pulsanti", bott.length >= 4 && bott.some((x) => x.ref && x.ref.k === "fu"), brevi(bott));
+  L.check("6: tutte le voci con pulsanti hanno ref e alt", bott.every((x) => x.ref && x.alt && x.alt.title && x.alt.body), bott.map((x) => [x.d, x.ref, x.alt]));
+  L.check("6: alt non contiene nomi, abbonamenti né CHF", bott.every((x) => !/Marco|Giulia|Netflix|Spotify|Soldi|CHF|\d+\.\d\d/.test(JSON.stringify(x.alt || ""))), bott.map((x) => x.alt));
+  const rem = del(s, "2026-06-20")[0], fu = del(s, "2026-06-25")[0];
+  L.eq("6: ref del promemoria", rem && rem.ref, { k: "rem", y: 2026, m: 5, subs: ["n", "s"], label: "Soldi di Marco" });
+  L.eq("6: ref del sollecito", fu && fu.ref, { k: "fu", y: 2026, m: 5, subs: ["n", "s"] });
+  L.eq("6: alt del sollecito", fu && fu.alt, { title: "Ancora da incassare", body: "Apri l'app per mandare un sollecito." });
+  const ultimo = bott.filter((x) => x.ref && x.ref.k === "rem").find((x) => /ultimo promemoria/.test(x.body));
+  L.check("6: ultimo promemoria: la riga resta anche in alt", !!ultimo && /^Apri l'app per vedere chi deve pagare\.\nÈ l'ultimo promemoria/.test(ultimo.alt.body), ultimo && ultimo.alt);
+  // alt è lo stesso testo che si vede con "Nascondi importi"
+  await p.evaluate(() => { S.settings.hideNotif = true; });
+  const n = await sched(p);
+  L.eq("6: alt = titolo e testo con 'Nascondi importi'", bott.map((x) => x.alt), n.filter((x) => x.actions.length).map((x) => ({ title: x.title, body: x.body })));
+  L.check("6: voci senza pulsanti (nessuna quota) senza ref", n.every((x) => x.actions.length || !x.ref), n);
+  await p.ctx.close();
+});
+
+// ---------------------------------------------------------------- 7. modulo abbonamento: mesi che la prova nasconde
+blocco(7, "modulo: avviso sui mesi non pagati che la prova non chiede più", async (b, url) => {
+  const PIU = (n) => `Con la prova, ${n} mesi non pagati non verranno più chiesti.`, UNO = "Con la prova, 1 mese non pagato non verrà più chiesto.";
+  const sub = (o = {}) => SUB({ id: "n", name: "Netflix", members: [{ name: "Marco", share: 10 }, { name: "Ugo", share: 4 }], ...o });
+  const riga = async (p) => ((await p.locator("#shBody").innerText()).match(/Con la prova, .*/) || [""])[0];
+  const modifica = async (p) => { await L.tab(p, "Abbonamenti"); await p.click('#view .row.tap:has-text("Netflix")'); };
+  const fine = async (p, v) => { await p.fill("#trialEnd", v); await p.locator("#trialEnd").blur(); await p.waitForTimeout(150); };
+  const pagati = (mesi) => Object.fromEntries(mesi.map((m) => [`2026-0${m}`, { "n|marco": PAID(10), "n|ugo": PAID(4) }]));
+  const chiudi = async (p, nome) => { L.check(`7: ${nome}: nessun errore JS`, p.errors.length === 0, p.errors); await p.ctx.close(); };
+
+  let p = await apri(b, url, st({ subs: [sub()] })); await modifica(p);
+  L.eq("7: prova spenta: nessuna riga", await riga(p), "");
+  await p.click("#swTrial");
+  L.eq("7: prova accesa: 6 mesi (gennaio-giugno, contati per mese)", await riga(p), PIU(6));
+  L.check("7: la riga sta sotto il campo della data", await p.evaluate(() => { const a = document.getElementById("trialEnd").getBoundingClientRect(); const e = [...document.querySelectorAll("#shBody *")].find((x) => !x.children.length && x.textContent.startsWith("Con la prova,")); return !!e && e.getBoundingClientRect().top >= a.bottom - 1; }));
+  await fine(p, ISO(2026, 2, 31));
+  L.eq("7: cambiando la data si aggiorna (fino al 31 marzo: 3 mesi)", await riga(p), PIU(3));
+  await fine(p, ISO(2026, 0, 31));
+  L.eq("7: un mese solo: singolare", await riga(p), UNO);
+  await p.click("#swTrial");
+  L.eq("7: prova spenta di nuovo: la riga sparisce", await riga(p), "");
+  L.eq("7: i calcoli non cambiano senza salvare", await p.evaluate(() => peopleFor(2026, 0).length), 2);
+  await chiudi(p, "attivazione");
+
+  p = await apri(b, url, st({ subs: [sub()], payments: pagati([1, 2, 3, 4, 5, 6]) })); await modifica(p); await p.click("#swTrial");
+  L.eq("7: tutto pagato: nessuna riga", await riga(p), ""); await chiudi(p, "pagato");
+
+  p = await apri(b, url, st({ subs: [sub({ trialEnd: D(2026, 2, 10, 0) })] })); await modifica(p);
+  L.eq("7: prova già salvata e non toccata: nessuna riga", await riga(p), "");
+  await fine(p, ISO(2026, 4, 31));
+  L.eq("7: prova allungata: contano solo i mesi in più (marzo-maggio)", await riga(p), PIU(3));
+  await fine(p, ISO(2026, 0, 31));
+  L.eq("7: prova accorciata: nessuna riga", await riga(p), ""); await chiudi(p, "allungata");
+
+  // "tutto al rinnovo": la quota del rinnovo caduto in prova si paga al primo addebito, quindi non è persa
+  p = await apri(b, url, st({ subs: [sub({ cycle: 12, renewal: 3, split: "unica", total: 120 })] })); await modifica(p); await p.click("#swTrial");
+  L.eq("7: annuale 'tutto al rinnovo': la quota si sposta, nessuna riga", await riga(p), ""); await chiudi(p, "annuale");
+
+  p = await apri(b, url, st({})); await L.tab(p, "Abbonamenti"); await p.click('#top button[aria-label="Nuovo abbonamento"]'); await p.click("#swTrial");
+  L.eq("7: abbonamento nuovo: nessuna riga", await riga(p), ""); await chiudi(p, "nuovo");
+});
+
+(async () => {
+  const { srv, url } = await L.serve(); const b = await L.launch();
+  for (const x of blocchi) {
+    if (solo.length && !solo.includes(String(x.n))) continue;
+    console.log(`\n-- ${x.n}. ${x.nome}`);
+    try { await x.fn(b, url); } catch (e) { L.check(`${x.n}: eccezione nel blocco`, false, e.message.split("\n").slice(0, 3).join(" | ")); }
+  }
+  await b.close(); srv.close(); L.summary("22 notifiche 1B");
+})();

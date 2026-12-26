@@ -677,6 +677,8 @@ en:{
 "Come funziona · meno di 3 minuti":"How it works · under 3 minutes",
 "Con chi lo dividi":"Split with",
 "Con chi lo dividi (quota {0})":"Split with (share {0})",
+"Con la prova, {0} mese non pagato non verrà più chiesto.":"With the trial, {0} unpaid month will no longer be asked for.",
+"Con la prova, {0} mesi non pagati non verranno più chiesti.":"With the trial, {0} unpaid months will no longer be asked for.",
 "Con più promemoria vale il primo del mese.":"With several reminders, the first one of the month counts.",
 "Con questa data non arriva nessun avviso: scegline una più avanti.":"No alert will arrive with this date: pick a later one.",
 "Conferma":"Confirm",
@@ -1205,6 +1207,8 @@ de:{
 "Come funziona · meno di 3 minuti":"So funktioniert's · weniger als 3 Minuten",
 "Con chi lo dividi":"Aufgeteilt mit",
 "Con chi lo dividi (quota {0})":"Aufgeteilt mit (Anteil {0})",
+"Con la prova, {0} mese non pagato non verrà più chiesto.":"Mit der Testphase wird {0} unbezahlter Monat nicht mehr eingefordert.",
+"Con la prova, {0} mesi non pagati non verranno più chiesti.":"Mit der Testphase werden {0} unbezahlte Monate nicht mehr eingefordert.",
 "Con più promemoria vale il primo del mese.":"Bei mehreren Erinnerungen gilt die erste des Monats.",
 "Con questa data non arriva nessun avviso: scegline una più avanti.":"Mit diesem Datum kommt kein Hinweis: Wähle ein späteres.",
 "Conferma":"Bestätigen",
@@ -1733,6 +1737,8 @@ fr:{
 "Come funziona · meno di 3 minuti":"Comment ça marche · moins de 3 minutes",
 "Con chi lo dividi":"Partagé avec",
 "Con chi lo dividi (quota {0})":"Partagé avec (part {0})",
+"Con la prova, {0} mese non pagato non verrà più chiesto.":"Avec l'essai, {0} mois non payé ne sera plus demandé.",
+"Con la prova, {0} mesi non pagati non verranno più chiesti.":"Avec l'essai, {0} mois non payés ne seront plus demandés.",
 "Con più promemoria vale il primo del mese.":"Avec plusieurs rappels, c'est le premier du mois qui compte.",
 "Con questa data non arriva nessun avviso: scegline una più avanti.":"Avec cette date, aucune alerte n'arrive : choisis-en une plus tardive.",
 "Conferma":"Confirmer",
@@ -2261,6 +2267,8 @@ es:{
 "Come funziona · meno di 3 minuti":"Cómo funciona · menos de 3 minutos",
 "Con chi lo dividi":"Compartido con",
 "Con chi lo dividi (quota {0})":"Compartido con (parte {0})",
+"Con la prova, {0} mese non pagato non verrà più chiesto.":"Con la prueba, ya no se pedirá {0} mes sin pagar.",
+"Con la prova, {0} mesi non pagati non verranno più chiesti.":"Con la prueba, ya no se pedirán {0} meses sin pagar.",
 "Con più promemoria vale il primo del mese.":"Con varios recordatorios cuenta el que llega antes cada mes.",
 "Con questa data non arriva nessun avviso: scegline una più avanti.":"Con esta fecha no llega ningún aviso: elige una más adelante.",
 "Conferma":"Confirmar",
@@ -3780,6 +3788,25 @@ function movedByTrial(sub, t, y, m, pk) {
   for (let k = back; k > 0; k--) if ((S.payments[keyOf(new Date(y, m - k, 1))] || {})[`${sub.id}|${pk}`]) return false;
   return true;
 }
+/** Quanti mesi (fino a questo) hanno quote non pagate che oggi si chiedono e che con la prova fino a `trialEnd` non si chiederebbero più.
+    Serve solo all'avviso nel modulo dell'abbonamento: non cambia i calcoli. */
+function monthsLostToTrial(sub, trialEnd) {
+  const next = { ...sub, trialEnd }, f = firstCharge(next), old = firstCharge(sub);
+  if (!f) return 0;
+  const tf = terms(next, keyOf(f)), start = subStart(sub);
+  let lost = 0;
+  for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= now(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const y = d.getFullYear(), m = d.getMonth(), end = new Date(y, m + 1, 0), key = keyOf(d), t = terms(sub, key);
+    if (end >= f || (old && end < old)) continue; // ancora da pagare anche con la prova, oppure già non chiesto
+    if (t.members.some((mem) => {
+      const pk = personKey(mem.name);
+      if (!pk || (S.payments[key] || {})[`${sub.id}|${pk}`] || !(dueShare(t, mem.share, m + 1) || movedByTrial(sub, t, y, m, pk))) return false;
+      // "tutto al rinnovo": la quota di un rinnovo caduto in prova si chiede al primo addebito, quindi non è persa
+      return !(movedByTrial(next, tf, f.getFullYear(), f.getMonth(), pk) && d >= new Date(f.getFullYear(), f.getMonth() - cyclePos(tf, f.getMonth() + 1), 1));
+    })) lost++;
+  }
+  return lost;
+}
 /** Chi deve pagare nel mese. asOf serve alle notifiche, che si leggono più avanti: la prova gratuita si giudica a quel momento. */
 function peopleFor(y, m, asOf) {
   if (!memo) return peopleForRaw(y, m, asOf);
@@ -3858,10 +3885,14 @@ function messageFor(p, owed, y, m, past = []) {
 const monthCount = (items) => new Set(items.map((i) => mkey(i.y, i.m))).size;
 function notificationText(subs, y, m, hide = false, asOf) {
   const owed = new Map();
+  let quote = false; // nel mese c'erano quote, pagate o no
   for (const p of peopleFor(y, m, asOf)) for (const i of p.items) if (subs.includes(i.sub)) {
+    quote = true;
+    if (i.paid) continue;
     const o = owed.get(p.key) || { name: p.name, total: 0, subs: [] }; o.total += i.share; o.subs.push(i.sub.name); owed.set(p.key, o);
   }
   if (!owed.size) {
+    if (quote) return null; // tutto pagato: nessuna notifica
     const ren = subs.filter((s) => isRenewal(terms(s, mkey(y, m)), m + 1) && !trialFree(s, y, m, asOf) && subStart(s) <= new Date(y, m + 1, 0));
     return ren.length ? { title: T("Rinnovo abbonamenti"), body: hide ? T("Apri l'app per i dettagli.") : ren.map((s) => s.name).join(", ") } : null;
   }
@@ -3911,6 +3942,29 @@ function notifActions(subs, y, m, hide = false, asOf) {
 }
 /** "Nascondi importi nelle notifiche": se non scelto, è attivo quando c'è un blocco (codice o impronta). */
 const hideNotif = () => (typeof S.settings.hideNotif === "boolean" ? S.settings.hideNotif : lockActive());
+/* Voci con pulsanti: `ref` dice da quali dati ricalcolarle, `alt` è il testo senza nomi né importi (quello di "Nascondi importi"), per quando il resto non vale più. */
+/** Voce di un promemoria (anche del primo addebito dopo la prova); null se non c'è niente da dire. */
+function remEntry(subs, y, m, hide, at, label, last) {
+  const t = notificationText(subs, y, m, hide, at); if (!t) return null;
+  const tail = last ? "\n" + T("È l'ultimo promemoria: l'abbonamento sta per scadere.") : "";
+  const entry = { at: +at, title: hide ? t.title : label || t.title, body: t.body + tail, actions: notifActions(subs, y, m, hide, at), snooze: T("Ricordamelo domani") };
+  if (entry.actions.length) {
+    const alt = notificationText(subs, y, m, true, at);
+    entry.ref = { k: "rem", y, m, subs: subs.map((s) => s.id), label: label || "" };
+    entry.alt = { title: alt.title, body: alt.body + tail };
+  }
+  return entry;
+}
+/** Voce di un sollecito: solo chi non ha ancora pagato; null se hanno pagato tutti. */
+function fuEntry(subs, y, m, hide, at) {
+  const unpaid = peopleFor(y, m, at).map((p) => ({ p, items: p.items.filter((i) => !i.paid && subs.includes(i.sub)) })).filter((x) => x.items.length);
+  if (!unpaid.length) return null;
+  const tot = unpaid.reduce((a, x) => a + x.items.reduce((b, i) => b + i.share, 0), 0);
+  const alt = { title: T("Ancora da incassare"), body: T("Apri l'app per mandare un sollecito.") };
+  const full = hide ? alt : { title: T("Ancora da incassare: {0}", chf(tot)),
+    body: unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\n" + T("Tocca per mandare un sollecito.") };
+  return { at: +at, ...full, actions: notifActions(subs, y, m, hide, at), snooze: T("Ricordamelo domani"), ref: { k: "fu", y, m, subs: subs.map((s) => s.id) }, alt };
+}
 const buildSchedule = () => memoScope(buildScheduleRaw);
 function buildScheduleRaw() {
   const list = [], n = now(), fu = S.settings.fu || 0, hide = hideNotif();
@@ -3918,11 +3972,9 @@ function buildScheduleRaw() {
   for (const r of S.reminders.filter((x) => x.on)) {
     const subs = subsOf(r); if (!subs.length) continue;
     for (const o of nextWithMonth(r, 3)) {
-      const t = notificationText(subs, o.y, o.m, hide, o.date); if (!t) continue;
-      let body = t.body;
       const last = lastOcc(r);
-      if (r.rep === "mese" && last && sameDay(last, o.date)) body += "\n" + T("È l'ultimo promemoria: l'abbonamento sta per scadere.");
-      list.push({ at: +o.date, title: hide ? t.title : r.label || t.title, body, actions: notifActions(subs, o.y, o.m, hide, o.date), snooze: T("Ricordamelo domani") });
+      const entry = remEntry(subs, o.y, o.m, hide, o.date, r.label, r.rep === "mese" && !!last && sameDay(last, o.date));
+      if (entry) list.push(entry);
     }
   }
   // solleciti: un mese alla volta, solo chi non ha ancora pagato
@@ -3937,20 +3989,30 @@ function buildScheduleRaw() {
       if (f < e.at) e.at = f; subsOf(r).forEach((s) => e.subs.add(s)); mesiVisti.set(mk, e);
     }
     for (const e of mesiVisti.values()) {
-      const unpaid = peopleFor(e.y, e.m, e.at).map((p) => ({ p, items: p.items.filter((i) => !i.paid && e.subs.has(i.sub)) })).filter((x) => x.items.length);
-      if (!unpaid.length) continue;
-      const tot = unpaid.reduce((a, x) => a + x.items.reduce((b, i) => b + i.share, 0), 0);
-      list.push({ at: +e.at, title: hide ? T("Ancora da incassare") : T("Ancora da incassare: {0}", chf(tot)),
-        body: hide ? T("Apri l'app per mandare un sollecito.") : unpaid.map((x) => `${x.p.name}: ${chf(x.items.reduce((b, i) => b + i.share, 0))} (${x.items.map((i) => i.sub.name).join(", ")})`).join("\n") + "\n" + T("Tocca per mandare un sollecito."),
-        actions: notifActions([...e.subs], e.y, e.m, hide, e.at), snooze: T("Ricordamelo domani") });
+      const entry = fuEntry([...e.subs], e.y, e.m, hide, e.at);
+      if (entry) list.push(entry);
     }
+  }
+  // primo addebito dopo la prova: un promemoria del mese che arriva prima non lo conta, quindi si avvisa quel giorno (una voce per giorno)
+  const firsts = new Map();
+  for (const s of S.subs) {
+    const f = firstCharge(s); if (!f) continue;
+    const at = new Date(f.getFullYear(), f.getMonth(), f.getDate(), 9);
+    if (at <= n) continue;
+    const rems = S.reminders.filter((r) => r.on && !isEnded(r) && (r.all || r.subs.includes(s.id)));
+    if (!rems.length || rems.some((r) => belonging(r, f.getFullYear(), f.getMonth()) >= f)) continue; // senza promemoria, o ce n'è uno che lo conta già
+    const e = firsts.get(+at) || { at, subs: [] }; e.subs.push(s); firsts.set(+at, e);
+  }
+  for (const { at, subs } of firsts.values()) {
+    const entry = remEntry(subs, at.getFullYear(), at.getMonth(), hide, at, "");
+    if (entry && entry.actions.length) list.push(entry); // solo se qualcuno deve pagare
   }
   // rinnovi e prove gratuite
   for (const s of S.subs) {
-    const tn = terms(s, keyOf(n)), price = `${chf(tn.total)} ${per(tn.cycle)}`;
+    const priceAt = (day) => { const t = terms(s, keyOf(day)); return `${chf(t.total)} ${per(t.cycle)}`; }; // prezzo e periodo di quel giorno, non di oggi
     if (inTrial(s)) {
       const end = new Date(s.trialEnd), at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - Math.max(1, s.alertDays || 3), 9);
-      if (at > n) list.push({ at: +at, title: hide ? T("Una prova gratuita finisce {0}", fmtShort(end)) : T("La prova di {0} finisce {1}", s.name, fmtShort(end)), body: hide ? T("Apri l'app per i dettagli e per disdire in tempo.") : T("Dopo costerà {0}. Se non ti interessa, disdici prima di quella data.", price), actions: [] });
+      if (at > n) list.push({ at: +at, title: hide ? T("Una prova gratuita finisce {0}", fmtShort(end)) : T("La prova di {0} finisce {1}", s.name, fmtShort(end)), body: hide ? T("Apri l'app per i dettagli e per disdire in tempo.") : T("Dopo costerà {0}. Se non ti interessa, disdici prima di quella data.", priceAt(firstCharge(s))), actions: [] });
       continue;
     }
     if (!s.renewalAlert) continue;
@@ -3958,7 +4020,7 @@ function buildScheduleRaw() {
     for (let k = 0; k < 2; k++) {
       const c = nextCharge(s, from); if (!c) break;
       from = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
-      const at = alertDate(c, s.notice, s.alertDays || 3), dl = cancelDeadline(c, s.notice);
+      const at = alertDate(c, s.notice, s.alertDays || 3), dl = cancelDeadline(c, s.notice), price = priceAt(c);
       if (at > n) list.push({ at: +at, title: hide ? T("Un abbonamento si rinnova {0}", fmtShort(c)) : T("{0} si rinnova {1}", s.name, fmtShort(c)),
         body: hide ? T("Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", fmtDate(dl)) : s.notice ? Tn(s.notice, "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", price, fmtDate(dl)) : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", price, fmtDate(dl)), actions: [] });
     }
@@ -4536,6 +4598,8 @@ function editSub(sub) {
         const re = el("div", "row"); const le = el("label", "grow", T("La prova finisce il")); le.htmlFor = "trialEnd";
         const de = dateInput("trialEnd", new Date(d.trialEnd), (day, inp) => { d.trialEnd = day.toISOString(); renewalAfterTrial(); keepFocus(inp); });
         re.append(le, de); gr.append(re);
+        const lost = isNew ? 0 : monthsLostToTrial(sub, d.trialEnd);
+        if (lost) { const rw = el("div", "row"); rw.append(el("span", "grow change", Tn(lost, "Con la prova, {0} mese non pagato non verrà più chiesto.", "Con la prova, {0} mesi non pagati non verranno più chiesti."))); gr.append(rw); }
       }
       const ra = el("div", "row"); const la = el("label", "grow", d.trialEnd ? T("Avvisami prima della fine") : T("Avvisami prima del rinnovo")); la.htmlFor = "swAlert";
       const sa = el("input", "switch"); sa.type = "checkbox"; sa.id = "swAlert"; sa.checked = d.renewalAlert || !!d.trialEnd; sa.disabled = !!d.trialEnd;

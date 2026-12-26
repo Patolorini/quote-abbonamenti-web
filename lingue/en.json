@@ -524,5 +524,7 @@
   "{0} resta senza numero.": "{0} has no number.",
   "La stessa persona: mesi pagati e arretrati passano a {0}.": "The same person: paid months and past unpaid months move to {0}.",
   "Continua": "Continue",
-  "Cambia nome": "Change the name"
+  "Cambia nome": "Change the name",
+  "Con la prova, {0} mese non pagato non verrà più chiesto.": "With the trial, {0} unpaid month will no longer be asked for.",
+  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "With the trial, {0} unpaid months will no longer be asked for."
 }

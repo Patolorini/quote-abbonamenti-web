@@ -524,5 +524,7 @@
   "{0} resta senza numero.": "{0} reste sans numéro.",
   "La stessa persona: mesi pagati e arretrati passano a {0}.": "La même personne : les mois payés et les mois passés impayés passent à {0}.",
   "Continua": "Continuer",
-  "Cambia nome": "Changer le nom"
+  "Cambia nome": "Changer le nom",
+  "Con la prova, {0} mese non pagato non verrà più chiesto.": "Avec l'essai, {0} mois non payé ne sera plus demandé.",
+  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "Avec l'essai, {0} mois non payés ne seront plus demandés."
 }
