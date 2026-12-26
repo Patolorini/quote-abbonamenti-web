@@ -15,7 +15,7 @@
 - Il formato del backup JSON non cambia; il PIN esistente continua a funzionare; i pagamenti già registrati non si cancellano mai.
 - Testi nuovi tradotti in en, de (senza ß), fr, es; bersagli ≥ 40 px; nessuna banda semitrasparente.
 - iPhone: non in questo piano (l'utente lo vuole per ultimo). Il codice in `ios/` non si tocca.
-- Versione 4.0.1, Android versionCode 40 con la stessa chiave, cache `quote-v43`. I video tradotti escono come 4.0.2 (versionCode 41, `quote-v44`). La 4.1 (foto e PDF) userà versionCode 42 e `quote-v45`.
+- Versione 4.0.1, Android versionCode 40 con la stessa chiave, cache `quote-v43`. I video tradotti escono come 4.0.2 (versionCode 41, `quote-v44`). La scena "Salvare i file" esce come 4.0.3 (versionCode 42, `quote-v45`). La 4.1 (foto e PDF) userà versionCode 43 e `quote-v46`.
 - Ogni singola prova dura al massimo 5 minuti; contesti Playwright `it-CH`. Mai segreti nel repository; mai `git add -A`.
 - Ramo `claude/wizardly-goldberg-dv59q8`; `main` solo su richiesta esplicita.
 - Trailer: `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>` e `Claude-Session: https://claude.ai/code/session_01KVsszW3wucmTTM3v4sjgqi`.
@@ -54,3 +54,11 @@ Richiesta dell'utente: **il video italiano resta com'è** (`tutorial.mp4` non si
 - [ ] Registrazione di en, de, fr, es con la stessa scaletta del video italiano: stesse scene, stessi tempi e durata; app e scritte nella lingua (de senza ß); ogni file al massimo circa 2,5 MB.
 - [ ] Guardare fotogrammi di ogni lingua: nessuna scritta tagliata o in italiano rimasta.
 - [ ] APK con i cinque video, `apk-check` verde; commit.
+
+### Task 3: Scena "Salvare i file" in tutti i video (4.0.3)
+Richiesta dell'utente (2026-12-26): "Nei video manca la parte su come salvare i file in locale".
+**Files:** Modify: `video/registra.js`, `video/studio.html` (solo se serve), `tutorial.mp4`, `tutorial-{en,de,fr,es}.mp4`, `index.html` (versione), `sw.js`, `android/*`, prove legate alla versione.
+- [ ] Scena nuova subito dopo "Solo tuo", uguale nelle cinque lingue, con i nomi dei pulsanti come li mostra l'app: (1) in Impostazioni si tocca «Esporta backup», si sceglie dove salvarlo e il file resta sul telefono; (2) «Importa backup» rimette tutto, anche su un telefono nuovo; (3) «Esporta pagamenti per Excel (CSV)» salva l'elenco dei pagamenti.
+- [ ] Deve vedersi il gesto e l'esito (file salvato, "Ultimo backup: …"), senza promettere cose che l'app non fa.
+- [ ] Il resto del video resta identico, italiano compreso. Ogni file al massimo circa 2,8 MB.
+- [ ] Versione 4.0.3, versionCode 42, `quote-v45` (la 4.1 passa a versionCode 43, `quote-v46`); APK ricostruito; prove verdi; commit sul ramo. `main` non si tocca.
