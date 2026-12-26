@@ -3984,10 +3984,10 @@ function buildScheduleRaw() {
   for (const s of S.subs) {
     const f = firstCharge(s); if (!f) continue;
     const at = new Date(f.getFullYear(), f.getMonth(), f.getDate(), 9);
-    if (at <= n) continue;
     const rems = S.reminders.filter((r) => r.on && (r.all || r.subs.includes(s.id)) && reachesMonth(r, f.getFullYear(), f.getMonth()));
     if (!rems.length || rems.some((r) => belonging(r, f.getFullYear(), f.getMonth()) >= f)) continue; // senza promemoria, o ce n'è uno che lo conta già
-    const e = firsts.get(+at) || { at, subs: [] }; e.subs.push(s); firsts.set(+at, e); firstAt.set(s, at);
+    firstAt.set(s, at); if (at <= n) continue; // avviso già passato: niente voce, ma i solleciti di quel giorno lo sanno
+    const e = firsts.get(+at) || { at, subs: [] }; e.subs.push(s); firsts.set(+at, e);
   }
   // solleciti: un mese alla volta, solo chi non ha ancora pagato
   if (fu > 0) {

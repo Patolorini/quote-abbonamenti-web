@@ -202,6 +202,11 @@ blocco(8, "sollecito del mese: senza gli abbonamenti che ricevono l'avviso al pr
   L.eq("8: sollecito più tardi nello stesso giorno: lo stesso debito non si chiede due volte", del(sera, "2026-07-11").map((v) => [v.d.slice(11), v.title, v.ref.subs]),
     [["09:00", "Da incassare: CHF 6.45", ["tr"]], ["18:00", "Ancora da incassare: CHF 10.00", ["n"]]]);
 
+  // app riaperta dopo le 9:00 del giorno del primo addebito: l'avviso è già partito, il sollecito serale non lo ripete
+  const riaperta = async (nome, subs) => { const p = await L.open(b, url, { time: "2026-07-11T10:00:00+02:00", seed: st({ subs, reminders: [REM({ day: 6, h: 18 })] }) }); const s = await sched(p); L.check(`8: ${nome}: nessun errore JS`, p.errors.length === 0, p.errors); await p.ctx.close(); return del(s, "2026-07-11").map((v) => [v.d.slice(11), v.title, v.ref.subs]); };
+  L.eq("8: riaperta alle 10:00: nessun sollecito per quell'abbonamento", await riaperta("riaperta", [prova()]), []);
+  L.eq("8: riaperta alle 10:00: il sollecito dell'altro abbonamento resta", await riaperta("riaperta con un altro", [prova(), netflix]), [["18:00", "Ancora da incassare: CHF 10.00", ["n"]]]);
+
   const poi = await casi("giorno dopo", { subs: [prova()], reminders: [REM({ day: 7 })] });
   L.eq("8: un sollecito nei giorni dopo resta", [breve(poi, "2026-07-11"), breve(poi, "2026-07-12")], [[["09:00", "Da incassare: CHF 6.45"]], [["09:00", "Ancora da incassare: CHF 6.45"]]]);
 });
