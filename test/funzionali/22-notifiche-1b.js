@@ -198,6 +198,10 @@ blocco(8, "sollecito del mese: senza gli abbonamenti che ricevono l'avviso al pr
   L.eq("8: l'altro abbonamento resta nel sollecito, quello in prova no", fu && [fu.title, fu.body, fu.ref.subs, fu.actions.map((a) => a.title)], ["Ancora da incassare: CHF 10.00", "Marco: CHF 10.00 (Netflix)\nTocca per mandare un sollecito.", ["n"], ["Marco ha pagato"]]);
   L.eq("8: l'avviso al primo addebito riguarda solo quello in prova", primo && [primo.title, primo.ref.subs], ["Da incassare: CHF 6.45", ["tr"]]);
 
+  const sera = await casi("promemoria alle 18:00", { subs: [prova(), netflix], reminders: [REM({ day: 6, h: 18 })] });
+  L.eq("8: sollecito più tardi nello stesso giorno: lo stesso debito non si chiede due volte", del(sera, "2026-07-11").map((v) => [v.d.slice(11), v.title, v.ref.subs]),
+    [["09:00", "Da incassare: CHF 6.45", ["tr"]], ["18:00", "Ancora da incassare: CHF 10.00", ["n"]]]);
+
   const poi = await casi("giorno dopo", { subs: [prova()], reminders: [REM({ day: 7 })] });
   L.eq("8: un sollecito nei giorni dopo resta", [breve(poi, "2026-07-11"), breve(poi, "2026-07-12")], [[["09:00", "Da incassare: CHF 6.45"]], [["09:00", "Ancora da incassare: CHF 6.45"]]]);
 });
@@ -216,6 +220,10 @@ blocco(9, "avviso al primo addebito: solo se il promemoria arriva fino a quel me
   L.eq("9: 'una volta' nel mese del primo addebito: avviso", primi(await casi("una a luglio", { subs: [prova()], reminders: [UNA(6, 1)] })), ["2026-07-11"]);
   L.eq("9: 'una volta' del 1° luglio già passata (oggi 3 luglio): l'avviso resta", primi(await casi("una passata", { subs: [prova()], reminders: [UNA(6, 1)] }, "2026-07-03T10:00:00+02:00")), ["2026-07-11"]);
   L.eq("9: mensile con l'ultima volta il 1° luglio, già passata: l'avviso resta", primi(await casi("ultimo passato", { subs: [prova()], reminders: [FINO(6, 1)] }, "2026-07-03T10:00:00+02:00")), ["2026-07-11"]);
+  // 1° agosto 2026 è sabato: l'ultimo dei 7 avvisi (quello di agosto) arriva venerdì 31 luglio
+  const anticipato = [REM({ day: 1, we: "prima", endMode: "dopo", endCount: 7, start: D(2026, 0, 15) })];
+  L.eq("9: l'ultimo promemoria del mese del primo addebito arriva il mese prima (fine settimana): avviso il 10 agosto",
+    (await casi("anticipato", { subs: [prova({ trialEnd: D(2026, 7, 9, 0) })], reminders: anticipato })).filter((v) => v.d.startsWith("2026-08-10")).map((v) => [v.d, v.title]), [["2026-08-10 09:00", "Da incassare: CHF 6.45"]]);
   L.eq("9: mensile creato dopo il suo giorno (3 luglio, giorno 1): avviso", primi(await casi("creato dopo", { subs: [prova()], reminders: [REM({ day: 1, start: D(2026, 6, 3) })] }, "2026-07-03T10:00:00+02:00")), ["2026-07-11"]);
 });
 

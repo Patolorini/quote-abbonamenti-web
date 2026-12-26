@@ -3745,8 +3745,8 @@ function belonging(r, y, m) {
 }
 const lastOcc = (r) => (r.rep === "una" || r.endMode !== "mai") ? (sequence(r).slice(-1)[0] || null) : null;
 const isEnded = (r) => { const l = lastOcc(r); return r.endMode === "data" && !l ? true : !!l && l < now(); };
-/** Il promemoria arriva fino a quel mese? "Una volta sola": solo se è di quel mese. Ogni mese: l'ultima volta non è prima del 1° di quel mese. */
-const reachesMonth = (r, y, m) => (r.rep === "una" ? r.onceY === y && r.onceM === m : r.endMode === "mai" || lastOcc(r) >= new Date(y, m, 1));
+/** Il promemoria arriva fino a quel mese? "Una volta sola": solo se è di quel mese. Ogni mese: l'ultima volta non è prima del 1° di quel mese, o è quella di quel mese anticipata dal fine settimana. */
+const reachesMonth = (r, y, m) => (r.rep === "una" ? r.onceY === y && r.onceM === m : r.endMode === "mai" || lastOcc(r) >= new Date(y, m, 1) || !!belonging(r, y, m));
 function nextOcc(r, count) { const n = now(); return sequence(r, new Date(n.getFullYear(), n.getMonth() + count + 2, 1)).filter((d) => d > n).slice(0, count); }
 function nextWithMonth(r, count) {
   const out = [], n = now();
@@ -4001,7 +4001,7 @@ function buildScheduleRaw() {
       if (f < e.at) e.at = f; subsOf(r).forEach((s) => e.subs.add(s)); mesiVisti.set(mk, e);
     }
     for (const e of mesiVisti.values()) {
-      const entry = fuEntry([...e.subs].filter((s) => !(firstAt.get(s) >= e.at)), e.y, e.m, hide, e.at); // niente sollecito prima (o insieme) alla prima richiesta
+      const entry = fuEntry([...e.subs].filter((s) => { const a = firstAt.get(s); return !(a && (a >= e.at || sameDay(a, e.at))); }), e.y, e.m, hide, e.at); // niente sollecito prima della prima richiesta né lo stesso giorno
       if (entry) list.push(entry);
     }
   }
