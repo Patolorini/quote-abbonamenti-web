@@ -3745,6 +3745,8 @@ function belonging(r, y, m) {
 }
 const lastOcc = (r) => (r.rep === "una" || r.endMode !== "mai") ? (sequence(r).slice(-1)[0] || null) : null;
 const isEnded = (r) => { const l = lastOcc(r); return r.endMode === "data" && !l ? true : !!l && l < now(); };
+/** Il promemoria arriva fino a quel mese? "Una volta sola": solo se è di quel mese. Ogni mese: l'ultima volta non è prima del 1° di quel mese. */
+const reachesMonth = (r, y, m) => (r.rep === "una" ? r.onceY === y && r.onceM === m : r.endMode === "mai" || lastOcc(r) >= new Date(y, m, 1));
 function nextOcc(r, count) { const n = now(); return sequence(r, new Date(n.getFullYear(), n.getMonth() + count + 2, 1)).filter((d) => d > n).slice(0, count); }
 function nextWithMonth(r, count) {
   const out = [], n = now();
@@ -3977,6 +3979,16 @@ function buildScheduleRaw() {
       if (entry) list.push(entry);
     }
   }
+  // primo addebito dopo la prova: un promemoria del mese che arriva prima non lo conta, quindi si avvisa quel giorno (una voce per giorno)
+  const firsts = new Map(), firstAt = new Map();
+  for (const s of S.subs) {
+    const f = firstCharge(s); if (!f) continue;
+    const at = new Date(f.getFullYear(), f.getMonth(), f.getDate(), 9);
+    if (at <= n) continue;
+    const rems = S.reminders.filter((r) => r.on && (r.all || r.subs.includes(s.id)) && reachesMonth(r, f.getFullYear(), f.getMonth()));
+    if (!rems.length || rems.some((r) => belonging(r, f.getFullYear(), f.getMonth()) >= f)) continue; // senza promemoria, o ce n'è uno che lo conta già
+    const e = firsts.get(+at) || { at, subs: [] }; e.subs.push(s); firsts.set(+at, e); firstAt.set(s, at);
+  }
   // solleciti: un mese alla volta, solo chi non ha ancora pagato
   if (fu > 0) {
     const mesiVisti = new Map();
@@ -3989,19 +4001,9 @@ function buildScheduleRaw() {
       if (f < e.at) e.at = f; subsOf(r).forEach((s) => e.subs.add(s)); mesiVisti.set(mk, e);
     }
     for (const e of mesiVisti.values()) {
-      const entry = fuEntry([...e.subs], e.y, e.m, hide, e.at);
+      const entry = fuEntry([...e.subs].filter((s) => !(firstAt.get(s) >= e.at)), e.y, e.m, hide, e.at); // niente sollecito prima (o insieme) alla prima richiesta
       if (entry) list.push(entry);
     }
-  }
-  // primo addebito dopo la prova: un promemoria del mese che arriva prima non lo conta, quindi si avvisa quel giorno (una voce per giorno)
-  const firsts = new Map();
-  for (const s of S.subs) {
-    const f = firstCharge(s); if (!f) continue;
-    const at = new Date(f.getFullYear(), f.getMonth(), f.getDate(), 9);
-    if (at <= n) continue;
-    const rems = S.reminders.filter((r) => r.on && !isEnded(r) && (r.all || r.subs.includes(s.id)));
-    if (!rems.length || rems.some((r) => belonging(r, f.getFullYear(), f.getMonth()) >= f)) continue; // senza promemoria, o ce n'è uno che lo conta già
-    const e = firsts.get(+at) || { at, subs: [] }; e.subs.push(s); firsts.set(+at, e);
   }
   for (const { at, subs } of firsts.values()) {
     const entry = remEntry(subs, at.getFullYear(), at.getMonth(), hide, at, "");
@@ -4598,7 +4600,9 @@ function editSub(sub) {
         const re = el("div", "row"); const le = el("label", "grow", T("La prova finisce il")); le.htmlFor = "trialEnd";
         const de = dateInput("trialEnd", new Date(d.trialEnd), (day, inp) => { d.trialEnd = day.toISOString(); renewalAfterTrial(); keepFocus(inp); });
         re.append(le, de); gr.append(re);
-        const lost = isNew ? 0 : monthsLostToTrial(sub, d.trialEnd);
+        // come sarà salvato: con il "Dal giorno" del modulo; i mesi aggiunti e segnati come pagati non contano
+        const from = newPast && pastPaid ? new Date(now().getFullYear(), now().getMonth() - origStart, 1) : startDate;
+        const lost = isNew ? 0 : monthsLostToTrial({ ...sub, ...startFields(from) }, d.trialEnd);
         if (lost) { const rw = el("div", "row"); rw.append(el("span", "grow change", Tn(lost, "Con la prova, {0} mese non pagato non verrà più chiesto.", "Con la prova, {0} mesi non pagati non verranno più chiesti."))); gr.append(rw); }
       }
       const ra = el("div", "row"); const la = el("label", "grow", d.trialEnd ? T("Avvisami prima della fine") : T("Avvisami prima del rinnovo")); la.htmlFor = "swAlert";

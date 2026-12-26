@@ -182,6 +182,70 @@ blocco(7, "modulo: avviso sui mesi non pagati che la prova non chiede più", asy
   L.eq("7: abbonamento nuovo: nessuna riga", await riga(p), ""); await chiudi(p, "nuovo");
 });
 
+// ---------------------------------------------------------------- 8. sollecito e avviso al primo addebito non partono insieme
+blocco(8, "sollecito del mese: senza gli abbonamenti che ricevono l'avviso al primo addebito", async (b, url) => {
+  const netflix = SUB({ id: "n", name: "Netflix", members: [{ name: "Marco", share: 10 }] });
+  const casi = async (nome, o) => { const p = await apri(b, url, st(o)); const s = await sched(p); L.check(`8: ${nome}: nessun errore JS`, p.errors.length === 0, p.errors); await p.ctx.close(); return s; };
+  const breve = (s, giorno) => del(s, giorno).map((v) => [v.d.slice(11), v.title]);
+
+  const stesso = await casi("stesso minuto", { subs: [prova()], reminders: [REM({ day: 6 })] });
+  L.eq("8: sollecito nello stesso minuto dell'avviso: resta solo la prima richiesta", breve(stesso, "2026-07-11"), [["09:00", "Da incassare: CHF 6.45"]]);
+  const prima = await casi("ora precedente", { subs: [prova()], reminders: [REM({ day: 6, h: 8 })] });
+  L.eq("8: sollecito alle 8:00: non arriva prima della prima richiesta", breve(prima, "2026-07-11"), [["09:00", "Da incassare: CHF 6.45"]]);
+
+  const due = await casi("secondo abbonamento", { subs: [prova(), netflix], reminders: [REM({ day: 6 })] });
+  const fu = del(due, "2026-07-11").find((v) => v.ref.k === "fu"), primo = del(due, "2026-07-11").find((v) => v.ref.k === "rem");
+  L.eq("8: l'altro abbonamento resta nel sollecito, quello in prova no", fu && [fu.title, fu.body, fu.ref.subs, fu.actions.map((a) => a.title)], ["Ancora da incassare: CHF 10.00", "Marco: CHF 10.00 (Netflix)\nTocca per mandare un sollecito.", ["n"], ["Marco ha pagato"]]);
+  L.eq("8: l'avviso al primo addebito riguarda solo quello in prova", primo && [primo.title, primo.ref.subs], ["Da incassare: CHF 6.45", ["tr"]]);
+
+  const poi = await casi("giorno dopo", { subs: [prova()], reminders: [REM({ day: 7 })] });
+  L.eq("8: un sollecito nei giorni dopo resta", [breve(poi, "2026-07-11"), breve(poi, "2026-07-12")], [[["09:00", "Da incassare: CHF 6.45"]], [["09:00", "Ancora da incassare: CHF 6.45"]]]);
+});
+
+// ---------------------------------------------------------------- 9. promemoria che non vale più nel mese del primo addebito
+blocco(9, "avviso al primo addebito: solo se il promemoria arriva fino a quel mese", async (b, url) => {
+  const casi = async (nome, o, time) => { const p = await L.open(b, url, { time: time || OGGI, seed: st(o) }); const s = await sched(p); L.check(`9: ${nome}: nessun errore JS`, p.errors.length === 0, p.errors); await p.ctx.close(); return s; };
+  const primi = (s) => s.filter((v) => v.ref && v.ref.k === "rem" && v.ref.label === "" && v.ref.subs.includes("tr") && / 09:00$/.test(v.d)).map((v) => v.d.slice(0, 10)).filter((d) => d.endsWith("-11"));
+  const UNA = (m, day, o = {}) => REM({ rep: "una", onceY: 2026, onceM: m, day, ...o });
+  const FINO = (m, day, o = {}) => REM({ endMode: "data", endDate: D(2026, m, day, 12), day, ...o });
+  const settembre = () => [prova({ trialEnd: D(2026, 8, 10, 0) })], agosto = () => [prova({ trialEnd: D(2026, 7, 10, 0) })];
+
+  L.eq("9: mensile finito il 5 luglio: nessun avviso l'11 settembre", primi(await casi("mensile finito", { subs: settembre(), reminders: [FINO(6, 5)] })), []);
+  L.eq("9: 'una volta' il 20 giugno: nessun avviso l'11 agosto", primi(await casi("una a giugno", { subs: agosto(), reminders: [UNA(5, 20)] })), []);
+  L.eq("9: 'una volta' a dicembre: nessun avviso l'11 luglio", primi(await casi("una a dicembre", { subs: [prova()], reminders: [UNA(11, 1)] })), []);
+  L.eq("9: 'una volta' nel mese del primo addebito: avviso", primi(await casi("una a luglio", { subs: [prova()], reminders: [UNA(6, 1)] })), ["2026-07-11"]);
+  L.eq("9: 'una volta' del 1° luglio già passata (oggi 3 luglio): l'avviso resta", primi(await casi("una passata", { subs: [prova()], reminders: [UNA(6, 1)] }, "2026-07-03T10:00:00+02:00")), ["2026-07-11"]);
+  L.eq("9: mensile con l'ultima volta il 1° luglio, già passata: l'avviso resta", primi(await casi("ultimo passato", { subs: [prova()], reminders: [FINO(6, 1)] }, "2026-07-03T10:00:00+02:00")), ["2026-07-11"]);
+  L.eq("9: mensile creato dopo il suo giorno (3 luglio, giorno 1): avviso", primi(await casi("creato dopo", { subs: [prova()], reminders: [REM({ day: 1, start: D(2026, 6, 3) })] }, "2026-07-03T10:00:00+02:00")), ["2026-07-11"]);
+});
+
+// ---------------------------------------------------------------- 10. modulo: la riga usa il "Dal giorno" del modulo
+blocco(10, "modulo: l'avviso sulla prova segue il 'Dal giorno' scritto nel modulo", async (b, url) => {
+  const PIU = (n) => `Con la prova, ${n} mesi non pagati non verranno più chiesti.`;
+  const riga = async (p) => ((await p.locator("#shBody").innerText()).match(/Con la prova, .*/) || [""])[0];
+  const modifica = async (p) => { await L.tab(p, "Abbonamenti"); await p.click('#view .row.tap:has-text("Netflix")'); await p.click("#swTrial"); };
+  const inizio = async (p, v) => { await p.fill("#fStart", v); await p.locator("#fStart").blur(); await p.waitForTimeout(150); };
+  const chiudi = async (p, nome) => { L.check(`10: ${nome}: nessun errore JS`, p.errors.length === 0, p.errors); await p.ctx.close(); };
+
+  let p = await apri(b, url, st({ subs: [SUB({ id: "n", name: "Netflix", members: [{ name: "Marco", share: 10 }] })], payments: { "2026-06": { "n|marco": PAID(10) } } }));
+  await modifica(p);
+  L.eq("10: da gennaio, giugno pagato: 5 mesi", await riga(p), PIU(5));
+  await inizio(p, ISO(2026, 3, 1));
+  L.eq("10: inizio spostato al 1° aprile: 2 mesi", await riga(p), PIU(2));
+  await inizio(p, ISO(2026, 5, 1));
+  L.eq("10: inizio spostato al 1° giugno: nessuna riga", await riga(p), "");
+  await chiudi(p, "inizio più tardi");
+
+  p = await apri(b, url, st({ subs: [SUB({ id: "n", name: "Netflix", members: [{ name: "Marco", share: 10 }], createdAt: D(2026, 4, 1) })] }));
+  await modifica(p);
+  L.eq("10: da maggio: 2 mesi", await riga(p), PIU(2));
+  await inizio(p, ISO(2026, 1, 1));
+  L.eq("10: inizio prima, mesi nuovi segnati come pagati: restano 2", await riga(p), PIU(2));
+  await p.click("#swPastPaid");
+  L.eq("10: inizio prima, mesi nuovi da pagare: 5", await riga(p), PIU(5));
+  await chiudi(p, "inizio prima");
+});
+
 (async () => {
   const { srv, url } = await L.serve(); const b = await L.launch();
   for (const x of blocchi) {
