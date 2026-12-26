@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compila e firma l'APK senza Android Studio.
 # Serve: JDK 8+ e i pacchetti Ubuntu/Debian android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign.
-# Uso: VERSION_CODE=41 KS_PASS=… ./build.sh   (4.0.2 = versionCode 41; VERSION_NAME per cambiare il nome)
+# Uso: VERSION_CODE=42 KS_PASS=… ./build.sh   (4.0.3 = versionCode 42; VERSION_NAME per cambiare il nome)
 # ANDROID_JAR deve essere di API 31 o superiore (serve per onRenderProcessGone, API 26, e android:dataExtractionRules, API 31),
 # es. ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar. minSdk resta 23.
 # Crea build/QuoteAbbonamenti.apk
@@ -18,8 +18,8 @@ rm -rf assets && mkdir -p assets/www
 cp ../../index.html ../../tutorial.mp4 ../../tutorial-{en,de,fr,es}.mp4 assets/www/  # il video tutorial, uno per lingua
 
 echo "1/5 Risorse e manifest"
-VC=${VERSION_CODE:?Imposta VERSION_CODE (maggiore di quello installato; prossimo valore: 41 per la 4.0.2)}
-VERSION_ARGS=(--version-code "$VC" --version-name "${VERSION_NAME:-4.0.2}")
+VC=${VERSION_CODE:?Imposta VERSION_CODE (maggiore di quello installato; prossimo valore: 42 per la 4.0.3)}
+VERSION_ARGS=(--version-code "$VC" --version-name "${VERSION_NAME:-4.0.3}")
 aapt package -f -M AndroidManifest.xml -S res -A assets -I "$AJ" -J "$OUT/gen" -F "$OUT/app.unsigned.apk" "${VERSION_ARGS[@]}"
 
 echo "2/5 Compilazione Java"

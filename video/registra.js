@@ -39,6 +39,10 @@ const TESTI = {
     messaggio: "Messaggio per Luca",
     promemoria: ["Promemoria", "Non devi ricordarti niente", "Scegli un giorno del mese: Remabo ti avvisa quando c'è da incassare."],
     dati: ["Solo tuo", "I tuoi dati restano con te", "Nessun account, nessun server. Blocco con volto, impronta o codice."],
+    esporta: ["I tuoi file", "Salva una copia dei dati", "Tocca «{Esporta backup}» e scegli dove tenerla: sul telefono o nel cloud."],
+    importa: ["I tuoi file", "Per rimettere tutto", "Con quel file, «{Importa backup}» rimette tutto, anche su un telefono nuovo."],
+    excel: ["I tuoi file", "L'elenco per Excel", "«{Esporta pagamenti per Excel (CSV)}» salva chi ha pagato, cosa e quando."],
+    file: { dove: "Dove salvare il file?", telefono: "Sul telefono", cloud: "Nel cloud", salvato: "Salvato sul telefono", quale: "Scegli il file" },
     stile: ["Il tuo stile", "E scegli il tuo stile", "Temi colorati e animati, chiari o scuri."],
     fine: ["Tutto qui.", "Rivedi questo video quando vuoi<br>in {Impostazioni} › {Aiuto}."],
   },
@@ -62,6 +66,10 @@ const TESTI = {
     messaggio: "Message for Luca",
     promemoria: ["Reminders", "Nothing to remember", "Pick a day of the month: Remabo tells you when it's time to collect."],
     dati: ["Only yours", "Your data stays with you", "No account, no server. Lock with face, fingerprint or passcode."],
+    esporta: ["Your files", "Save a copy of your data", "Tap “{Esporta backup}” and choose where to keep it: phone or cloud."],
+    importa: ["Your files", "Get everything back", "With that file, “{Importa backup}” restores everything, even on a new phone."],
+    excel: ["Your files", "A list for Excel", "“{Esporta pagamenti per Excel (CSV)}” saves who paid, for what and when."],
+    file: { dove: "Where to save the file?", telefono: "On the phone", cloud: "In the cloud", salvato: "Saved on the phone", quale: "Choose the file" },
     stile: ["Your style", "And pick your style", "Colorful, animated themes, light or dark."],
     fine: ["That's all.", "Watch this video anytime<br>in {Impostazioni} › {Aiuto}."],
   },
@@ -85,6 +93,10 @@ const TESTI = {
     messaggio: "Nachricht an Luca",
     promemoria: ["Erinnerungen", "An nichts denken müssen", "Wähle einen Tag im Monat: Remabo meldet sich, wenn Geld fällig ist."],
     dati: ["Nur deins", "Deine Daten bleiben bei dir", "Kein Konto, kein Server. Sperre: Gesicht, Fingerabdruck oder Code."],
+    esporta: ["Deine Dateien", "Sichere deine Daten", "Tippe auf «{Esporta backup}» und wähle den Ort: Handy oder Cloud."],
+    importa: ["Deine Dateien", "Alles zurückholen", "Mit dieser Datei holt «{Importa backup}» alles zurück, auch aufs neue Handy."],
+    excel: ["Deine Dateien", "Die Liste für Excel", "«{Esporta pagamenti per Excel (CSV)}» speichert, wer was wann bezahlt hat."],
+    file: { dove: "Wo die Datei sichern?", telefono: "Auf dem Handy", cloud: "In der Cloud", salvato: "Auf dem Handy gesichert", quale: "Datei auswählen" },
     stile: ["Dein Stil", "Und wähle deinen Stil", "Farbige, animierte Designs, hell oder dunkel."],
     fine: ["Das war's.", "Schau das Video jederzeit unter<br>{Impostazioni} › {Aiuto} an."],
   },
@@ -108,6 +120,10 @@ const TESTI = {
     messaggio: "Message pour Luca",
     promemoria: ["Rappels", "Rien à retenir", "Choisis un jour du mois\u00a0: Remabo t'avertit quand il faut encaisser."],
     dati: ["Rien qu'à toi", "Tes données restent chez toi", "Aucun compte, aucun serveur. Verrouillage par visage, empreinte ou code."],
+    esporta: ["Tes fichiers", "Garde une copie", "Touche « {Esporta backup} » et choisis où la garder : téléphone ou cloud."],
+    importa: ["Tes fichiers", "Pour tout retrouver", "Avec ce fichier, « {Importa backup} » rétablit tout, même sur un nouveau téléphone."],
+    excel: ["Tes fichiers", "La liste pour Excel", "« {Esporta pagamenti per Excel (CSV)} » enregistre qui a payé quoi, et quand."],
+    file: { dove: "Où enregistrer le fichier ?", telefono: "Sur le téléphone", cloud: "Dans le cloud", salvato: "Enregistré sur le téléphone", quale: "Choisis le fichier" },
     stile: ["Ton style", "Et choisis ton style", "Des thèmes colorés et animés, clairs ou sombres."],
     fine: ["C'est tout.", "Revois cette vidéo quand tu veux<br>dans {Impostazioni} › {Aiuto}."],
   },
@@ -131,6 +147,10 @@ const TESTI = {
     messaggio: "Mensaje para Luca",
     promemoria: ["Recordatorios", "No tienes que acordarte", "Elige un día del mes: Remabo te avisa cuando toque cobrar."],
     dati: ["Solo tuyo", "Tus datos se quedan contigo", "Sin cuentas, sin servidores. Bloqueo con cara, huella o código."],
+    esporta: ["Tus archivos", "Guarda una copia", "Toca «{Esporta backup}» y elige dónde guardarla: teléfono o nube."],
+    importa: ["Tus archivos", "Para recuperarlo todo", "Con ese archivo, «{Importa backup}» lo repone todo, también en un móvil nuevo."],
+    excel: ["Tus archivos", "La lista para Excel", "«{Esporta pagamenti per Excel (CSV)}» guarda quién ha pagado, qué y cuándo."],
+    file: { dove: "¿Dónde guardar el archivo?", telefono: "En el teléfono", cloud: "En la nube", salvato: "Guardado en el teléfono", quale: "Elige el archivo" },
     stile: ["Tu estilo", "Y elige tu estilo", "Temas de colores y animados, claros u oscuros."],
     fine: ["Eso es todo.", "Vuelve a verlo cuando quieras<br>en {Impostazioni} › {Aiuto}."],
   },
@@ -354,6 +374,68 @@ function serve() {
   await say(L.dati);
   await tap(await tabBtn("Impostazioni"));
   await reveal(app.getByText(await T("Accesso"), { exact: true }).first()); await sleep(3000);
+
+  // 9. Salvare i file: backup, ripristino, elenco per Excel. Le finestre del telefono (dove salvare, quale file)
+  // non si aprono: al loro posto la scheda generica di studio.html. Tutto il resto (messaggi, riepilogo,
+  // "Ultimo backup") lo fa l'app vera, con la condivisione dei file come sull'iPhone.
+  scena("Salvare i file");
+  await fr.evaluate(() => {
+    window.__condivisi = [];
+    const finta = (nome, fn) => Object.defineProperty(navigator, nome, { value: fn, configurable: true });
+    finta("canShare", () => true);
+    finta("share", (dati) => new Promise((ok) => { window.__condivisi.push(dati.files[0]); window.__condiviso = ok; }));
+  });
+  const scorrimento = await fr.evaluate(() => document.getElementById("view").scrollTop); // alla fine si torna qui
+  const voce = async (chiave) => app.locator("#view").getByText(await T(chiave), { exact: true });
+  const scegli = async (scheda) => { await page.evaluate((s) => showFile(s), scheda); await sleep(1300); await tap(page.locator("#file .scelta").first()); };
+  const salva = async (chiave) => { // tocco sulla voce, scelta del posto, l'app riceve l'esito
+    const prima = await fr.evaluate(() => window.__condivisi.length);
+    await tap(await voce(chiave));
+    await fr.waitForFunction((n) => window.__condivisi.length > n, prima);
+    const nome = await fr.evaluate(() => window.__condivisi.at(-1).name);
+    await scegli({ titolo: L.file.dove, nome, righe: [{ testo: L.file.telefono, icona: "telefono" }, { testo: L.file.cloud, sotto: "iCloud Drive, Google Drive…", icona: "nuvola" }] });
+    await page.evaluate((t) => fileSalvato(t), L.file.salvato); await sleep(1200);
+    await page.evaluate(() => { hideFile(); fingerHide(); }); await sleep(250);
+    await fr.evaluate(() => window.__condiviso());
+    return nome;
+  };
+
+  await say(L.esporta);
+  await (await voce("Importa backup")).evaluate((e) => e.scrollIntoView({ behavior: "smooth", block: "center" })); await sleep(1500);
+  await ring((await voce("Esporta backup")).locator("xpath=.."), 0); await sleep(1100); await unring();
+  const nomeBackup = await salva("Esporta backup");
+  await sleep(1200);
+  // "Ultimo backup: …", in fondo alla nota sotto i tre pulsanti, evidenziato senza spostare niente (può andare a capo)
+  const ultimo = await T("Ultimo backup: {0}.", await fr.evaluate(() => fmtDate(new Date(S.settings.lastBackup))));
+  await fr.addStyleTag({ content: "::highlight(regia) { background-color: #F6C343; color: #111715 }" });
+  const trovata = await fr.evaluate((testo) => {
+    for (const nota of document.querySelectorAll("#view .secfoot")) {
+      const n = nota.firstChild, i = n && n.textContent.indexOf(testo);
+      if (i >= 0) { const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i + testo.length); CSS.highlights.set("regia", new Highlight(g)); return true; }
+    }
+    return false;
+  }, ultimo);
+  if (!trovata) throw new Error("\"Ultimo backup\" non si vede: " + ultimo);
+  await sleep(2400); await fr.evaluate(() => CSS.highlights.clear());
+
+  await say(L.importa);
+  await sleep(800);
+  const [selettore] = await Promise.all([page.waitForEvent("filechooser"), tap(await voce("Importa backup"))]);
+  await scegli({ titolo: L.file.quale, righe: [{ testo: nomeBackup, sotto: L.file.telefono, icona: "documento" }] });
+  const copia = await fr.evaluate(() => window.__condivisi[0].text());
+  await page.evaluate(() => { hideFile(); fingerHide(); }); await sleep(300);
+  await selettore.setFiles({ name: nomeBackup, mimeType: "application/json", buffer: Buffer.from(copia) });
+  await app.locator("#shBody .secfoot").first().waitFor(); await sleep(700);
+  await ring(app.locator("#shBody .secfoot").first(), 6); await sleep(2200); await unring();
+  await tap(app.locator("#shSave")); await page.evaluate(() => fingerHide()); await sleep(1800);
+
+  await say(L.excel);
+  await (await voce("Importa backup")).evaluate((e) => e.scrollIntoView({ behavior: "smooth", block: "center" })); await sleep(1500);
+  await ring((await voce("Esporta pagamenti per Excel (CSV)")).locator("xpath=.."), 0); await sleep(900); await unring();
+  await salva("Esporta pagamenti per Excel (CSV)");
+  await sleep(2600);
+  await fr.evaluate((y) => document.getElementById("view").scrollTo({ top: y, behavior: "smooth" }), scorrimento); await sleep(900);
+
   scena("Il tuo stile");
   await say(L.stile);
   await reveal(app.getByText(await T("Tema"), { exact: true }).first()); await sleep(500);
@@ -372,7 +454,7 @@ function serve() {
   const ss = ((tScene0 - tPage) / 1000).toFixed(2), dur = ((tEnd - tScene0) / 1000).toFixed(2);
   console.log("durata video (s):", dur);
   for (const [nome, t] of scene) console.log(`  ${t.toFixed(1).padStart(6)} s  ${nome}`);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", ss, "-i", webm, "-t", dur, "-vf", "fps=30,scale=720:1280:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", process.env.CRF || (LINGUA === "it" ? "28" : "31"), "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", OUT], { stdio: "inherit" });
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", ss, "-i", webm, "-t", dur, "-vf", "fps=30,scale=720:1280:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", process.env.CRF || "32", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", OUT], { stdio: "inherit" });
   console.log("scritto", OUT, (fs.statSync(OUT).size / 1024).toFixed(0) + " KB");
   fs.rmSync(tmp, { recursive: true, force: true });
   await browser.close(); srv.close();

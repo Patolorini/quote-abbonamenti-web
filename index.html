@@ -674,7 +674,7 @@ en:{
 "Colori":"Colors",
 "Come arriverà la notifica":"How the notification will arrive",
 "Come funziona":"How it works",
-"Come funziona · meno di 2 minuti":"How it works · under 2 minutes",
+"Come funziona · meno di 3 minuti":"How it works · under 3 minutes",
 "Con chi lo dividi":"Split with",
 "Con chi lo dividi (quota {0})":"Split with (share {0})",
 "Con più promemoria vale il primo del mese.":"With several reminders, the first one of the month counts.",
@@ -1010,7 +1010,7 @@ en:{
 "Un avviso in più":"One more alert",
 "Un giorno in meno":"One fewer day",
 "Un giorno in più":"One more day",
-"Un video di meno di due minuti che spiega come usare l'app.":"A video under two minutes long that explains how to use the app.",
+"Un video di meno di tre minuti che spiega come usare l'app.":"A video under three minutes long that explains how to use the app.",
 "Una persona nuova":"A new person",
 "Una persona nuova: i mesi passati restano a {0}.":"A new person: past months stay with {0}.",
 "Una prova gratuita finisce {0}":"A free trial ends {0}",
@@ -1202,7 +1202,7 @@ de:{
 "Colori":"Farben",
 "Come arriverà la notifica":"So kommt die Benachrichtigung an",
 "Come funziona":"So funktioniert's",
-"Come funziona · meno di 2 minuti":"So funktioniert's · weniger als 2 Minuten",
+"Come funziona · meno di 3 minuti":"So funktioniert's · weniger als 3 Minuten",
 "Con chi lo dividi":"Aufgeteilt mit",
 "Con chi lo dividi (quota {0})":"Aufgeteilt mit (Anteil {0})",
 "Con più promemoria vale il primo del mese.":"Bei mehreren Erinnerungen gilt die erste des Monats.",
@@ -1538,7 +1538,7 @@ de:{
 "Un avviso in più":"Ein Hinweis mehr",
 "Un giorno in meno":"Ein Tag weniger",
 "Un giorno in più":"Ein Tag mehr",
-"Un video di meno di due minuti che spiega come usare l'app.":"Ein Video von unter zwei Minuten Länge, das erklärt, wie die App funktioniert.",
+"Un video di meno di tre minuti che spiega come usare l'app.":"Ein Video von unter drei Minuten Länge, das erklärt, wie die App funktioniert.",
 "Una persona nuova":"Eine neue Person",
 "Una persona nuova: i mesi passati restano a {0}.":"Eine neue Person: frühere Monate bleiben bei {0}.",
 "Una prova gratuita finisce {0}":"Eine Testphase endet am {0}",
@@ -1730,7 +1730,7 @@ fr:{
 "Colori":"Couleurs",
 "Come arriverà la notifica":"Comment la notification arrivera",
 "Come funziona":"Comment ça marche",
-"Come funziona · meno di 2 minuti":"Comment ça marche · moins de 2 minutes",
+"Come funziona · meno di 3 minuti":"Comment ça marche · moins de 3 minutes",
 "Con chi lo dividi":"Partagé avec",
 "Con chi lo dividi (quota {0})":"Partagé avec (part {0})",
 "Con più promemoria vale il primo del mese.":"Avec plusieurs rappels, c'est le premier du mois qui compte.",
@@ -2066,7 +2066,7 @@ fr:{
 "Un avviso in più":"Une alerte de plus",
 "Un giorno in meno":"Un jour de moins",
 "Un giorno in più":"Un jour de plus",
-"Un video di meno di due minuti che spiega come usare l'app.":"Une vidéo de moins de deux minutes qui explique comment utiliser l'app.",
+"Un video di meno di tre minuti che spiega come usare l'app.":"Une vidéo de moins de trois minutes qui explique comment utiliser l'app.",
 "Una persona nuova":"Une nouvelle personne",
 "Una persona nuova: i mesi passati restano a {0}.":"Une nouvelle personne : les mois passés restent à {0}.",
 "Una prova gratuita finisce {0}":"Un essai gratuit se termine le {0}",
@@ -2258,7 +2258,7 @@ es:{
 "Colori":"Colores",
 "Come arriverà la notifica":"Cómo llegará la notificación",
 "Come funziona":"Cómo funciona",
-"Come funziona · meno di 2 minuti":"Cómo funciona · menos de 2 minutos",
+"Come funziona · meno di 3 minuti":"Cómo funciona · menos de 3 minutos",
 "Con chi lo dividi":"Compartido con",
 "Con chi lo dividi (quota {0})":"Compartido con (parte {0})",
 "Con più promemoria vale il primo del mese.":"Con varios recordatorios cuenta el que llega antes cada mes.",
@@ -2594,7 +2594,7 @@ es:{
 "Un avviso in più":"Un aviso más",
 "Un giorno in meno":"Un día menos",
 "Un giorno in più":"Un día más",
-"Un video di meno di due minuti che spiega come usare l'app.":"Un vídeo de menos de dos minutos que explica cómo usar la app.",
+"Un video di meno di tre minuti che spiega come usare l'app.":"Un vídeo de menos de tres minutos que explica cómo usar la app.",
 "Una persona nuova":"Una persona nueva",
 "Una persona nuova: i mesi passati restano a {0}.":"Una persona nueva: los meses anteriores quedan con {0}.",
 "Una prova gratuita finisce {0}":"Una prueba gratuita termina el {0}",
@@ -5210,7 +5210,7 @@ function renderSettings(v) {
   // dati
   v.append(el("div", "sechead", T("Aiuto")));
   const gh = el("div", "group"), rh = el("div", "row"); rh.append(el("span", "grow link", T("Guarda il video tutorial"))); tappable(rh, () => showTutorial(true)); gh.append(rh);
-  v.append(gh, el("div", "secfoot", T("Un video di meno di due minuti che spiega come usare l'app.")));
+  v.append(gh, el("div", "secfoot", T("Un video di meno di tre minuti che spiega come usare l'app.")));
   v.append(el("div", "sechead", T("Dati")));
   const g8 = el("div", "group");
   const r8 = el("div", "row"), l8 = el("span", "grow link", T("Carica dati di esempio")); let smp = false; r8.append(l8);
@@ -5222,7 +5222,7 @@ function renderSettings(v) {
     const before = beforeErase(), keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); offerUndo(T("Dati cancellati"), before);
   });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.2") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.2", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
+  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.3") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.3", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
@@ -5511,14 +5511,14 @@ function openLock() {
 let tutClose = null;
 /** Il video tutorial nella lingua in uso nell'app: tutorial.mp4 è l'italiano, le altre lingue hanno il proprio file. */
 const videoTutorial = () => (LANG === "it" ? "tutorial.mp4" : `tutorial-${LANG}.mp4`);
-/** Video "Come funziona" (meno di 2 minuti) con i pulsanti per continuare. */
+/** Video "Come funziona" (meno di 3 minuti) con i pulsanti per continuare. */
 function showTutorial(again) {
   const tut = $("tut"), first = !again && !S.subs.length; // (non chiamarla T: e' la funzione di traduzione)
   const opener = rememberOpener();
   const close = () => { S.settings.tutorialSeen = true; save(); const v = tut.querySelector("video"); if (v) v.pause(); tut.hidden = true; tut.textContent = ""; tutClose = null; updateInert(); if (!lockInert) restoreFocus(opener); };
   tutClose = close;
   tut.textContent = "";
-  const bar = el("div", "tbar"); bar.append(el("span", null, T("Come funziona · meno di 2 minuti")));
+  const bar = el("div", "tbar"); bar.append(el("span", null, T("Come funziona · meno di 3 minuti")));
   const skip = el("button", null, first ? T("Salta") : T("Chiudi")); skip.addEventListener("click", close); bar.append(skip);
   const body = el("div", "tbody vid");
   const v = el("video"); v.src = videoTutorial(); v.muted = true; v.autoplay = true; v.controls = true; v.preload = "auto";

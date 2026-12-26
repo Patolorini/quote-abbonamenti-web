@@ -35,9 +35,9 @@ sudo apt install android-sdk-platform-23 aapt dalvik-exchange apksigner zipalign
 ```
 Poi:
 ```
-VERSION_CODE=41 VERSION_NAME=4.0.2 KS_PASS=… ./build.sh
+VERSION_CODE=42 VERSION_NAME=4.0.3 KS_PASS=… ./build.sh
 ```
-`VERSION_CODE` è obbligatorio e deve essere maggiore di quello installato (la 4.0.2 è la 41; la prossima almeno 42). Lo script copia l'interfaccia dalla radice del repository
+`VERSION_CODE` è obbligatorio e deve essere maggiore di quello installato (la 4.0.3 è la 42; la prossima almeno 43). Lo script copia l'interfaccia dalla radice del repository
 (`index.html`, `tutorial.mp4` e i video nelle altre lingue `tutorial-<en|de|fr|es>.mp4`) in `assets/www/`: la cartella `assets/` viene creata dallo script e non va committata (è in `.gitignore`).
 Se manca il keystore lo script si ferma: non ne crea uno nuovo.
 L'interfaccia è `index.html` nella radice del repository (HTML e JavaScript), la parte Android in `src/` (Java, nessuna libreria esterna).
@@ -54,4 +54,4 @@ Dalla versione 3.8 (versionCode 32) l'APK è firmato con una **chiave nuova**: l
 Impronta SHA-256 del certificato: `98:CB:68:25:EE:23:E9:7B:54:A0:2B:92:D9:7E:54:AA:B4:9B:00:72:20:2F:06:E6:A6:83:3E:3E:16:CC:F1:AD`.
 Chi aveva una versione precedente deve esportare il backup, disinstallare, installare la 3.8 e importare il backup.
 Il keystore e la sua password **non** sono nel repository: li conserva il proprietario dell'app.
-Per compilare: copiare il keystore in `keystore/quote-abbonamenti.jks` e lanciare `VERSION_CODE=41 VERSION_NAME=4.0.2 KS_PASS=… ./build.sh` (la 4.0.2 è la 41; la prossima almeno 42).
+Per compilare: copiare il keystore in `keystore/quote-abbonamenti.jks` e lanciare `VERSION_CODE=42 VERSION_NAME=4.0.3 KS_PASS=… ./build.sh` (la 4.0.3 è la 42; la prossima almeno 43).

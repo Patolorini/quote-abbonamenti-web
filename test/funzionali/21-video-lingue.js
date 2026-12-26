@@ -21,13 +21,17 @@ const senzaRete = (e) => !/Failed to load resource|reqfailed/.test(e);
     const p = await L.open(b, url, { seed: conLingua(lang) });
     await apri(p); await attendi(p);
     const v = await video(p), f = path.join(L.ROOT, file), c = fs.existsSync(f);
+    // la durata promessa dall'app ("meno di N minuti") è vera, e il video contiene la scena sul salvataggio dei file
+    const minuti = Number(((await p.innerText("#tut .tbar span")).match(/\d+/) || [0])[0]);
+    L.check(`lingua ${lang}: il video dura meno dei ${minuti} minuti promessi`, !!v && v.durata > 0 && v.durata < minuti * 60, v && { durata: v.durata, minuti });
+    L.check(`lingua ${lang}: c'è la scena sul salvataggio dei file (oltre 130 s)`, !!v && v.durata > 130, v && v.durata);
+    L.check(`lingua ${lang}: il file pesa al massimo circa 2,8 MB`, c && fs.statSync(f).size <= 2850000, c && fs.statSync(f).size);
     L.eq(`lingua ${lang}: il tutorial apre ${file}`, v && v.src, file);
     L.check(`lingua ${lang}: ${file} esiste`, c);
     L.check(`lingua ${lang}: il video si apre`, !!(v && v.pronto), v);
     if (lang === "it") italiano = (v && v.durata) || 0;
     else {
       L.check(`lingua ${lang}: durata come l'italiano (scarto entro 5 s)`, !!v && Math.abs(v.durata - italiano) <= 5, v && { durata: v.durata, italiano });
-      L.check(`lingua ${lang}: il file pesa al massimo circa 2,5 MB`, c && fs.statSync(f).size <= 2600000, c && fs.statSync(f).size);
     }
     L.check(`lingua ${lang}: nessun errore`, p.errors.length === 0, p.errors);
     // si vede nel video ("il tuo stile"): l'etichetta dello sfondo resta intera, non spezzata a metà parola

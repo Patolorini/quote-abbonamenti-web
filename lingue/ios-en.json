@@ -47,5 +47,7 @@
   "{0} giorno di ritardo": "{0} day late",
   "{0} ha solo {1} giorni: l'avviso del {2} arriva {3} {4}.": "{0} only has {1} days: the alert for day {2} arrives on {3} {4}.",
   "{0}, in pari, {1}": "{0}, settled up, {1}",
-  "✓ Tutti in pari": "✓ All settled up"
+  "✓ Tutti in pari": "✓ All settled up",
+  "Come funziona · meno di 2 minuti": "How it works · under 2 minutes",
+  "Un video di meno di due minuti che spiega come usare l'app.": "A video under two minutes long that explains how to use the app."
 }
