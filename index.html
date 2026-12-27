@@ -3715,6 +3715,14 @@ function nextCharge(sub, from = now()) {
 }
 const cancelDeadline = (charge, notice) => new Date(charge.getFullYear(), charge.getMonth(), charge.getDate() - Math.max(1, notice || 0), 9);
 const alertDate = (charge, notice, before) => { const d = cancelDeadline(charge, notice); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - Math.max(0, before), 9); };
+/** I rinnovi dal prossimo in poi: addebito, ultimo giorno per disdire, giorno dell'avviso. Lo usano il riepilogo del modulo e le notifiche, così "Ti avviso" è una notifica che parte davvero. */
+function* renewals(sub, from = now()) {
+  for (let k = 0; k < 24; k++) {
+    const c = nextCharge(sub, from); if (!c) return;
+    yield { c, dl: cancelDeadline(c, sub.notice), at: alertDate(c, sub.notice, sub.alertDays || 3) };
+    from = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
+  }
+}
 const inTrial = (sub) => sub.trialEnd && endOfDay(new Date(sub.trialEnd)) >= now();
 /** Il giorno del primo addebito vero: quello dopo la fine della prova gratuita (null = nessuna prova). */
 function firstCharge(sub) {
@@ -3866,15 +3874,16 @@ function setPaid(y, m, sub, pk, amount, on) {
   if (on) S.payments[key][`${sub.id}|${pk}`] = { on: new Date().toISOString(), amount };
   else delete S.payments[key][`${sub.id}|${pk}`];
 }
-const INVISIBILI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g; // segni di direzione che arrivano con il copia-incolla dalla rubrica
+const INVISIBILI = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069]/g; // spazi a larghezza zero e segni di direzione che arrivano con il copia-incolla
 function intlDigits(phone) {
-  const t = String(phone).replace(INVISIBILI, "").trim().replace(/\(0\)/g, ""), d = t.replace(/\D/g, "");
-  const r = t.startsWith("+") ? d : d.startsWith("00") ? d.slice(2) : d.startsWith("0") ? "41" + d.slice(1) : /^7[4-9]\d{7}$/.test(d) ? "41" + d /* cellulare svizzero senza zero */ : d.length >= 11 ? d : "";
+  const t = String(phone).replace(INVISIBILI, "").trim().replace(/\(\s*0\s*\)/g, "").replace(/^\(\s*\+/, "+"), d = t.replace(/\D/g, "");
+  let r = t.startsWith("+") ? d : d.startsWith("00") ? d.slice(2) : d.startsWith("0") ? "41" + d.slice(1) : /^7[4-9]\d{7}$/.test(d) ? "41" + d /* cellulare svizzero senza zero */ : d.length >= 11 ? d : "";
+  if (r.startsWith("41")) { r = r.replace(/^410/, "41"); if (r.length !== 11) return ""; } // Svizzera: via lo 0 rimasto dopo il prefisso, poi 9 cifre esatte
   return r.length >= 8 && r.length <= 15 ? r : ""; // E.164: al massimo 15 cifre (di più = due numeri nello stesso campo)
 }
 const phoneOk = (v) => v.replace(/\D/g, "").length <= 15;
 /** Un numero scritto adesso: solo cifre e i segni usati nei numeri (spazi, + ( ) . - / e trattini tipografici), e deve dare un numero internazionale. I numeri già salvati non si toccano. */
-const phoneValid = (v) => /^[\d\s+().\/\-\u2010-\u2015\u2212]*$/.test(v.replace(INVISIBILI, "")) && !!intlDigits(v);
+const phoneValid = (v) => /^[\d\s+().\/\-\u2010-\u2015\u2212]*$/.test(v.replace(INVISIBILI, "").trim().replace(/[.,]+$/, "")) && !!intlDigits(v); // una virgola o un punto in fondo non contano
 // quote non pagate e già scadute (rispetto a oggi, non al mese che si guarda) dei mesi prima di (y, m), per persona (al massimo 5 anni indietro)
 function arrearsBefore(y, m) {
   const out = new Map();
@@ -4037,11 +4046,11 @@ function buildScheduleRaw() {
       continue;
     }
     if (!s.renewalAlert) continue;
-    let from = n;
-    for (let k = 0; k < 2; k++) {
-      const c = nextCharge(s, from); if (!c) break;
-      from = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
-      const at = alertDate(c, s.notice, s.alertDays || 3), dl = cancelDeadline(c, s.notice), price = priceAt(c);
+    let visti = 0, messi = 0;
+    for (const { c, dl, at } of renewals(s, n)) {
+      if (visti++ >= 2 && messi) break; // i prossimi due; con un preavviso lungo, se i loro avvisi sono passati, si va avanti fino al primo ancora da dare
+      if (at > n) messi++;
+      const price = priceAt(c);
       if (at > n) list.push({ at: +at, title: hide ? T("Un abbonamento si rinnova {0}", fmtShort(c)) : T("{0} si rinnova {1}", s.name, fmtShort(c)),
         body: hide ? T("Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", fmtDate(dl)) : s.notice ? Tn(s.notice, "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", price, fmtDate(dl)) : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", price, fmtDate(dl)), actions: [], sid: s.id });
     }
@@ -4702,10 +4711,10 @@ function editSub(sub) {
     const keepFocus = (inp) => { redrawAround(body, inp, drawModulo); updateMine(); validate(); scorriPresto(); };
     /** Riepilogo di addebito e disdetta: se il termine per il prossimo rinnovo è già passato lo dice, e dà quello del primo rinnovo ancora disdicibile. "Ti avviso" solo per una data futura. */
     const renewalSummary = () => {
-      const c = nextCharge(d); if (!c) return "";
-      let r = c;
-      while (cancelDeadline(r, d.notice) < startOfDay(now())) { const nx = nextCharge(d, new Date(r.getFullYear(), r.getMonth(), r.getDate() + 1)); if (!nx) break; r = nx; }
-      const al = alertDate(r, d.notice, d.alertDays);
+      let primo = null, ultimo = null; // il prossimo rinnovo e il primo che si può ancora disdire
+      for (const x of renewals(d)) { primo = primo || x; ultimo = x; if (x.dl >= startOfDay(now())) break; }
+      if (!primo) return "";
+      const c = primo.c, r = ultimo.c, al = ultimo.at;
       return (sub && d.billingDay === sub.billingDay && !isNew ? T("Addebito il {0}.", d.billingDay || 1) : T("Addebito il {0} (il giorno d'inizio).", d.billingDay || 1)) + " " +
         (r === c ? T("Prossimo rinnovo: {0}. Per disdire: entro {1}.", fmtDate(c), fmtDate(cancelDeadline(c, d.notice)))
           : T("Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.", fmtDate(c), fmtDate(cancelDeadline(c, d.notice)), fmtDate(r), fmtDate(cancelDeadline(r, d.notice)))) +

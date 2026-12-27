@@ -60,6 +60,28 @@ blocco(16, "Termine di disdetta passato", async (b, url) => {
   L.check("16: mensile con 3 mesi di preavviso: il primo rinnovo ancora disdicibile è il 25 marzo 2027", /Per il rinnovo di \S+ 25 marzo 2027: entro \S+ 25 dicembre 2026\./.test(t), t);
   await chiudi(p);
   L.eq("16: nessun errore in pagina", p.errors, []);
+
+  // la data scritta in "Ti avviso" è quella di una notifica programmata davvero
+  const R = (id, o) => SUB({ id, name: id, total: 30, billingDay: 25, renewalAlert: true, alertDays: 3, start: [2026, 0, 25], ...o });
+  const q = await L.open(b, url, { time: "2026-12-29T10:00:00", seed: L.base({ subs: [
+    R("mese0"), R("mese30", { notice: 30 }), R("mese60", { notice: 60 }), R("mese90", { notice: 90 }), R("avvisoPassato", { notice: 60, alertDays: 30 }),
+    R("tre90", { cycle: 3, renewal: 1, billingDay: 10, notice: 90 }), R("tre60", { cycle: 3, renewal: 2, notice: 60 }),
+    R("anno90", { cycle: 12, renewal: 1, billingDay: 10, notice: 90 }), R("anno30", { cycle: 12, renewal: 1, billingDay: 10, notice: 30 }),
+  ] }) });
+  const programmate = (id) => q.evaluate((id) => buildSchedule().filter((x) => x.sid === id).map((x) => ({ at: x.at, giorno: fmtDate(new Date(x.at)), title: x.title, body: x.body })), id);
+  for (const id of ["mese0", "mese30", "mese60", "mese90", "tre90", "tre60", "anno90", "anno30"]) {
+    await chiudi(q); await editSub(q, id);
+    const testo = await riepilogo(q), m = /Ti avviso (.+?)\.(?:$|\s)/.exec(testo), voci = await programmate(id);
+    L.check(`16 ${id}: il modulo dice "Ti avviso"`, !!m, testo);
+    L.check(`16 ${id}: la data di "Ti avviso" è in buildSchedule()`, !!m && voci.some((v) => v.giorno === m[1]), { testo, voci: voci.map((v) => v.giorno) });
+  }
+  await chiudi(q);
+  L.eq("16: avviso del rinnovo disdicibile già passato: si programma quello del rinnovo dopo (25 aprile, avviso 25 gennaio)", (await programmate("avvisoPassato")).map((v) => v.giorno), ["lunedì 25 gennaio 2027"]);
+  L.eq("16: le notifiche che c'erano restano com'erano (mensile senza preavviso: i prossimi due rinnovi)", (await programmate("mese0")).map((v) => v.giorno), ["giovedì 21 gennaio 2027", "domenica 21 febbraio 2027"]);
+  L.eq("16: preavviso 30 giorni: solo l'avviso che c'era, nessuno in più", (await programmate("mese30")).map((v) => v.giorno), ["sabato 23 gennaio 2027"]);
+  const tutte = await q.evaluate(() => buildSchedule().map((x) => `${x.sid}|${x.at}`));
+  L.eq("16: nessun doppione", tutte.length, new Set(tutte).size);
+  L.eq("16: nessun errore in pagina (programmazione)", q.errors, []);
 });
 
 // ---------------------------------------------------------------- 17. etichetta della data di fine
@@ -154,10 +176,15 @@ blocco(20, "Numeri di telefono", async (b, url) => {
   const casi = await p.evaluate(() => ["79 123 45 67", "74 123 45 67", "751234567", "(0)79 123 45 67", "73 123 45 67", "44 123 45 67", "079 123 45 67", "+41 (0)79 123 45 67", "0041 79 123 45 67", "079/123.45.67", "+39 333 123 4567", "791234567890"].map(intlDigits));
   L.eq("20: cellulari svizzeri senza zero (74-79) e le altre forme", casi, ["41791234567", "41741234567", "41751234567", "41791234567", "", "", "41791234567", "41791234567", "41791234567", "41791234567", "393331234567", "791234567890"]);
 
+  const altri = await p.evaluate(() => ["+41 079 123 45 67", "0041 079 123 45 67", "(+41) 079 123 45 67", "+41 ( 0 ) 79 123 45 67", "41 079 123 45 67", "+39 06 1234 5678", "(+45) 12 34 56 78", "079\u200b 123 45 67", "079 123 45", "079 123 45 6", "079 123 45 678", "+41 79 123 45 6"].map(intlDigits));
+  L.eq("20: zero di troppo dopo 41 (solo Svizzera), '(+45)', spazio a larghezza zero; in Svizzera 9 cifre esatte", altri,
+    ["41791234567", "41791234567", "41791234567", "41791234567", "41791234567", "390612345678", "4512345678", "41791234567", "", "", "", ""]);
+
   const salva = (v) => p.evaluate((v) => { S.contacts = { marco: "vecchio" }; savePhone("marco", v, false); return [S.contacts.marco, document.getElementById("toast").textContent]; }, v);
-  for (const v of ["abc", "123", "79 123", "333 1234567", "079 123 45 67 ciao", "Marco", "079#123", "+41 79", "tel. 079 123 45 67"]) L.eq(`20: "${v}" rifiutato`, await salva(v), ["vecchio", NON]);
+  for (const v of ["abc", "123", "79 123", "333 1234567", "079 123 45 67 ciao", "Marco", "079#123", "+41 79", "tel. 079 123 45 67", "079 123 45", "079 123 45 6", "079 123 45 678", "+41 79 123 45 6", "079, 123 45 67"]) L.eq(`20: "${v}" rifiutato`, await salva(v), ["vecchio", NON]);
   for (const v of ["079 123 45 67", "+41 (0)79 123 45 67", "0041 79 123 45 67", "079/123.45.67", "079-123-45-67", "+41.79.123.45.67", "+1 (555) 123-4567", "+39 333 123 4567", "0039 333 1234567", "044 123 45 67", "79 123 45 67", "(0)79 123 45 67",
-    "‪+41 79 123 45 67‬", "079 123 45 67", "079‑123‑45‑67", "079 – 123 45 67"])
+    "‪+41 79 123 45 67‬", "079 123 45 67", "079‑123‑45‑67", "079 – 123 45 67",
+    "+41 079 123 45 67", "0041 079 123 45 67", "(+41) 079 123 45 67", "+41 ( 0 ) 79 123 45 67", "(+45) 12 34 56 78", "+39 06 1234 5678", "079\u200b123\u200b45\u200b67", "079 123 45 67,", "079 123 45 67.", "+41 79 123 45 67, "])
     L.eq(`20: ${JSON.stringify(v)} accettato`, await salva(v), [v.trim(), "Numero salvato"]);
   L.eq("20: due numeri insieme: il messaggio di prima", await salva("079 123 45 67 078 123 45 67"), ["vecchio", "Numero non valido: scrivi un solo numero"]);
 
@@ -178,6 +205,14 @@ blocco(20, "Numeri di telefono", async (b, url) => {
   L.eq("20: Impostazioni: '123' rifiutato, resta il numero di prima", [(await L.S(p)).contacts.marco, await p.inputValue("#phs-marco"), await toastText(p)], ["79 123 45 67", "79 123 45 67", NON]);
   await p.fill("#phs-marco", ""); await p.dispatchEvent("#phs-marco", "change");
   L.eq("20: svuotare il campo toglie il numero come prima", (await L.S(p)).contacts, {});
+
+  // un numero già salvato con lo zero di troppo: il link si ripara, il dato resta com'è
+  await L.seedAndReload(p, { ...seed, contacts: { marco: "+41 079 123 45 67" } });
+  await p.evaluate(() => { window.__urls = []; window.openUrl = (u) => window.__urls.push(u); });
+  await p.click('#view button.act:has-text("WhatsApp")'); await p.click('#view button.act:has-text("SMS")');
+  const link = await p.evaluate(() => window.__urls);
+  L.check("20: numero salvato '+41 079…': WhatsApp e SMS vanno a +41 79", link[0].startsWith("https://wa.me/41791234567?text=") && link[1].startsWith("sms:+41791234567?"), link);
+  L.eq("20: …senza riscriverlo", (await L.S(p)).contacts, { marco: "+41 079 123 45 67" });
 
   // un numero già salvato non viene tolto né riscritto
   await L.seedAndReload(p, { ...seed, contacts: { marco: "abc" } });
