@@ -531,6 +531,6 @@
   "Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.": "Next renewal: {0}. The deadline to cancel it was {1}: it has passed. For the renewal on {2}: cancel by {3}.",
   "La prova finisce {0}.": "The trial ends on {0}.",
   "Ultimo avviso entro il": "Last reminder by",
-  "Numero non valido: controlla le cifre": "Invalid number: check the digits",
+  "Numero non valido: controlla le cifre e il prefisso (es. +39)": "Invalid number: check the digits and the prefix (e.g. +39)",
   "Hai modifiche non salvate: tocca di nuovo «Annulla» per scartarle": "Unsaved changes: tap “Cancel” again to discard them"
 }

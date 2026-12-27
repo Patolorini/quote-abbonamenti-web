@@ -170,7 +170,7 @@ blocco(19, "Segna tutto pagato: Annulla", async (b, url) => {
 
 // ---------------------------------------------------------------- 20. numeri di telefono
 blocco(20, "Numeri di telefono", async (b, url) => {
-  const NON = "Numero non valido: controlla le cifre";
+  const NON = "Numero non valido: controlla le cifre e il prefisso (es. +39)";
   const seed = L.base({ subs: [SUB({ id: "n", name: "Netflix", total: 20, members: [{ name: "Marco", share: 10 }] })] });
   const p = await L.open(b, url, { time: OGGI, seed });
   const casi = await p.evaluate(() => ["79 123 45 67", "74 123 45 67", "751234567", "(0)79 123 45 67", "73 123 45 67", "44 123 45 67", "079 123 45 67", "+41 (0)79 123 45 67", "0041 79 123 45 67", "079/123.45.67", "+39 333 123 4567", "791234567890"].map(intlDigits));
@@ -181,7 +181,7 @@ blocco(20, "Numeri di telefono", async (b, url) => {
     ["41791234567", "41791234567", "41791234567", "41791234567", "41791234567", "390612345678", "4512345678", "41791234567", "", "", "", ""]);
 
   const salva = (v) => p.evaluate((v) => { S.contacts = { marco: "vecchio" }; savePhone("marco", v, false); return [S.contacts.marco, document.getElementById("toast").textContent]; }, v);
-  for (const v of ["abc", "123", "79 123", "333 1234567", "079 123 45 67 ciao", "Marco", "079#123", "+41 79", "tel. 079 123 45 67", "079 123 45", "079 123 45 6", "079 123 45 678", "+41 79 123 45 6", "079, 123 45 67"]) L.eq(`20: "${v}" rifiutato`, await salva(v), ["vecchio", NON]);
+  for (const v of ["abc", "123", "79 123", "333 1234567", "347 1234567", "0151 23456789", "079 123 45 67 ciao", "Marco", "079#123", "+41 79", "tel. 079 123 45 67", "079 123 45", "079 123 45 6", "079 123 45 678", "+41 79 123 45 6", "079, 123 45 67"]) L.eq(`20: "${v}" rifiutato`, await salva(v), ["vecchio", NON]);
   for (const v of ["079 123 45 67", "+41 (0)79 123 45 67", "0041 79 123 45 67", "079/123.45.67", "079-123-45-67", "+41.79.123.45.67", "+1 (555) 123-4567", "+39 333 123 4567", "0039 333 1234567", "044 123 45 67", "79 123 45 67", "(0)79 123 45 67",
     "‪+41 79 123 45 67‬", "079 123 45 67", "079‑123‑45‑67", "079 – 123 45 67",
     "+41 079 123 45 67", "0041 079 123 45 67", "(+41) 079 123 45 67", "+41 ( 0 ) 79 123 45 67", "(+45) 12 34 56 78", "+39 06 1234 5678", "079\u200b123\u200b45\u200b67", "079 123 45 67,", "079 123 45 67.", "+41 79 123 45 67, "])
@@ -192,7 +192,7 @@ blocco(20, "Numeri di telefono", async (b, url) => {
   await L.seedAndReload(p, seed);
   const inp = p.locator("#ph-marco");
   await inp.fill("abc"); await inp.dispatchEvent("change");
-  L.eq("20: Questo mese: 'abc' non salvato, il campo resta", [(await L.S(p)).contacts, await p.locator("#ph-marco").count(), await toastText(p)], [{}, 1, NON]);
+  L.eq("20: Questo mese: 'abc' non salvato, resta nel campo", [(await L.S(p)).contacts, await p.inputValue("#ph-marco"), await toastText(p)], [{}, "abc", NON]);
   await p.locator("#ph-marco").fill("79 123 45 67"); await p.locator("#ph-marco").dispatchEvent("change");
   L.eq("20: Questo mese: cellulare senza zero salvato come scritto", (await L.S(p)).contacts, { marco: "79 123 45 67" });
   const urls = [];
@@ -202,9 +202,65 @@ blocco(20, "Numeri di telefono", async (b, url) => {
   L.check("20: WhatsApp va a +41", urls[0] && urls[0].startsWith("https://wa.me/41791234567?text="), urls);
   await L.tab(p, "Impostazioni"); await p.click("#phonesBtn");
   await p.fill("#phs-marco", "123"); await p.dispatchEvent("#phs-marco", "change");
-  L.eq("20: Impostazioni: '123' rifiutato, resta il numero di prima", [(await L.S(p)).contacts.marco, await p.inputValue("#phs-marco"), await toastText(p)], ["79 123 45 67", "79 123 45 67", NON]);
+  L.eq("20: Impostazioni: '123' rifiutato: resta scritto, salvato il numero di prima", [(await L.S(p)).contacts.marco, await p.inputValue("#phs-marco"), await toastText(p)], ["79 123 45 67", "123", NON]);
   await p.fill("#phs-marco", ""); await p.dispatchEvent("#phs-marco", "change");
   L.eq("20: svuotare il campo toglie il numero come prima", (await L.S(p)).contacts, {});
+
+  // il testo rifiutato resta nel campo da correggere: non si salva, non passa ad altri, si butta quando si lascia la schermata
+  const due = L.base({ subs: [SUB({ id: "n", name: "Netflix", total: 30, members: [{ name: "Luca", share: 10 }, { name: "Marco", share: 10 }] })] });
+  const BAD = "347 1234567", DE = "0151 23456789";
+  const scrivi = async (sel, v) => { await p.fill(sel, v); await p.dispatchEvent(sel, "change"); };
+  const campi = (pre) => p.evaluate((pre) => ["luca", "marco"].map((k) => { const e = document.getElementById(`${pre}-${k}`); return e ? e.value : "(senza campo)"; }), pre);
+  const scritto = () => p.evaluate(() => Object.values(localStorage).join("\n") + JSON.stringify(S));
+  const backup = () => p.evaluate(async () => { const vero = window.saveFile; let c = ""; window.saveFile = async (n, t, x) => { c = x; return false; }; await exportBackup(); window.saveFile = vero; return c; });
+
+  await L.seedAndReload(p, due);
+  await scrivi("#ph-marco", BAD);
+  L.eq("20: Questo mese: numero senza prefisso: resta scritto, con il messaggio", [await campi("ph"), await toastText(p)], [["", BAD], NON]);
+  L.check("20: …non è salvato né finisce nel backup", !(await scritto()).includes(BAD) && !(await backup()).includes(BAD));
+  await p.click('#view [role="checkbox"][aria-label^="Luca"]');
+  L.eq("20: …spuntando un altro resta nel campo di Marco, non in quello di Luca", await campi("ph"), ["", BAD]);
+  await p.click('#view [role="checkbox"][aria-label^="Luca"]');
+  await p.evaluate(() => window.onAppResume(0));
+  L.eq("20: …tornando nell'app (per cercare il prefisso) c'è ancora", await campi("ph"), ["", BAD]);
+  await scrivi("#ph-luca", DE);
+  L.eq("20: due persone, ognuna il suo testo", await campi("ph"), [DE, BAD]);
+  await scrivi("#ph-luca", "+49 151 23456789");
+  L.eq("20: salvato l'altro numero, il testo di Marco resta", [(await L.S(p)).contacts, await p.inputValue("#ph-marco")], [{ luca: "+49 151 23456789" }, BAD]);
+  await p.fill("#ph-marco", "+39 34"); await p.evaluate(() => render());
+  L.eq("20: …anche la correzione a metà resta se la pagina si ridisegna", await p.inputValue("#ph-marco"), "+39 34");
+  await L.tab(p, "Impostazioni"); await p.click("#phonesBtn");
+  L.eq("20: cambiata scheda: in Impostazioni il campo di Marco è vuoto", await p.inputValue("#phs-marco"), "");
+  await L.tab(p, "Questo mese");
+  L.eq("20: …e tornando in Questo mese il testo rifiutato non c'è più", await p.inputValue("#ph-marco"), "");
+  await scrivi("#ph-marco", BAD);
+  await p.click('button[aria-label="Mese successivo"]');
+  L.eq("20: cambiato mese: campo vuoto", await p.inputValue("#ph-marco"), "");
+  await p.click('button[aria-label="Mese precedente"]');
+  await scrivi("#ph-marco", "079 123 45 67 078 123 45 67");
+  L.eq("20: due numeri insieme: restano scritti da separare", [await p.inputValue("#ph-marco"), await toastText(p)], ["079 123 45 67 078 123 45 67", "Numero non valido: scrivi un solo numero"]);
+  await scrivi("#ph-marco", "+39 " + BAD);
+  L.eq("20: corretto con il prefisso: salvato", [(await L.S(p)).contacts.marco, await p.locator("#ph-marco").count()], ["+39 " + BAD, 0]);
+
+  // Impostazioni: il numero di prima resta salvato anche se nel campo c'è il testo da correggere
+  await L.seedAndReload(p, { ...due, contacts: { marco: "079 123 45 67" } });
+  await L.tab(p, "Impostazioni"); await p.click("#phonesBtn");
+  await scrivi("#phs-marco", BAD);
+  L.eq("20: Impostazioni: il testo rifiutato resta, il numero salvato pure", [await campi("phs"), (await L.S(p)).contacts, await toastText(p)], [["", BAD], { marco: "079 123 45 67" }, NON]);
+  L.check("20: …non è salvato né finisce nel backup", !(await scritto()).includes(BAD) && !(await backup()).includes(BAD));
+  await p.click("#phonesBtn"); await p.click("#phonesBtn");
+  L.eq("20: …chiudendo e riaprendo l'elenco c'è ancora, solo per Marco", await campi("phs"), ["", BAD]);
+  await p.click('#view .row.tap:has-text("Cancella tutti i dati"), #view [role="button"]:has-text("Cancella tutti i dati")');
+  await p.clock.runFor(1500);
+  await p.click('#view [role="button"]:has-text("Tocca di nuovo per cancellare tutto")');
+  await p.click("#toast button");
+  L.eq("20: dati cancellati e ripristinati: nel campo torna il numero salvato", await p.inputValue("#phs-marco"), "079 123 45 67");
+  // Indietro di Android con il cursore ancora nel campo: il testo non compare nella schermata successiva
+  await L.seedAndReload(p, due);
+  await L.tab(p, "Impostazioni"); await p.click("#phonesBtn");
+  await p.fill("#phs-marco", BAD);
+  await p.evaluate(() => window.onBack());
+  L.eq("20: Indietro dal campo: in Questo mese il campo di Marco è vuoto", await p.inputValue("#ph-marco"), "");
 
   // un numero già salvato con lo zero di troppo: il link si ripara, il dato resta com'è
   await L.seedAndReload(p, { ...seed, contacts: { marco: "+41 079 123 45 67" } });

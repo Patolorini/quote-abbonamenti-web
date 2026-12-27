@@ -531,6 +531,6 @@
   "Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.": "Próxima renovación: {0}. El plazo para darla de baja era el {1}: ya ha pasado. Para la renovación del {2}: a más tardar el {3}.",
   "La prova finisce {0}.": "La prueba termina el {0}.",
   "Ultimo avviso entro il": "Último aviso hasta el",
-  "Numero non valido: controlla le cifre": "Número no válido: revisa las cifras",
+  "Numero non valido: controlla le cifre e il prefisso (es. +39)": "Número no válido: revisa las cifras y el prefijo (p. ej. +39)",
   "Hai modifiche non salvate: tocca di nuovo «Annulla» per scartarle": "Cambios sin guardar: toca otra vez «Cancelar» para descartarlos"
 }

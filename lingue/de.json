@@ -531,6 +531,6 @@
   "Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.": "Nächste Verlängerung: {0}. Kündigen ging bis {1}: Die Frist ist vorbei. Für die Verlängerung am {2}: bis {3}.",
   "La prova finisce {0}.": "Die Testphase endet am {0}.",
   "Ultimo avviso entro il": "Letzter Hinweis bis",
-  "Numero non valido: controlla le cifre": "Ungültige Nummer: Prüfe die Ziffern",
+  "Numero non valido: controlla le cifre e il prefisso (es. +39)": "Ungültige Nummer: Prüfe die Ziffern und die Vorwahl (z. B. +39)",
   "Hai modifiche non salvate: tocca di nuovo «Annulla» per scartarle": "Nicht gespeicherte Änderungen: Tippe nochmals auf «Abbrechen», um sie zu verwerfen"
 }

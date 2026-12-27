@@ -887,7 +887,7 @@ en:{
 "Numero":"Number",
 "Numero di avvisi":"Number of alerts",
 "Numero di {0}":"Number of {0}",
-"Numero non valido: controlla le cifre":"Invalid number: check the digits",
+"Numero non valido: controlla le cifre e il prefisso (es. +39)":"Invalid number: check the digits and the prefix (e.g. +39)",
 "Numero non valido: scrivi un solo numero":"Invalid number: enter just one number",
 "Numero salvato":"Number saved",
 "Numero salvato · lo cambi in Impostazioni":"Number saved · you can change it in Settings",
@@ -1423,7 +1423,7 @@ de:{
 "Numero":"Nummer",
 "Numero di avvisi":"Anzahl Hinweise",
 "Numero di {0}":"Nummer von {0}",
-"Numero non valido: controlla le cifre":"Ungültige Nummer: Prüfe die Ziffern",
+"Numero non valido: controlla le cifre e il prefisso (es. +39)":"Ungültige Nummer: Prüfe die Ziffern und die Vorwahl (z. B. +39)",
 "Numero non valido: scrivi un solo numero":"Ungültige Nummer: Gib nur eine Nummer ein",
 "Numero salvato":"Nummer gespeichert",
 "Numero salvato · lo cambi in Impostazioni":"Nummer gespeichert · du änderst sie in den Einstellungen",
@@ -1959,7 +1959,7 @@ fr:{
 "Numero":"Numéro",
 "Numero di avvisi":"Nombre d'alertes",
 "Numero di {0}":"Numéro de {0}",
-"Numero non valido: controlla le cifre":"Numéro invalide : vérifie les chiffres",
+"Numero non valido: controlla le cifre e il prefisso (es. +39)":"Numéro invalide : vérifie les chiffres et l'indicatif (p. ex. +39)",
 "Numero non valido: scrivi un solo numero":"Numéro invalide : écris un seul numéro",
 "Numero salvato":"Numéro enregistré",
 "Numero salvato · lo cambi in Impostazioni":"Numéro enregistré · tu peux le changer dans les Réglages",
@@ -2495,7 +2495,7 @@ es:{
 "Numero":"Número",
 "Numero di avvisi":"Cantidad de avisos",
 "Numero di {0}":"Número de {0}",
-"Numero non valido: controlla le cifre":"Número no válido: revisa las cifras",
+"Numero non valido: controlla le cifre e il prefisso (es. +39)":"Número no válido: revisa las cifras y el prefijo (p. ej. +39)",
 "Numero non valido: scrivi un solo numero":"Número no válido: escribe un solo número",
 "Numero salvato":"Número guardado",
 "Numero salvato · lo cambi in Impostazioni":"Número guardado · puedes cambiarlo en Ajustes",
@@ -4177,6 +4177,7 @@ function dopoSelect(sel, fn) {
 function render() {
   shellTexts(); applyTheme(); renderTabbar();
   const v = $("view"); v.textContent = "";
+  for (const [pk, d] of phoneDrafts) if (d.where !== phonePlace() || d.data !== S) phoneDrafts.delete(pk);
   memoScope(() => ({ mese: renderMonth, abbonamenti: renderSubs, statistiche: renderStats, promemoria: renderReminders, impostazioni: renderSettings })[tab](v));
   scorriPresto();
 }
@@ -4202,10 +4203,23 @@ let settledSnap = { key: "", set: new Set() };
 const PERSONE_PER_TENDINA = 4;
 let monthPerson = null, monthPersonFor = ""; // persona scelta nel menu (chiave; null = tutti) e mese a cui si riferisce: solo in memoria, non in S ne' nel backup
 const fmtDM = (d) => `${dayNum(d)} ${monthsShort()[d.getMonth()]}`;
-function savePhone(pk, val, fromMonth) {
+/* Un numero rifiutato resta scritto nel suo campo, da correggere: solo in memoria (non in S ne' nel backup), per persona.
+   Si butta quando si cambia scheda o mese e quando i dati vengono sostituiti (importazione, cancellazione, Annulla, altra scheda). */
+const phoneDrafts = new Map(); // chiave persona -> { text, where, data }
+const phonePlace = () => (tab === "mese" ? mkey(view.y, view.m) : tab);
+/** Il campo di un numero (in Questo mese e nelle Impostazioni). */
+function phoneField(inp, pk, fromMonth) {
+  const d = phoneDrafts.get(pk), at = { where: phonePlace(), data: S }; // dove e su quali dati è disegnato: un "change" che parte mentre il campo viene tolto resta lì
+  inp.value = d ? d.text : S.contacts[pk] || "";
+  inp.addEventListener("input", () => { const x = phoneDrafts.get(pk); if (x) x.text = inp.value; });
+  inp.addEventListener("change", () => savePhone(pk, inp.value, fromMonth, at));
+}
+function savePhone(pk, val, fromMonth, at = { where: phonePlace(), data: S }) {
   const vv = val.trim();
-  if (!phoneOk(vv)) { toast(T("Numero non valido: scrivi un solo numero")); render(); return; }
-  if (vv && !phoneValid(vv)) { toast(T("Numero non valido: controlla le cifre")); render(); return; }
+  const refuse = (msg) => { phoneDrafts.set(pk, { text: val, ...at }); toast(msg); }; // niente render(): il testo resta dov'è
+  if (!phoneOk(vv)) return refuse(T("Numero non valido: scrivi un solo numero"));
+  if (vv && !phoneValid(vv)) return refuse(T("Numero non valido: controlla le cifre e il prefisso (es. +39)"));
+  phoneDrafts.delete(pk);
   if (vv) S.contacts[pk] = vv; else delete S.contacts[pk];
   save(); render(); if (vv) toast(fromMonth ? T("Numero salvato · lo cambi in Impostazioni") : T("Numero salvato"));
 }
@@ -4340,8 +4354,8 @@ function renderMonth(v) {
       if (!S.contacts[p.key]) {
         const pr = el("div", "row");
         const lab = el("label", null, T("Numero")); lab.htmlFor = "ph-" + p.key;
-        const inp = el("input", "in link"); inp.type = "tel"; inp.id = "ph-" + p.key; inp.placeholder = T("Aggiungi numero"); inp.value = ""; inp.inputMode = "tel";
-        inp.addEventListener("change", () => savePhone(p.key, inp.value, true));
+        const inp = el("input", "in link"); inp.type = "tel"; inp.id = "ph-" + p.key; inp.placeholder = T("Aggiungi numero"); inp.inputMode = "tel";
+        phoneField(inp, p.key, true);
         pr.append(lab, inp); g.append(pr);
       }
     }
@@ -5361,8 +5375,8 @@ function renderSettings(v) {
       box.textContent = "";
       if (phonesOpen) for (const [pk, name] of people) {
         const r = el("div", "row"), l = el("label", null, name); l.htmlFor = "phs-" + pk;
-        const i = el("input", "in link"); i.id = "phs-" + pk; i.type = "tel"; i.inputMode = "tel"; i.placeholder = T("Aggiungi numero"); i.value = S.contacts[pk] || ""; i.setAttribute("aria-label", T("Numero di {0}", name));
-        i.addEventListener("change", () => savePhone(pk, i.value, false)); r.append(l, i); box.append(r);
+        const i = el("input", "in link"); i.id = "phs-" + pk; i.type = "tel"; i.inputMode = "tel"; i.placeholder = T("Aggiungi numero"); i.setAttribute("aria-label", T("Numero di {0}", name));
+        phoneField(i, pk, false); r.append(l, i); box.append(r);
       }
       box.hidden = !phonesOpen; scorriPresto();
     };

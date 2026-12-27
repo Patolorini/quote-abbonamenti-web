@@ -531,6 +531,6 @@
   "Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.": "Prochain renouvellement : {0}. Pour le résilier, c'était jusqu'au {1} : le délai est passé. Pour le renouvellement du {2} : d'ici le {3}.",
   "La prova finisce {0}.": "L'essai se termine le {0}.",
   "Ultimo avviso entro il": "Dernière alerte d'ici le",
-  "Numero non valido: controlla le cifre": "Numéro invalide : vérifie les chiffres",
+  "Numero non valido: controlla le cifre e il prefisso (es. +39)": "Numéro invalide : vérifie les chiffres et l'indicatif (p. ex. +39)",
   "Hai modifiche non salvate: tocca di nuovo «Annulla» per scartarle": "Modifications non enregistrées : touche encore « Annuler » pour les abandonner"
 }
