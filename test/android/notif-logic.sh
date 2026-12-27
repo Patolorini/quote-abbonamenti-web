@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regole delle notifiche senza Android (NotifLogic.java): javac + java con org.json.
+# Notifiche senza emulatore, con javac + java e org.json: le regole (NotifLogic.java) e Notifier.java con le classi Android finte di finto/.
 # Uso: test/android/notif-logic.sh   (ORG_JSON=/percorso/json.jar; se manca lo scarica da repo1.maven.org fuori dal repository)
 cd "$(dirname "$0")" || exit 2
 command -v javac >/dev/null || { echo "SKIP  javac non trovato: regole Java delle notifiche non provate"; exit 0; }
@@ -11,6 +11,10 @@ if [ ! -f "$JAR" ]; then
 fi
 OUT=$(mktemp -d) || exit 2
 trap 'rm -rf "$OUT"' EXIT
-javac -nowarn -encoding UTF-8 -cp "$JAR" -d "$OUT" ../../android/progetto/src/ch/quoteabbonamenti/app/NotifLogic.java NotifLogicTest.java 2>&1 | grep -v "Picked up"
-[ -f "$OUT/NotifLogicTest.class" ] || { echo "FAIL  le regole non compilano"; exit 1; }
-java -Dstdout.encoding=UTF-8 -cp "$OUT:$JAR" NotifLogicTest 2> >(grep -v "Picked up" >&2)
+SRC=../../android/progetto/src/ch/quoteabbonamenti/app
+javac -nowarn -encoding UTF-8 -cp "$JAR" -d "$OUT" "$SRC"/{NotifLogic,Notifier,ActionReceiver,AlarmReceiver}.java $(find finto -name '*.java') NotifLogicTest.java NotifierTest.java 2>&1 | grep -v "Picked up"
+[ -f "$OUT/NotifLogicTest.class" ] && [ -f "$OUT/ch/quoteabbonamenti/app/NotifierTest.class" ] || { echo "FAIL  le regole non compilano"; exit 1; }
+rc=0
+java -Dstdout.encoding=UTF-8 -cp "$OUT:$JAR" NotifLogicTest 2> >(grep -v "Picked up" >&2) || rc=1
+java -Dstdout.encoding=UTF-8 -cp "$OUT:$JAR" ch.quoteabbonamenti.app.NotifierTest 2> >(grep -v "Picked up" >&2) || rc=1
+exit $rc

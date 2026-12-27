@@ -19,8 +19,8 @@ public final class NotifLogic {
     private NotifLogic() { }
 
     /**
-     * Identificativo della notifica: uguale per la stessa voce (anche con il testo ridotto o aggiornato), diverso per voci
-     * diverse alla stessa ora. Sempre 0 < id < 200 000 000: id * 10 + 9 (codice dei pulsanti) sta in un int.
+     * Identificativo della notifica: diverso per voci diverse alla stessa ora e, per le voci con "ref", uguale anche con il
+     * testo ridotto o aggiornato. Sempre 0 < id < 200 000 000: id * 10 + 9 (codice dei pulsanti) sta in un int.
      */
     public static int id(JSONObject n) {
         StringBuilder k = new StringBuilder().append(n.optLong("at"));
@@ -36,8 +36,36 @@ public final class NotifLogic {
         } else {
             // Rinnovi e prove ("sid" = abbonamento: con gli importi nascosti i testi di due abbonamenti coincidono) e voci senza ref.
             k.append('|').append(n.optString("sid")).append('|').append(n.optString("title")).append('|').append(n.optString("body"));
+            // Le quote dei pulsanti: due voci della 4.0.3 pagate in parte non hanno più titolo né testo che le distinguano.
+            List<String> quote = new ArrayList<String>();
+            JSONArray actions = n.optJSONArray("actions");
+            for (int i = 0; actions != null && i < actions.length(); i++) {
+                JSONObject a = actions.optJSONObject(i);
+                JSONArray items = a == null ? null : a.optJSONArray("items");
+                for (int j = 0; items != null && j < items.length(); j++) {
+                    JSONObject it = items.optJSONObject(j);
+                    if (it != null && !quote.contains(key(it))) quote.add(key(it));
+                }
+            }
+            Collections.sort(quote);
+            for (String q : quote) k.append('|').append(q);
         }
         return (k.toString().hashCode() & 0x7fffffff) % 199_999_999 + 1;
+    }
+
+    /**
+     * Il segno che resta di una voce mostrata da non riproporre: niente titolo, testo, nomi né importi. Il "ref" (senza il
+     * titolo scritto dall'utente) serve a ricalcolarla se i dati tornano ("Annulla").
+     */
+    public static JSONObject gone(JSONObject n) throws JSONException {
+        JSONObject out = new JSONObject().put("at", n.optLong("at")).put("gone", true);
+        JSONObject ref = n.optJSONObject("ref");
+        if (ref != null) {
+            JSONObject r = new JSONObject(ref.toString());
+            r.remove("label");
+            out.put("ref", r);
+        }
+        return out;
     }
 
     /** Chiave di una quota: abbonamento|mese|persona. */

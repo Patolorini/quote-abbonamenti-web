@@ -363,6 +363,15 @@ blocco(13, "rimandate: 'Nascondi importi', voci senza ref, ultimo promemoria", a
   await p.ctx.close();
 });
 
+blocco(14, "rimandate: una voce rotta non ferma le altre", async (b, url) => {
+  const p = await apriAndroid(b, url, DUE());
+  const buona = await rimandata(p, "s_2", "rem", 5);
+  const u = await dopo(p, [{ key: "s_1", at: 0, items: [{ s: "n" }] }, buona, { key: "p_3", at: 0, ref: { k: "rem", y: 2026, m: 5 }, items: [] }], () => paga(p, "marco"));
+  L.eq("14: le rotte si tolgono, la buona si aggiorna", u && u.map((x) => [x.key, x.remove || x.body]), [["s_1", true], ["s_2", "Giulia: CHF 5.00 (Netflix)\nTocca per segnare chi ha pagato."], ["p_3", true]]);
+  L.check("14: nessun errore JS", p.errors.length === 0, p.errors);
+  await p.ctx.close();
+});
+
 (async () => {
   const { srv, url } = await L.serve(); const b = await L.launch();
   for (const x of blocchi) {

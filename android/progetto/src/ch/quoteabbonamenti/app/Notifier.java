@@ -86,6 +86,7 @@ public final class Notifier {
      */
     static synchronized void scheduleAll(Context c, String json, boolean catchUp) {
         SharedPreferences p = prefs(c);
+        forgetOldShown(p); // anche qui: dopo una cancellazione show() può non partire più
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         int old = p.getInt("count", 0);
         SharedPreferences.Editor e = p.edit();
@@ -340,8 +341,8 @@ public final class Notifier {
             return;
         }
         if (key.startsWith("p_")) {
-            // Si ricorda che non va riproposta ("gone"); torna buona se la pagina la ricalcola (dati ripristinati).
-            try { e.putString(key, new JSONObject(prefs(c).getString(key, "{}")).put("gone", true).toString()); }
+            // Resta solo il segno che non va riproposta; torna buona se la pagina la ricalcola (dati ripristinati).
+            try { e.putString(key, NotifLogic.gone(new JSONObject(prefs(c).getString(key, "{}"))).toString()); }
             catch (Exception ignored) { e.remove(key); }
             return;
         }

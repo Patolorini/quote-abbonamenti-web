@@ -4042,10 +4042,13 @@ function refreshSnoozed() {
   if (!list.length) return;
   const hide = hideNotif();
   const out = memoScope(() => list.map(({ key, at, ref, items }) => {
-    const i = items && items[0], r = ref || (i && { k: "fu", y: +i.m.slice(0, 4), m: +i.m.slice(5, 7) - 1, subs: items.map((x) => x.s) });
-    const subs = r ? S.subs.filter((s) => r.subs.includes(s.id)) : [], when = new Date(Math.max(at || 0, Date.now())); // la prova gratuita si giudica a quando arriverà
-    const e = !subs.length ? null : r.k === "fu" ? fuEntry(subs, r.y, r.m, hide, when) : remEntry(subs, r.y, r.m, hide, when, r.label, r.last);
-    return e && e.actions.length ? { key, title: e.title, body: e.body, actions: e.actions, alt: e.alt, snooze: e.snooze } : { key, remove: true };
+    try {
+      const i = items && items[0], r = ref || (i && { k: "fu", y: +i.m.slice(0, 4), m: +i.m.slice(5, 7) - 1, subs: items.map((x) => x.s) });
+      const subs = r ? S.subs.filter((s) => r.subs.includes(s.id)) : [], when = new Date(Math.max(at || 0, Date.now())); // la prova gratuita si giudica a quando arriverà
+      const e = !subs.length ? null : r.k === "fu" ? fuEntry(subs, r.y, r.m, hide, when) : remEntry(subs, r.y, r.m, hide, when, r.label, r.last);
+      if (e && e.actions.length) return { key, title: e.title, body: e.body, actions: e.actions, alt: e.alt, snooze: e.snooze };
+    } catch (err) {} // una voce illeggibile si toglie, senza fermare le altre
+    return { key, remove: true };
   }));
   A.updateSnoozed(JSON.stringify(out));
 }

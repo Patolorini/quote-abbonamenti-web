@@ -71,6 +71,12 @@ public class NotifLogicTest {
         r1.put("title", "Un abbonamento si rinnova il 25.06");
         r2.put("title", "Un abbonamento si rinnova il 25.06");
         ck("id: due rinnovi con importi nascosti (testi uguali)", NotifLogic.id(r1) != NotifLogic.id(r2), NotifLogic.id(r1));
+        // voci della 4.0.3 (senza ref) allo stesso minuto, pagate in parte: titolo e testo non ci sono più
+        JSONObject v1 = entry(), v2 = entry();
+        v1.remove("ref"); v1.remove("alt"); v2.remove("ref"); v2.remove("alt");
+        v2.put("actions", new JSONArray().put(act("Marco ha pagato", item("x", "2026-06", "marco"))).put(act("Giulia ha pagato", item("x", "2026-06", "giulia"))));
+        JSONObject p1 = NotifLogic.stripPaid(v1, keys("n|2026-06|giulia", "x|2026-06|giulia")), p2 = NotifLogic.stripPaid(v2, keys("n|2026-06|giulia", "x|2026-06|giulia"));
+        ck("id: due voci senza ref pagate in parte alla stessa ora", NotifLogic.id(p1) != NotifLogic.id(p2), NotifLogic.id(p1));
         ck("id: ogni 11,6 giorni non si ripete", ida != NotifLogic.id(entry().put("at", AT + 1000000000L)), ida);
     }
 
@@ -141,8 +147,23 @@ public class NotifLogicTest {
         ck("update: senza pulsanti: null", NotifLogic.update(entry(), u.put("actions", new JSONArray())) == null, "");
     }
 
+    static void gone() throws Exception {
+        JSONObject full = entry().put("ref", ref("rem", 5, "n", "s").put("label", "Affitto").put("last", true));
+        String before = full.toString();
+        JSONObject g = NotifLogic.gone(full);
+        ck("gone: solo at, gone e ref", g.length() == 3 && g.getBoolean("gone") && g.getLong("at") == AT && g.has("ref"), g);
+        ck("gone: il ref resta, senza il titolo scritto dall'utente", g.has("ref") && !g.getJSONObject("ref").has("label") && g.getJSONObject("ref").getBoolean("last") && g.getJSONObject("ref").getJSONArray("subs").length() == 2, g);
+        ck("gone: l'originale non viene toccato", before.length() == full.toString().length(), full);
+        JSONObject old = entry();
+        old.remove("ref");
+        g = NotifLogic.gone(old);
+        ck("gone: voce senza ref: solo at e gone", g.length() == 2 && g.getBoolean("gone") && g.getLong("at") == AT, g);
+        ck("gone: due volte non cambia", NotifLogic.gone(g).toString().length() == g.toString().length(), g);
+    }
+
     public static void main(String[] args) throws Exception {
         ids();
+        gone();
         strip();
         keysAndSnoozed();
         System.out.println("\n== notif-logic: " + (fails == 0 ? "tutto a posto" : fails + " FAIL") + " ==");
