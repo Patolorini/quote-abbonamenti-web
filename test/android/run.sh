@@ -10,6 +10,7 @@ run "APK e manifest"            "$PY" -I apk-check.py ${APK:+"$APK"}
 run "Contratto JS <-> Bridge.java" node java-contract.js
 run "Bridge finto in Chromium"  node bridge-contract.js
 run "Lingue dei testi nativi"   node lingue.js
+run "Regole Java delle notifiche" bash notif-logic.sh
 echo; echo "== RIEPILOGO: $((tot-bad)) PASS, $bad FAIL =="
 [ $bad -eq 0 ] && echo "PASS" || echo "FAIL"
 exit $((bad>0))

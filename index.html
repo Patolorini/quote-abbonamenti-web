@@ -465,7 +465,7 @@ html.ios-pwa, html.ios-pwa body { height: var(--apph, 100%) }
 function safeBridge(raw) {
   if (!raw) return null;
   const out = {};
-  for (const k of ["loadData", "saveData", "scheduleAll", "takePending", "setPrivacy", "setBars", "isNightMode", "openUrl", "copy", "saveFile", "openFile", "notificationsAllowed", "requestNotifications", "hasLock", "authenticate", "vibrate"]) {
+  for (const k of ["loadData", "saveData", "scheduleAll", "snoozed", "updateSnoozed", "takePending", "setPrivacy", "setBars", "isNightMode", "openUrl", "copy", "saveFile", "openFile", "notificationsAllowed", "requestNotifications", "hasLock", "authenticate", "vibrate"]) {
     let has = false; try { has = typeof raw[k] === "function" || (raw[k] !== undefined && raw[k] !== null); } catch (e) {}
     if (has) out[k] = k === "saveData" ? function () { return raw[k].apply(raw, arguments); } /* save() deve sapere se è fallito */ : function () { try { return raw[k].apply(raw, arguments); } catch (e) { return undefined; } };
   }
@@ -3952,7 +3952,7 @@ function remEntry(subs, y, m, hide, at, label, last) {
   const entry = { at: +at, title: hide ? t.title : label || t.title, body: t.body + tail, actions: notifActions(subs, y, m, hide, at), snooze: T("Ricordamelo domani") };
   if (entry.actions.length) {
     const alt = notificationText(subs, y, m, true, at);
-    entry.ref = { k: "rem", y, m, subs: subs.map((s) => s.id), label: label || "" };
+    entry.ref = { k: "rem", y, m, subs: subs.map((s) => s.id), label: label || "", ...(last ? { last: true } : {}) };
     entry.alt = { title: alt.title, body: alt.body + tail };
   }
   return entry;
@@ -4014,7 +4014,7 @@ function buildScheduleRaw() {
     const priceAt = (day) => { const t = terms(s, keyOf(day)); return `${chf(t.total)} ${per(t.cycle)}`; }; // prezzo e periodo di quel giorno, non di oggi
     if (inTrial(s)) {
       const end = new Date(s.trialEnd), at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - Math.max(1, s.alertDays || 3), 9);
-      if (at > n) list.push({ at: +at, title: hide ? T("Una prova gratuita finisce {0}", fmtShort(end)) : T("La prova di {0} finisce {1}", s.name, fmtShort(end)), body: hide ? T("Apri l'app per i dettagli e per disdire in tempo.") : T("Dopo costerà {0}. Se non ti interessa, disdici prima di quella data.", priceAt(firstCharge(s))), actions: [] });
+      if (at > n) list.push({ at: +at, title: hide ? T("Una prova gratuita finisce {0}", fmtShort(end)) : T("La prova di {0} finisce {1}", s.name, fmtShort(end)), body: hide ? T("Apri l'app per i dettagli e per disdire in tempo.") : T("Dopo costerà {0}. Se non ti interessa, disdici prima di quella data.", priceAt(firstCharge(s))), actions: [], sid: s.id });
       continue;
     }
     if (!s.renewalAlert) continue;
@@ -4024,7 +4024,7 @@ function buildScheduleRaw() {
       from = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
       const at = alertDate(c, s.notice, s.alertDays || 3), dl = cancelDeadline(c, s.notice), price = priceAt(c);
       if (at > n) list.push({ at: +at, title: hide ? T("Un abbonamento si rinnova {0}", fmtShort(c)) : T("{0} si rinnova {1}", s.name, fmtShort(c)),
-        body: hide ? T("Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", fmtDate(dl)) : s.notice ? Tn(s.notice, "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", price, fmtDate(dl)) : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", price, fmtDate(dl)), actions: [] });
+        body: hide ? T("Per disdire hai tempo fino a {0}. Apri l'app per i dettagli.", fmtDate(dl)) : s.notice ? Tn(s.notice, "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorno).", "Costo {1}. Per disdire hai tempo fino a {2} (preavviso di {0} giorni).", price, fmtDate(dl)) : T("Costo {0}. Se vuoi disdire, fallo entro {1}.", price, fmtDate(dl)), actions: [], sid: s.id });
     }
   }
   return list.filter((x) => x.at > +n).sort((a, b) => a.at - b.at).slice(0, 60);
@@ -4032,6 +4032,22 @@ function buildScheduleRaw() {
 function scheduleNotifications() {
   if (!A || !A.scheduleAll) return;
   try { A.scheduleAll(JSON.stringify(buildSchedule())); } catch (e) {}
+  try { refreshSnoozed(); } catch (e) {}
+}
+/** I "Ricordamelo domani" in attesa (e le notifiche ancora rimandabili) si ricalcolano dal loro `ref` con i dati di adesso; senza più niente da chiedere si tolgono.
+    Quelli di una versione precedente non hanno `ref`: si ricava dalle quote dei pulsanti, come sollecito. */
+function refreshSnoozed() {
+  if (!A || !A.snoozed || !A.updateSnoozed) return;
+  const list = JSON.parse(A.snoozed() || "[]");
+  if (!list.length) return;
+  const hide = hideNotif();
+  const out = memoScope(() => list.map(({ key, at, ref, items }) => {
+    const i = items && items[0], r = ref || (i && { k: "fu", y: +i.m.slice(0, 4), m: +i.m.slice(5, 7) - 1, subs: items.map((x) => x.s) });
+    const subs = r ? S.subs.filter((s) => r.subs.includes(s.id)) : [], when = new Date(Math.max(at || 0, Date.now())); // la prova gratuita si giudica a quando arriverà
+    const e = !subs.length ? null : r.k === "fu" ? fuEntry(subs, r.y, r.m, hide, when) : remEntry(subs, r.y, r.m, hide, when, r.label, r.last);
+    return e && e.actions.length ? { key, title: e.title, body: e.body, actions: e.actions, alt: e.alt, snooze: e.snooze } : { key, remove: true };
+  }));
+  A.updateSnoozed(JSON.stringify(out));
 }
 /** Pagamenti segnati con i pulsanti della notifica mentre l'app era chiusa. */
 function applyPending() {
@@ -5290,7 +5306,7 @@ function renderSettings(v) {
     const before = beforeErase(), keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); offerUndo(T("Dati cancellati"), before);
   });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.3") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.3", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
+  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.4") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.4", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];

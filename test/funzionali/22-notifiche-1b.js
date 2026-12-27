@@ -259,6 +259,110 @@ blocco(10, "modulo: l'avviso sulla prova segue il 'Dal giorno' scritto nel modul
   await chiudi(p, "inizio prima");
 });
 
+// ---------------------------------------------------------------- 11-13. "Ricordamelo domani" ricalcolato a ogni ripianificazione (Android finto)
+const ANDROID = (seed) => {
+  window.__calls = []; window.__snoozed = [];
+  const st = { d: seed };
+  window.Android = { loadData: () => st.d, saveData: (j) => (st.d = j), scheduleAll: (j) => window.__calls.push(["scheduleAll", j]), snoozed: () => JSON.stringify(window.__snoozed), updateSnoozed: (j) => window.__calls.push(["updateSnoozed", j]),
+    setPrivacy() {}, vibrate() {}, setBars() {}, notificationsAllowed: () => true, requestNotifications() {}, takePending: () => "[]", isNightMode: () => false, hasLock: () => false, openFile() {} };
+};
+async function apriAndroid(b, url, state) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Europe/Zurich", locale: "it-CH", serviceWorkers: "block" });
+  const p = await ctx.newPage(); p.ctx = ctx; p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+  await p.clock.install({ time: new Date(OGGI) });
+  await p.addInitScript(ANDROID, JSON.stringify(state));
+  await p.goto(url); await L.enter(p);
+  return p;
+}
+/** Mette in attesa le voci del programma di adesso (come le descrive Bridge.snoozed), poi esegue `azione` e restituisce ciò che riceve updateSnoozed. */
+async function dopo(p, voci, azione) {
+  await p.evaluate((voci) => { window.__snoozed = voci; window.__calls.length = 0; }, voci);
+  await azione();
+  await p.waitForTimeout(700); // la ripianificazione parte 400 ms dopo il salvataggio
+  const c = await p.evaluate(() => window.__calls.filter((x) => x[0] === "updateSnoozed").map((x) => JSON.parse(x[1])));
+  return c[c.length - 1];
+}
+/** Come NotifLogic.describe: chiave, ora, ref e quote dei pulsanti. `giorno` = data della voce (senza: l'ultima). */
+const rimandata = (p, key, k, m, senzaRef) => p.evaluate(([key, k, m, senzaRef]) => {
+  const x = buildSchedule().find((e) => e.ref && e.ref.k === k && e.ref.m === m);
+  const items = x.actions.flatMap((a) => a.items).filter((i, n, all) => all.findIndex((j) => j.s === i.s && j.p === i.p && j.m === i.m) === n);
+  return { key, at: x.at, items, ...(senzaRef ? {} : { ref: x.ref }) };
+}, [key, k, m, !!senzaRef]);
+const DUE = () => st({
+  subs: [SUB({ id: "n", name: "Netflix", members: [{ name: "Marco", share: 10 }, { name: "Giulia", share: 5 }] })],
+  reminders: [REM({ label: "Affitto di casa" })],
+});
+const paga = (p, ...chi) => p.evaluate((chi) => { for (const pk of chi) setPaid(2026, 5, S.subs[0], pk, 10, true); save(); }, chi);
+const per = (u, key) => (u || []).find((x) => x.key === key);
+
+blocco(11, "rimandate: dopo un pagamento testo e pulsanti nuovi, poi tolte", async (b, url) => {
+  const p = await apriAndroid(b, url, DUE());
+  const voci = [await rimandata(p, "s_1", "rem", 5), await rimandata(p, "p_2", "fu", 5)];
+  let u = await dopo(p, voci, () => paga(p, "marco"));
+  const r = per(u, "s_1"), f = per(u, "p_2");
+  L.eq("11: promemoria: titolo proprio, solo Giulia", r && [r.title, r.body], ["Affitto di casa", "Giulia: CHF 5.00 (Netflix)\nTocca per segnare chi ha pagato."]);
+  L.eq("11: promemoria: pulsanti", r && r.actions.map((a) => [a.title, somma(a)]), [["Giulia ha pagato", 5]]);
+  L.eq("11: sollecito: solo Giulia", f && f.title, "Ancora da incassare: CHF 5.00");
+  L.check("11: alt ed etichetta del rinvio presenti; l'ora non si manda", [r, f].every((x) => x && x.alt && x.alt.title && x.snooze === "Ricordamelo domani" && !("at" in x)), u);
+  u = await dopo(p, voci, () => paga(p, "giulia"));
+  L.eq("11: tutto pagato: remove", u, [{ key: "s_1", remove: true }, { key: "p_2", remove: true }]);
+  L.check("11: nessun errore JS", p.errors.length === 0, p.errors);
+  await p.ctx.close();
+});
+
+blocco(12, "rimandate: cancella tutto e importa", async (b, url) => {
+  let p = await apriAndroid(b, url, DUE());
+  let voci = [await rimandata(p, "s_1", "rem", 5)];
+  let u = await dopo(p, voci, async () => {
+    await L.tab(p, "Impostazioni");
+    await p.click('#view .row:has-text("Cancella tutti i dati")'); await p.waitForTimeout(1100);
+    await p.click('#view .row:has-text("Tocca di nuovo per cancellare tutto")');
+  });
+  L.eq("12: 'Cancella tutti i dati': remove", u, [{ key: "s_1", remove: true }]);
+  await p.ctx.close();
+
+  p = await apriAndroid(b, url, DUE());
+  voci = [await rimandata(p, "s_1", "rem", 5), await rimandata(p, "s_3", "fu", 5, true)];
+  const altro = st({ subs: [SUB({ id: "altro", name: "Spotify", members: [{ name: "Ugo", share: 4 }] })], reminders: [REM()] });
+  u = await dopo(p, voci, async () => {
+    await p.evaluate(() => openBackup());
+    await p.evaluate((t) => window.onFileOpened(t), JSON.stringify(altro));
+    await p.click("#shSave");
+  });
+  L.eq("12: 'Importa' un backup con altri abbonamenti: remove", u, [{ key: "s_1", remove: true }, { key: "s_3", remove: true }]);
+  L.check("12: nessun errore JS", p.errors.length === 0, p.errors);
+  await p.ctx.close();
+});
+
+blocco(13, "rimandate: 'Nascondi importi', voci senza ref, ultimo promemoria", async (b, url) => {
+  let p = await apriAndroid(b, url, DUE());
+  const voci = [await rimandata(p, "s_1", "rem", 5), await rimandata(p, "p_2", "fu", 5)];
+  const u = await dopo(p, voci, async () => { await L.tab(p, "Impostazioni"); await p.click("#swHideNotif"); });
+  L.eq("13: importi nascosti: titoli generici", u && u.map((x) => x.title), ["Quote da incassare", "Ancora da incassare"]);
+  L.eq("13: importi nascosti: un pulsante senza nomi", u && u.map((x) => x.actions.map((a) => a.title)), [["Segna tutto pagato"], ["Segna tutto pagato"]]);
+  const visibile = JSON.stringify((u || []).map((x) => [x.title, x.body, x.snooze, x.alt, (x.actions || []).map((a) => a.title)]));
+  L.check("13: importi nascosti: nessun nome, importo o titolo scritto dall'utente", !!u && !/Marco|Giulia|Netflix|CHF|Affitto/.test(visibile), visibile);
+  L.check("13: nessun errore JS", p.errors.length === 0, p.errors);
+  await p.ctx.close();
+
+  p = await apriAndroid(b, url, DUE());
+  const vecchia = await rimandata(p, "s_9", "rem", 5, true);
+  const w = await dopo(p, [vecchia], () => paga(p, "marco"));
+  L.eq("13: voce senza ref (versione precedente): ricalcolata come sollecito", w && [w[0].title, w[0].actions.map((a) => a.title)], ["Ancora da incassare: CHF 5.00", ["Giulia ha pagato"]]);
+  await p.ctx.close();
+
+  p = await apriAndroid(b, url, st({
+    subs: [SUB({ id: "n", name: "Netflix", members: [{ name: "Marco", share: 10 }] })],
+    reminders: [REM({ endMode: "data", endDate: D(2026, 5, 25) })],
+  }));
+  const ultima = await rimandata(p, "s_1", "rem", 5);
+  L.eq("13: ref dice che era l'ultimo promemoria", ultima.ref.last, true);
+  const z = await dopo(p, [ultima], () => p.evaluate(() => save()));
+  L.check("13: ricalcolata: la riga 'È l'ultimo promemoria' resta, nel testo e in alt", !!z && [z[0].body, z[0].alt.body].every((t) => /È l'ultimo promemoria/.test(t)), z);
+  L.eq("13: rinnovi: ogni voce dice di quale abbonamento è (due testi uguali restano due notifiche)", await p.evaluate(() => { S.subs[0].renewalAlert = true; S.subs[0].billingDay = 5; return [...new Set(buildSchedule().filter((x) => !x.actions.length).map((x) => x.sid))]; }), ["n"]);
+  await p.ctx.close();
+});
+
 (async () => {
   const { srv, url } = await L.serve(); const b = await L.launch();
   for (const x of blocchi) {

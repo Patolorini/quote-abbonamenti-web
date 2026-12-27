@@ -43,4 +43,12 @@ ck("URL SMS senza numero ammesso", allowed("sms:?body=ciao"));
 // il backup si scrive svuotando il file scelto (con il solo "w" può restare in coda il vecchio e il file non si apre più)
 const main = J("MainActivity.java");
 ck('salvataggio file: aperto in "wt" (con "rwt" di riserva), mai nel modo predefinito', /openOutputStream\(uri, "wt"\)/.test(main) && /openOutputStream\(uri, "rwt"\)/.test(main) && !/openOutputStream\([^,()]*(\([^()]*\))?\)/.test(main), "openOutputStream senza modo");
+// notifiche: id per voce, quote pagate tolte anche ad app chiusa (le regole le prova notif-logic.sh)
+const notifier = J("Notifier.java");
+const corpo = (nome) => (notifier.match(new RegExp(`static (?:synchronized )?\\w+ ${nome}\\([^)]*\\)[^{]*\\{[\\s\\S]*?\\n    \\}\\n`)) || [""])[0];
+ck("Notifier.show: identificativo da NotifLogic.id (voci alla stessa ora restano distinte)", /NotifLogic\.id\(n\)/.test(corpo("show")) && !/1_000_000/.test(corpo("show")), corpo("show"));
+for (const f of ["snooze", "updateSnoozed", "stripStored"]) ck(`Notifier.${f}: toglie le quote pagate (stripPaid)`, /NotifLogic\.stripPaid/.test(corpo(f)), corpo(f) || "funzione non trovata");
+ck("Notifier.scheduleAll: toglie le quote pagate (stripPaid)", /static synchronized void scheduleAll\(Context c, String json, boolean catchUp\)[\s\S]*?NotifLogic\.stripPaid\(orig, paid\)[\s\S]*?putString\("schedule"/.test(notifier), "manca");
+ck("Notifier.addPending: toglie le quote pagate da tutto ciò che è salvato", /stripStored\(c, p\)/.test(corpo("addPending")), corpo("addPending"));
+ck('Notifier.updateSnoozed: tocca solo le chiavi "s_" e "p_"', /isLater\(key\)/.test(corpo("updateSnoozed")), corpo("updateSnoozed"));
 process.exit(fails ? 1 : 0);

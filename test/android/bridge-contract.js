@@ -13,8 +13,8 @@ const MOCK = (cfg) => `(() => {
   const cfg = ${JSON.stringify(cfg)};
   if (cfg.mode === "missing") return;
   window.__calls = [];
-  const names = ["saveData","setPrivacy","loadData","scheduleAll","takePending","notificationsAllowed","requestNotifications","hasLock","authenticate","openUrl","copy","saveFile","openFile","isNightMode","setBars","vibrate"];
-  const impl = { loadData: () => cfg.data == null ? null : cfg.data, takePending: () => cfg.pending || "[]", notificationsAllowed: () => cfg.notif !== false, hasLock: () => cfg.hasLock !== false, isNightMode: () => !!cfg.night };
+  const names = ["saveData","setPrivacy","loadData","scheduleAll","snoozed","updateSnoozed","takePending","notificationsAllowed","requestNotifications","hasLock","authenticate","openUrl","copy","saveFile","openFile","isNightMode","setBars","vibrate"];
+  const impl = { loadData: () => cfg.data == null ? null : cfg.data, takePending: () => cfg.pending || "[]", snoozed: () => cfg.snoozed || "[]", notificationsAllowed: () => cfg.notif !== false, hasLock: () => cfg.hasLock !== false, isNightMode: () => !!cfg.night };
   if (cfg.mode === "empty") { window.Android = {}; return; }
   const A = {};
   for (const n of names) A[n] = function () { window.__calls.push({ n, a: Array.from(arguments) }); if (cfg.mode === "throw") throw new Error("Java exception was raised during method invocation"); return impl[n] ? impl[n]() : undefined; };
@@ -96,6 +96,18 @@ const calls = (p, n) => p.evaluate((n) => (window.__calls || []).filter((c) => !
   check("takePending con JSON rotto: l'app parte lo stesso", pbad.errors.length === 0 && (await pbad.locator("#tabbar").isVisible()), pbad.errors);
   const pwrong = await open(b, url, { mode: "ok", data: JSON.stringify(SEED), pending: JSON.stringify([{ s: "x", m: "2026-06" }, { m: 5 }, {}]) }, { time: T0 });
   check("takePending con voci incomplete: nessun errore JS", pwrong.errors.length === 0, pwrong.errors);
+
+  // 3b. "Ricordamelo domani": a ogni ripianificazione snoozed() e, se c'è qualcosa, updateSnoozed(json)
+  const items = [{ s: "s1", m: mkey, p: "marco", a: 10 }];
+  const ps = await open(b, url, { mode: "ok", data: JSON.stringify(SEED), snoozed: JSON.stringify([{ key: "s_1", at: new Date(T0).getTime() + 86400000, ref: { k: "fu", y: 2026, m: 5, subs: ["s1"] }, items }, { key: "s_2", at: 0, ref: { k: "rem", y: 2026, m: 5, subs: ["sparito"], label: "" }, items }]) }, { time: T0 });
+  const us = await calls(ps, "updateSnoozed");
+  check("updateSnoozed: chiamato con UNA stringa JSON", us.length >= 1 && us.every((c) => c.a.length === 1 && typeof c.a[0] === "string"), us);
+  const ul = us.length ? JSON.parse(us[us.length - 1].a[0]) : [];
+  check("updateSnoozed: voce viva con title, body, actions, alt; abbonamento sparito con remove", ul.length === 2 && ul[0].key === "s_1" && typeof ul[0].title === "string" && typeof ul[0].body === "string" && ul[0].actions.length > 0 && !!ul[0].alt && ul[1].remove === true, ul);
+  check("snoozed() senza argomenti", (await calls(ps, "snoozed")).every((c) => c.a.length === 0));
+  check("senza voci in attesa updateSnoozed non si chiama", (await calls(pp, "updateSnoozed")).length === 0);
+  const psb = await open(b, url, { mode: "ok", data: JSON.stringify(SEED), snoozed: "non json{" }, { time: T0 });
+  check("snoozed() con JSON rotto: nessun errore e le notifiche si programmano lo stesso", psb.errors.length === 0 && (await calls(psb, "scheduleAll")).length >= 1, psb.errors);
 
   await closeAll(p.ctx);
   // 4. blocco: hasLock -> authenticate -> onAuthResult

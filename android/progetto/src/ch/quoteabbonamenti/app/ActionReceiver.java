@@ -20,7 +20,7 @@ public class ActionReceiver extends BroadcastReceiver {
             if (a != null) a.js("window.onPendingPayments && window.onPendingPayments()");
         } else if (action.startsWith(Notifier.ACTION_SNOOZE)) {
             String json = intent.getStringExtra("json");
-            if (json != null) Notifier.snooze(context, json);
+            if (json != null) Notifier.snooze(context, json, nid);
         }
 
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);

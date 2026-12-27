@@ -12,6 +12,9 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.Set;
+
 /**
  * Notifiche programmate. L'interfaccia calcola l'elenco (promemoria, solleciti, rinnovi) e lo passa qui;
  * ogni voce diventa una sveglia di sistema che, all'ora giusta, mostra la notifica con i pulsanti
@@ -33,6 +36,8 @@ public final class Notifier {
     /** Notifiche già scadute da meno di così vengono mostrate una volta dopo un riavvio/aggiornamento. */
     static final long GRACE_MS = 48L * 60 * 60 * 1000;
     static final String PREF_FIRED = "fired";
+    /** Le notifiche mostrate restano sotto "p_<id>" per questo tempo: "Ricordamelo domani" prende di lì il testo aggiornato. */
+    static final long SHOWN_MS = 30L * 24 * 60 * 60 * 1000;
 
     private Notifier() { }
 
@@ -90,48 +95,68 @@ public final class Notifier {
         }
         int count = 0;
         try {
-            JSONArray list = new JSONArray(json);
+            JSONArray list = new JSONArray(json), keep = new JSONArray();
             long now = System.currentTimeMillis();
             JSONArray fired = new JSONArray(p.getString(PREF_FIRED, "[]"));
+            Set<String> paid = pendingKeys(p);
             int late = 0;
-            for (int i = 0; i < list.length() && count < MAX; i++) {
-                JSONObject n = list.getJSONObject(i);
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject orig = list.getJSONObject(i);
+                boolean shown = wasFired(fired, orig);
+                // Pagamenti segnati dalla notifica e non ancora nei dati della pagina: non si richiedono più.
+                JSONObject n = NotifLogic.stripPaid(orig, paid);
+                if (n == null) continue;
+                keep.put(n);
+                if (shown) keepFired(fired, n);
+                if (count >= MAX) continue;
                 long at = n.getLong("at");
                 long fireAt = at;
                 if (at <= now) {
-                    if (!catchUp || at < now - GRACE_MS || wasFired(fired, n.toString())) continue;
+                    if (!catchUp || at < now - GRACE_MS || shown) continue;
                     fireAt = now + 5000 + 2000L * late++; // scaglionate, per non fare un'unica raffica
                 }
                 e.putString("n_" + count, n.toString());
                 setAlarm(c, fireAt, alarmIntent(c, count));
                 count++;
             }
+            e.putString(PREF_FIRED, fired.toString());
+            json = keep.toString(); // così un riavvio non riporta le quote già pagate
         } catch (Exception ignored) { }
         e.putInt("count", count);
         e.putString("schedule", json);
         e.apply();
     }
 
-    private static boolean wasFired(JSONArray fired, String nJson) {
-        String id = String.valueOf(nJson.hashCode());
-        for (int i = 0; i < fired.length(); i++) if (id.equals(fired.optString(i))) return true;
+    /** "Già mostrata" va per identificativo, non per testo: una voce con il testo ridotto non riparte. */
+    private static boolean wasFired(JSONArray fired, JSONObject n) {
+        String id = "i" + NotifLogic.id(n);
+        String old = String.valueOf(n.toString().hashCode()); // segni lasciati dalla 4.0.3
+        for (int i = 0; i < fired.length(); i++) {
+            String f = fired.optString(i);
+            if (id.equals(f) || old.equals(f)) return true;
+        }
         return false;
     }
 
-    private static void markFired(Context c, String nJson, long at) {
+    /** Una voce già mostrata resta tale anche dopo essere stata ridotta (quelle della 4.0.3 cambiano identificativo). */
+    private static void keepFired(JSONArray fired, JSONObject n) {
+        if (!wasFired(fired, n)) fired.put("i" + NotifLogic.id(n));
+    }
+
+    private static void markFired(Context c, JSONObject n) {
         try {
             SharedPreferences p = prefs(c);
             JSONArray old = new JSONArray(p.getString(PREF_FIRED, "[]"));
             JSONArray now = new JSONArray();
             // Tiene al massimo gli ultimi 200 identificativi.
             for (int i = Math.max(0, old.length() - 199); i < old.length(); i++) now.put(old.getString(i));
-            now.put(String.valueOf(nJson.hashCode()));
+            now.put("i" + NotifLogic.id(n));
             p.edit().putString(PREF_FIRED, now.toString()).apply();
         } catch (Exception ignored) { }
     }
 
     /** Dopo un riavvio del telefono (o un aggiornamento) le sveglie vanno riprogrammate, anche i "Ricordamelo domani". */
-    static void reschedule(Context c) {
+    static synchronized void reschedule(Context c) {
         SharedPreferences p = prefs(c);
         scheduleAll(c, p.getString("schedule", "[]"), true);
         long now = System.currentTimeMillis();
@@ -147,15 +172,32 @@ public final class Notifier {
     }
 
     /** Mostra la notifica salvata sotto la chiave indicata. */
-    static void show(Context c, String key) {
-        String json = prefs(c).getString(key, null);
+    static synchronized void show(Context c, String key) {
+        SharedPreferences p = prefs(c);
+        String json = p.getString(key, null);
         if (json == null) return;
         try {
             JSONObject n = new JSONObject(json);
-            post(c, n, (int) (n.getLong("at") / 1000 % 1_000_000));
-            if (key.startsWith("n_")) markFired(c, json, n.getLong("at"));
+            int id = NotifLogic.id(n);
+            post(c, n, id);
+            if (key.startsWith("n_")) markFired(c, n);
+            forgetOldShown(p);
+            JSONArray actions = n.optJSONArray("actions");
+            if (actions != null && actions.length() > 0) p.edit().putString("p_" + id, json).apply();
         } catch (Exception ignored) { }
-        if (key.startsWith("s_")) prefs(c).edit().remove(key).apply();
+        if (key.startsWith("s_")) p.edit().remove(key).apply();
+    }
+
+    private static void forgetOldShown(SharedPreferences p) {
+        long old = System.currentTimeMillis() - SHOWN_MS;
+        SharedPreferences.Editor e = p.edit();
+        for (String key : new ArrayList<>(p.getAll().keySet())) {
+            if (!key.startsWith("p_")) continue;
+            try {
+                if (new JSONObject(p.getString(key, "")).getLong("at") < old) e.remove(key);
+            } catch (Exception ignored) { e.remove(key); }
+        }
+        e.apply();
     }
 
     private static Notification.Builder builder(Context c) {
@@ -180,7 +222,8 @@ public final class Notifier {
 
     static void post(Context c, JSONObject n, int id) throws Exception {
         String title = n.optString("title", "Remabo");
-        String body = n.optString("body", "");
+        // Senza testo: voce di una versione precedente con quote già pagate (non aveva "alt").
+        String body = n.has("body") ? n.optString("body", "") : Texts.get(c, R.string.notif_private_text);
         String firstLine = body.contains("\n") ? body.substring(0, body.indexOf('\n')) : body;
 
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -236,16 +279,79 @@ public final class Notifier {
         if (nm != null) nm.notify(id, b.build());
     }
 
-    /** Ripropone la stessa notifica tra 24 ore. */
-    static void snooze(Context c, String json) {
+    /** Ripropone la stessa notifica tra 24 ore, con il testo di adesso ("p_<id>": pagamenti e ripianificazioni arrivate dopo che è comparsa). */
+    static synchronized void snooze(Context c, String json, int nid) {
         try {
-            JSONObject n = new JSONObject(json);
+            SharedPreferences p = prefs(c);
+            JSONObject n = new JSONObject(p.getString("p_" + nid, json));
+            if (n.optBoolean("gone")) return; // non c'è più niente da ricordare
+            n = NotifLogic.stripPaid(n, pendingKeys(p));
+            if (n == null) return;
             long at = System.currentTimeMillis() + 24L * 60 * 60 * 1000;
             n.put("at", at);
             String key = "s_" + at;
-            prefs(c).edit().putString(key, n.toString()).apply();
+            p.edit().putString(key, n.toString()).remove("p_" + nid).apply();
             setAlarm(c, at, snoozeIntent(c, key, at));
         } catch (Exception ignored) { }
+    }
+
+    // ---- "Ricordamelo domani" e notifiche mostrate, ricalcolate dalla pagina a ogni ripianificazione
+
+    private static boolean isLater(String key) {
+        return key.startsWith("s_") || key.startsWith("p_");
+    }
+
+    /** Le voci rimandate o mostrate (che si possono ancora rimandare), per la pagina. */
+    static synchronized String snoozed(Context c) {
+        SharedPreferences p = prefs(c);
+        JSONArray out = new JSONArray();
+        for (String key : new ArrayList<>(p.getAll().keySet())) {
+            if (!isLater(key)) continue;
+            try { out.put(NotifLogic.describe(key, new JSONObject(p.getString(key, "")))); }
+            catch (Exception ignored) { }
+        }
+        return out.toString();
+    }
+
+    /** Aggiorna o toglie le voci indicate dalla pagina; l'ora del rinvio non cambia. Solo chiavi "s_" e "p_" già salvate. */
+    static synchronized void updateSnoozed(Context c, String json) {
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor e = p.edit();
+        Set<String> paid = pendingKeys(p);
+        try {
+            JSONArray list = new JSONArray(json);
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject u = list.getJSONObject(i);
+                String key = u.optString("key");
+                String old = isLater(key) ? p.getString(key, "") : "";
+                if (old.isEmpty()) continue;
+                JSONObject n = NotifLogic.update(new JSONObject(old), u);
+                if (n != null) n = NotifLogic.stripPaid(n, paid);
+                put(c, e, key, n);
+            }
+        } catch (Exception ignored) { }
+        e.apply();
+    }
+
+    /** Salva una voce ridotta o aggiornata; null = va tolta, con la sua sveglia. */
+    private static void put(Context c, SharedPreferences.Editor e, String key, JSONObject n) {
+        if (n != null) {
+            e.putString(key, n.toString());
+            return;
+        }
+        if (key.startsWith("p_")) {
+            // Si ricorda che non va riproposta ("gone"); torna buona se la pagina la ricalcola (dati ripristinati).
+            try { e.putString(key, new JSONObject(prefs(c).getString(key, "{}")).put("gone", true).toString()); }
+            catch (Exception ignored) { e.remove(key); }
+            return;
+        }
+        e.remove(key);
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        try {
+            if (key.startsWith("n_")) am.cancel(alarmIntent(c, Integer.parseInt(key.substring(2))));
+            else am.cancel(snoozeIntent(c, key, Long.parseLong(key.substring(2))));
+        } catch (NumberFormatException ignored) { }
     }
 
     /** Sveglia di un "Ricordamelo domani": la voce resta salvata sotto "s_<ora>" finché non scatta, così sopravvive al riavvio. */
@@ -270,7 +376,40 @@ public final class Notifier {
                 pending.put(it);
             }
             p.edit().putString("pending", pending.toString()).apply();
+            stripStored(c, p);
         } catch (Exception ignored) { }
+    }
+
+    /** Toglie le quote appena pagate da tutto ciò che è salvato: a app chiusa non partono solleciti a chi ha già pagato. */
+    private static void stripStored(Context c, SharedPreferences p) throws Exception {
+        Set<String> paid = pendingKeys(p);
+        JSONArray fired = new JSONArray(p.getString(PREF_FIRED, "[]"));
+        SharedPreferences.Editor e = p.edit();
+        for (String key : new ArrayList<>(p.getAll().keySet())) {
+            if (!key.startsWith("n_") && !isLater(key)) continue;
+            try {
+                JSONObject n = new JSONObject(p.getString(key, "")), left = NotifLogic.stripPaid(n, paid);
+                if (left != n) put(c, e, key, left);
+            } catch (Exception ignored) { }
+        }
+        // Anche l'elenco completo, da cui si riparte dopo un riavvio.
+        JSONArray list = new JSONArray(p.getString("schedule", "[]")), keep = new JSONArray();
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject n = list.getJSONObject(i);
+            boolean shown = wasFired(fired, n);
+            JSONObject left = NotifLogic.stripPaid(n, paid);
+            if (left == null) continue;
+            keep.put(left);
+            if (shown) keepFired(fired, left);
+        }
+        e.putString("schedule", keep.toString()).putString(PREF_FIRED, fired.toString()).apply();
+    }
+
+    /** Quote pagate dalla notifica che la pagina non ha ancora salvato. */
+    private static Set<String> pendingKeys(SharedPreferences p) {
+        Set<String> out = NotifLogic.paidKeys(p.getString("pending", "[]"));
+        out.addAll(NotifLogic.paidKeys(p.getString(PREF_PENDING_TAKEN, "[]")));
+        return out;
     }
 
     /** Pagamenti consegnati al JS ma non ancora confermati dal salvataggio dei dati (vedi takePending/consumeAwaitingAck). */

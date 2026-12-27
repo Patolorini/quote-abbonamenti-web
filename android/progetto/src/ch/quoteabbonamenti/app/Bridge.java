@@ -89,6 +89,23 @@ public class Bridge {
         } catch (Exception ignored) { }
     }
 
+    /** I "Ricordamelo domani" in attesa (e le notifiche ancora rimandabili): [{key, at, ref, items}]. */
+    @JavascriptInterface
+    public String snoozed() {
+        if (!trusted()) return "[]";
+        try { return Notifier.snoozed(activity); } catch (Exception e) { return "[]"; }
+    }
+
+    /** Le stesse voci ricalcolate con i dati di adesso: [{key, title, body, actions, alt, snooze} | {key, remove: true}]. */
+    @JavascriptInterface
+    public void updateSnoozed(String json) {
+        try {
+            // Può superare il limite di scheduleAll (ci sono anche le notifiche già mostrate) e tocca solo voci già salvate.
+            if (!trusted() || json == null || json.length() > MAX_DATA) return;
+            Notifier.updateSnoozed(activity, json);
+        } catch (Exception ignored) { }
+    }
+
     @JavascriptInterface
     public String takePending() {
         if (!trusted()) return "[]";
