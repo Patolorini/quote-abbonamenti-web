@@ -14,7 +14,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
     await p.check("#swOwnRem"); await p.click("#shSave");
     L.check("promemoria in pausa: acceso dal foglio e salvato torna attivo", (await L.S(p)).reminders[0].on === true);
     await p.click(".row.tap:has-text('Netflix')"); L.check("riaperto: l'interruttore è acceso (stato reale)", await p.isChecked("#swOwnRem"));
-    await p.click("#shCancel");
+    await L.annulla(p);
   }
   // --- B) giorno di addebito dei dati esistenti non va cambiato salvando senza modifiche
   const p2 = await L.open(b, url, { time: "2026-06-15T10:00:00", enter: false });
@@ -59,7 +59,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   await p7.click('button[aria-label="Mese precedente"]'); await p7.click('button[aria-label="Mese precedente"]'); // aprile
   await L.tab(p7, "Abbonamenti"); await p7.click('button[aria-label="Nuovo abbonamento"]');
   L.eq("nuovo abbonamento mentre guardi aprile: data iniziale 1 aprile", await p7.inputValue("#fStart"), "2026-04-01");
-  await p7.click("#shCancel");
+  await L.annulla(p7);
   // --- F) prova gratuita
   const p8 = await L.open(b, url, { time: "2026-06-15T10:00:00", seed: L.base() });
   await U.newSub(p8, { name: "Prova", total: "10", people: [["Tom", "5"]] }); await p8.check("#swTrial");
@@ -71,7 +71,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   const pa = await p9.evaluate(() => ["1e3", "1,5", "1.5", "1.234,56", "1,234.56", "12'000.5", "0.1", "  7 ", "Infinity", "1e999", "-0", "٣", ".5", "5.", "1 2", "0,005"].map((x) => [x, parseAmount(x)]));
   console.log("INFO  parseAmount:", JSON.stringify(Object.fromEntries(pa)));
   L.check("parseAmount('1e999') non produce Infinity", Number.isFinite(Object.fromEntries(pa)["1e999"]), Object.fromEntries(pa)["1e999"]);
-  L.check("importo enorme (1e999) non accettato da Salva", await (async () => { await p9.click('#tabbar button:nth-child(2)'); await p9.click('button[aria-label="Nuovo abbonamento"]'); await p9.fill("#fName", "X"); await p9.fill('input[aria-label="Costo"]', "1e999"); const dis = await p9.locator("#shSave").isDisabled(); await p9.click("#shCancel"); return dis; })());
+  L.check("importo enorme (1e999) non accettato da Salva", await (async () => { await p9.click('#tabbar button:nth-child(2)'); await p9.click('button[aria-label="Nuovo abbonamento"]'); await p9.fill("#fName", "X"); await p9.fill('input[aria-label="Costo"]', "1e999"); const dis = await p9.locator("#shSave").isDisabled(); await L.annulla(p9); return dis; })());
   // --- E) periodicità versionata (nuovo): lo storico conserva cycle/renewal/split, i dati vecchi senza questi campi funzionano come prima
   {
     const hs = await p3.evaluate(() => S.subs[0].history.map((h) => ({ from: h.from, cycle: h.cycle, renewal: h.renewal, split: h.split, total: h.total })));
@@ -102,7 +102,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
     await p9.click('#tabbar button:nth-child(2)'); await p9.click('button[aria-label="Nuovo abbonamento"]'); await p9.fill("#fName", "Y");
     await p9.fill('input[aria-label="Costo"]', "9999999999");
     L.eq("costo digitato 9999999999: il campo scende al massimo (100000)", [await p9.inputValue('input[aria-label="Costo"]'), await p9.evaluate(() => MAX_AMOUNT)], ["100000", 100000]);
-    await p9.click("#shCancel");
+    await L.annulla(p9);
     const pi = await L.open(b, url, { time: "2026-06-15T10:00:00", seed: L.base({ subs: [L.sub({ id: "h", name: "Enorme", total: 1e21, members: [{ name: "Ugo", share: 1e300 }] })], payments: { "2026-06": { "h|ugo": { on: new Date(2026, 5, 2).toISOString(), amount: 1e22 } } } }) });
     const amts = await pi.evaluate(() => [S.subs[0].total, S.subs[0].members[0].share, S.payments["2026-06"]["h|ugo"].amount]);
     L.check("import/carico: importi enormi ridotti al tetto", amts.every((x) => x === 100000), amts);

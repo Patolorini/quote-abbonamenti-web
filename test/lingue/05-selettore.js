@@ -211,7 +211,7 @@ const dizionarioFinto = (page, lang = "de", pre = "DE:") => page.evaluate(([lg, 
     await q.fill("#fName", "Bozza");
     await q.evaluate(() => setLang("es"));
     L.eq("foglio aperto (fr) + setLang(es): testo scritto intatto, lingua in uso ancora fr", await q.evaluate(() => [document.getElementById("fName").value, LANG, S.settings.lang]), ["Bozza", "fr", "es"]);
-    await q.click("#shCancel"); await q.waitForTimeout(500);
+    await q.click("#shCancel"); await q.waitForTimeout(500); await q.click("#shCancel"); await q.waitForTimeout(500); // "Bozza" non salvata: il primo tocco avvisa soltanto
     L.eq("Annulla: la lingua es si applica alla chiusura e il foglio non salva nulla", await q.evaluate(() => [LANG, document.documentElement.lang, S.subs.length]), ["es", "es", 2]);
     L.check("nessun errore JS (foglio e notifiche)", q.errors.length === 0, q.errors);
     await q.ctx.close();

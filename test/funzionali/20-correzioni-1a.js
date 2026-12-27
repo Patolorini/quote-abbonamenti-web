@@ -115,11 +115,11 @@ blocco(2, "Persona senza quota o quota senza nome", async (b, url) => {
   await nuovo(); await names(p).first().fill("Sara"); await p.click("#shSave");
   L.eq("2: nome senza quota: non salva", (await L.S(p))?.subs?.length || 0, 0);
   L.check("2: nome senza quota: foglio aperto e avviso che dice chi", (await sheetOpen(p)) && /Sara/.test(await toastText(p)), await toastText(p));
-  if (await sheetOpen(p)) await p.click("#shCancel");
+  if (await sheetOpen(p)) await L.annulla(p);
   await nuovo(); await quotas(p).first().fill("6.45"); await p.click("#shSave");
   L.eq("2: quota senza nome: non salva", (await L.S(p))?.subs?.length || 0, 0);
   L.check("2: quota senza nome: foglio aperto e avviso che dice quale", (await sheetOpen(p)) && /6\.45/.test(await toastText(p)), await toastText(p));
-  if (await sheetOpen(p)) await p.click("#shCancel");
+  if (await sheetOpen(p)) await L.annulla(p);
   await nuovo(); await names(p).first().fill("Sara"); await quotas(p).first().fill("5");
   await p.click("#shBody >> text=+ Aggiungi persona"); await p.click("#shSave");
   L.eq("2: una riga del tutto vuota si ignora", (await L.S(p)).subs.map((s) => s.members.map((m) => m.name)), [["Sara"]]);
@@ -212,7 +212,7 @@ blocco(5, "Prova gratuita: nessuno deve niente fino al primo addebito", async (b
   L.eq("5: nuovo annuale in prova fino al 24 gennaio: mese del rinnovo = gennaio", await p.inputValue('#shBody select[aria-label="Mese del rinnovo"]'), "1");
   await p.fill("#trialEnd", "2027-02-28"); await p.dispatchEvent("#trialEnd", "change");
   L.eq("5: cambiando la fine prova (28 febbraio) il rinnovo va a marzo", await p.inputValue('#shBody select[aria-label="Mese del rinnovo"]'), "3");
-  await p.click("#shCancel");
+  await L.annulla(p);
   L.check("5: nessun errore in console", p.errors.length === 0, p.errors);
 });
 
@@ -273,11 +273,11 @@ blocco(6, "Rinomina: stessa persona o nuova?", async (b, url) => {
   await p.locator('#shBody button[aria-label="Rimuovi persona"]').nth(1).click(); await names(p).first().fill("anna"); await p.click("#shSave");
   L.check("6: nome già presente nello stesso abbonamento: rifiutato", (await sheetOpen(p)) && /c'è già/.test(await toastText(p)) && (await scelta(p, "La stessa persona").count()) === 0, await toastText(p));
   L.eq("6: nome rifiutato: niente è cambiato", (await L.S(p)).subs[0].members.map((m) => m.name), ["Gulia", "Anna"]);
-  await p.click("#shCancel");
+  await L.annulla(p);
   const ex = gulia(); ex.payments["2026-10"]["n|piero"] = PAID(3, 2026, 9);
   await L.seedAndReload(p, ex); await rinomina(p, 0, "Piero");
   L.check("6: nome di una persona che in questo abbonamento aveva già pagato: rifiutato", (await sheetOpen(p)) && /c'è già/.test(await toastText(p)), await toastText(p));
-  await p.click("#shCancel");
+  await L.annulla(p);
 
   // senza storico non si chiede niente
   await L.seedAndReload(p, L.base({ subs: [SUB({ id: "n", name: "Netflix", total: 20, members: [{ name: "Gulia", share: 10 }], start: [2026, 11, 25] })], contacts: { gulia: "079 111 22 33" } }));
@@ -447,7 +447,7 @@ blocco(9, "'Dal giorno' scritto a tastiera", async (b, url) => {
   for (const c of "02152027") await p.keyboard.type(c);
   L.eq("9: fine prova scritta a tastiera", [await p.evaluate(() => document.activeElement.id), await p.inputValue("#trialEnd")], ["trialEnd", "2027-02-15"]);
   L.check("9: il riassunto segue la fine prova", /15 febbraio 2027/.test(await p.innerText("#shBody")));
-  await p.click("#shCancel");
+  await L.annulla(p);
   // fine del promemoria
   await L.tab(p, "Promemoria"); await p.click('button[aria-label="Nuovo promemoria"]'); await p.click('#shBody .seg button:text-is("In una data")'); await p.focus("#endDate");
   for (const c of "08152027") await p.keyboard.type(c);

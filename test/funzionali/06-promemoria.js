@@ -67,7 +67,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   await p.click('button[aria-label="Nuovo promemoria"]');
   await p.click('#shBody button:text-is("In una data")'); await p.fill("#endDate", "2026-03-01"); await p.dispatchEvent("#endDate", "change");
   L.check("data di fine passata: avviso 'nessun avviso'", /nessun avviso|Nessun avviso/.test(await p.innerText("#shBody")), (await p.innerText("#shBody")).slice(0, 800));
-  await p.click("#shCancel");
+  await L.annulla(p);
   // --- giorno 31 testo
   await p.click(".row:has(.tap):has-text('Chiedi i soldi')");
   await p.click('#shBody button:text-is("Ultimo giorno del mese")');

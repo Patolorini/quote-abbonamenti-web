@@ -208,7 +208,6 @@
   "Inserisci il codice attuale": "Enter the current passcode",
   "Inserisci prima il costo e almeno un nome": "Enter the price and at least one name first",
   "Internet e telefono": "Internet and phone",
-  "L'abbonamento scade il": "Subscription ends on",
   "L'addebito è il {0} di ogni mese.": "The charge is on day {0} of every month.",
   "L'addebito è il {0} di ogni rinnovo.": "The charge is on day {0} of each renewal.",
   "L'app si apre direttamente.": "The app opens right away.",
@@ -526,5 +525,10 @@
   "Continua": "Continue",
   "Cambia nome": "Change the name",
   "Con la prova, {0} mese non pagato non verrà più chiesto.": "With the trial, {0} unpaid month will no longer be asked for.",
-  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "With the trial, {0} unpaid months will no longer be asked for."
+  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "With the trial, {0} unpaid months will no longer be asked for.",
+  "Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.": "Next renewal: {0}. The deadline to cancel it was {1}: it has passed. For the renewal on {2}: cancel by {3}.",
+  "La prova finisce {0}.": "The trial ends on {0}.",
+  "Ultimo avviso entro il": "Last reminder by",
+  "Numero non valido: controlla le cifre": "Invalid number: check the digits",
+  "Hai modifiche non salvate: tocca di nuovo «Annulla» per scartarle": "Unsaved changes: tap “Cancel” again to discard them"
 }

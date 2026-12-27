@@ -26,7 +26,7 @@ const L = require("./lib.js"); const U = require("./ui.js");
     const sum = shares.reduce((a, x) => a + x, 0) + mine;
     L.check(`parti uguali ${tot}/${n + 1}: somma quote + mia = totale (${shares.join("+")}+${mine})`, Math.abs(sum - tot) < 0.0051, sum);
     L.check(`parti uguali ${tot}/${n + 1}: quote multiple di 0.05`, shares.every((x) => Math.abs(Math.round(x * 20) - x * 20) < 1e-6), shares);
-    await p.click("#shCancel");
+    await L.annulla(p);
   }
   // quote > costo: avviso ma Salva?
   await p.click('button[aria-label="Nuovo abbonamento"]');
@@ -35,7 +35,7 @@ const L = require("./lib.js"); const U = require("./ui.js");
   L.check("quote oltre il costo: avviso mostrato", /superano il costo di CHF 5\.00/.test(await p.innerText("#mineNote")));
   const saveDis = await p.locator("#shSave").isDisabled();
   L.check("quote oltre il costo: Salva bloccato (BUG se false)", saveDis === true, "Salva abilitato nonostante le quote superino il costo");
-  await p.click("#shCancel");
+  await L.annulla(p);
 
   // --- validazioni
   await p.click('button[aria-label="Nuovo abbonamento"]');
@@ -52,7 +52,7 @@ const L = require("./lib.js"); const U = require("./ui.js");
   await p.fill('input[aria-label="Costo"]', "1'234,50"); await p.waitForTimeout(50);
   L.check("costo 1'234,50 interpretato 1234.50", /CHF 1226\.50|CHF 1230\.50/.test(await p.innerText("#mineNote")), await p.innerText("#mineNote"));
   await p.fill('input[aria-label="Costo"]', "-5"); L.check("costo negativo blocca Salva", await p.locator("#shSave").isDisabled());
-  await p.click("#shCancel");
+  await L.annulla(p);
 
   // --- modifica: cambio prezzo con data di validità
   await L.tab(p, "Abbonamenti"); await p.click(".row.tap:has-text('Spotify Family')");

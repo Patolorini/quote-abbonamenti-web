@@ -38,7 +38,7 @@ async function crawl(page) {
         }, k);
         if (skip) continue;
         await page.waitForTimeout(15);
-        await page.evaluate(() => { if (!document.getElementById("sheet").hidden) document.getElementById("shCancel").click(); });
+        await page.evaluate(() => { if (!document.getElementById("sheet").hidden) closeSheet(); });
       }
     }
   }
@@ -46,7 +46,7 @@ async function crawl(page) {
   await page.evaluate(() => { document.querySelectorAll("#tabbar button")[1].click(); });
   await page.evaluate(() => { const r = document.querySelector("#view .row.tap"); r && r.click(); });
   await page.waitForTimeout(50);
-  await page.evaluate(() => { if (!document.getElementById("sheet").hidden) document.getElementById("shCancel").click(); });
+  await page.evaluate(() => { if (!document.getElementById("sheet").hidden) closeSheet(); });
   await page.evaluate(() => { document.querySelectorAll("#tabbar button")[3].click(); });
   await page.evaluate(() => { const r = document.querySelector("#view .row.tap, #view .row"); r && r.click(); });
   await page.waitForTimeout(50);
@@ -150,7 +150,7 @@ main(async (browser, base) => {
         await page.click("#incollaUsa"); usati++;
         if (await page.evaluate(() => !document.getElementById("shSave").disabled)) await page.click("#shSave");
       }
-      await page.evaluate(() => { while (!document.getElementById("sheet").hidden) document.getElementById("shCancel").click(); });
+      await page.evaluate(() => { while (!document.getElementById("sheet").hidden) closeSheet(); });
       r = await verdict(page, errors, dialogs);
       if (r.x || r.inj || r.dialogs.length || r.cssbroken || nodi) guasti.push({ n: i + 1, x: r.x, inj: r.inj, nodi });
     }

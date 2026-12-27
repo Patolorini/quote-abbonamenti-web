@@ -208,7 +208,6 @@
   "Inserisci il codice attuale": "Introduce el código actual",
   "Inserisci prima il costo e almeno un nome": "Introduce primero el precio y al menos un nombre",
   "Internet e telefono": "Internet y teléfono",
-  "L'abbonamento scade il": "La suscripción termina el",
   "L'addebito è il {0} di ogni mese.": "El cargo es el {0} de cada mes.",
   "L'addebito è il {0} di ogni rinnovo.": "El cargo es el {0} de cada renovación.",
   "L'app si apre direttamente.": "La app se abre directamente.",
@@ -526,5 +525,10 @@
   "Continua": "Continuar",
   "Cambia nome": "Cambiar el nombre",
   "Con la prova, {0} mese non pagato non verrà più chiesto.": "Con la prueba, ya no se pedirá {0} mes sin pagar.",
-  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "Con la prueba, ya no se pedirán {0} meses sin pagar."
+  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "Con la prueba, ya no se pedirán {0} meses sin pagar.",
+  "Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.": "Próxima renovación: {0}. El plazo para darla de baja era el {1}: ya ha pasado. Para la renovación del {2}: a más tardar el {3}.",
+  "La prova finisce {0}.": "La prueba termina el {0}.",
+  "Ultimo avviso entro il": "Último aviso hasta el",
+  "Numero non valido: controlla le cifre": "Número no válido: revisa las cifras",
+  "Hai modifiche non salvate: tocca di nuovo «Annulla» per scartarle": "Cambios sin guardar: toca otra vez «Cancelar» para descartarlos"
 }

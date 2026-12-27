@@ -45,7 +45,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     L.eq("nuovo abbonamento: due pulsanti button.btn con nome, alti almeno 40 px", bt, [["BUTTON", true, "Scegli dal catalogo", true, true, "button"], ["BUTTON", true, "Incolla una ricevuta", true, true, "button"]]);
     L.check("i due pulsanti stanno in cima al modulo, prima del campo Nome", await p.evaluate(() => document.getElementById("rapidoIncolla").getBoundingClientRect().bottom <= document.getElementById("fName").getBoundingClientRect().top));
     L.check("il campo Nome ha ancora l'id fName e il Costo ha l'id fCost", await p.evaluate(() => !!document.getElementById("fName") && document.getElementById("fCost") === document.querySelector('input[aria-label="Costo"]')));
-    await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" });
+    await L.annulla(p); await p.waitForSelector("#sheet", { state: "hidden" });
     await p.click("#view .row:has-text('Netflix')"); await p.waitForSelector("#shBody #fName");
     L.check("Modifica: i due pulsanti non ci sono", await p.evaluate(() => !document.getElementById("rapidoCat") && !document.getElementById("rapidoIncolla") && document.getElementById("shTitle").textContent === "Modifica"));
     L.check("nessun errore JS (pulsanti)", p.errors.length === 0, p.errors);
@@ -57,7 +57,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     const p = await apri();
     await nuovo(p);
     const giu = await p.evaluate(() => { const c = document.getElementById("shBody"); c.scrollTop = c.scrollHeight; return c.scrollTop; });
-    await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" });
+    await L.annulla(p); await p.waitForSelector("#sheet", { state: "hidden" });
     await nuovo(p); await p.waitForTimeout(350);
     const r = await p.evaluate(() => {
       const c = document.getElementById("shBody"), k = c.getBoundingClientRect();
@@ -108,8 +108,10 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     await apriCat(p); await p.keyboard.press("Escape");
     m = await modulo(p);
     L.eq("catalogo: Esc chiude il pannello (non il foglio), fuoco sul pulsante del catalogo", [m.nome, m.titolo, m.fuoco, m.foglioAperto, await p.evaluate(() => !!document.getElementById("catCerca"))], ["Mio", "Nuovo abbonamento", "rapidoCat", true, false]);
-    await p.keyboard.press("Escape"); await p.waitForSelector("#sheet", { state: "hidden" });
-    L.check("Esc dal modulo chiude il foglio come prima", true);
+    await p.keyboard.press("Escape"); // il modulo ha "Mio": il primo Esc avvisa soltanto (4.0.5)
+    L.check("Esc dal modulo con modifiche non salvate: il foglio resta", await p.locator("#sheet").isVisible());
+    await p.waitForTimeout(450); await p.keyboard.press("Escape"); await p.waitForSelector("#sheet", { state: "hidden" });
+    L.check("il secondo Esc chiude il foglio", true);
     // scelta di Disney+: compila nome, tipo, ciclo; fuoco sul Costo; Salva richiede ancora il prezzo
     await p.click('button[aria-label="Nuovo abbonamento"]'); await p.waitForSelector("#fName");
     L.eq("riaperto: modulo pulito (nome vuoto), nessun pannello", await p.evaluate(() => [document.getElementById("fName").value, !document.getElementById("catCerca"), document.getElementById("shTitle").textContent]), ["", true, "Nuovo abbonamento"]);
@@ -130,7 +132,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     await apriCat(p); await p.fill("#catCerca", "microsoft"); await p.click("#catElenco .voce >> nth=0");
     m = await modulo(p);
     L.eq("catalogo -> Microsoft 365: ciclo Anno, mese del rinnovo = mese corrente (giugno), tipo software", [m.nome, m.ciclo, m.rinnovo, m.tipo, m.fuoco], ["Microsoft 365", "Anno", "6", "software", "fCost"]);
-    await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" });
+    await L.annulla(p); await p.waitForSelector("#sheet", { state: "hidden" });
     L.eq("foglio chiuso senza salvare: nessun abbonamento in piu'", (await L.S(p)).subs.length, 1);
     // tastiera: Tab dalla ricerca arriva alla prima voce, Invio la sceglie
     await p.click('button[aria-label="Nuovo abbonamento"]'); await p.waitForSelector("#fName");
@@ -193,7 +195,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     L.eq("euro: 'Importo in EUR: controlla' fra i risultati, importo mostrato con la sua valuta", await esito(p), "Ho trovato: Netflix · EUR 15.90 · al mese Importo in EUR: controlla");
     await p.click("#incollaUsa"); m = await modulo(p);
     L.eq("euro: nome e tipo compilati, Costo VUOTO, inizio invariato (oggi), Salva spento", [m.nome, m.tipo, m.costo, m.inizio, m.salva.spento], ["Netflix", "video", "", "2026-06-15", true]);
-    await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" });
+    await L.annulla(p); await p.waitForSelector("#sheet", { state: "hidden" });
     // ciclo non trovato, due importi, nome non trovato, importo non trovato, niente
     await p.click('button[aria-label="Nuovo abbonamento"]'); await p.waitForSelector("#fName");
     await apriInc(p);
@@ -284,7 +286,10 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
       L.eq(`I2 ${nome}: 'Annulla' in alto torna al modulo (foglio aperto, dati intatti)`, [m.foglioAperto, m.nome, Number(m.costo), m.titolo], [true, "Mio", 7, "Nuovo abbonamento"]);
       if (!m.foglioAperto) { await nuovo(p); await p.fill("#fName", "Mio"); await p.fill('input[aria-label="Costo"]', "7"); }
     }
-    L.eq("Indietro di Android dal modulo chiude il foglio come prima", await p.evaluate(() => [window.onBack(), document.getElementById("sheet").hidden]), [true, true]);
+    const indietro = () => p.evaluate(() => [window.onBack(), document.getElementById("sheet").hidden]);
+    L.eq("Indietro di Android dal modulo con modifiche: gestito, il foglio resta (4.0.5)", await indietro(), [true, false]);
+    await p.waitForTimeout(450);
+    L.eq("il secondo Indietro chiude il foglio", await indietro(), [true, true]);
     // I3: nome fuori catalogo
     const FUORI = "Da: Fitness Club Uster <info@club.ch>\nCHF 50 al mese";
     await nuovo(p); await apriInc(p); await incolla(p, FUORI); await p.click("#incollaUsa");
@@ -292,7 +297,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     L.eq("I3: nome fuori catalogo, tipo non ancora scelto: si indovina dal nome (fitness)", [m.nome, m.tipo], ["Fitness Club Uster", "fitness"]);
     await p.fill("#fName", "Netflix");
     L.eq("I3: il tipo non risulta scelto dall'utente: scrivendo il nome si aggiorna", (await modulo(p)).tipo, "video");
-    await p.click("#shCancel"); await nuovo(p); await p.click('.cat[data-c="musica"]'); await apriInc(p); await incolla(p, FUORI); await p.click("#incollaUsa");
+    await L.annulla(p); await nuovo(p); await p.click('.cat[data-c="musica"]'); await apriInc(p); await incolla(p, FUORI); await p.click("#incollaUsa");
     m = await modulo(p);
     L.eq("I3: nome fuori catalogo con il tipo gia' scelto: resta Musica", [m.nome, m.tipo], ["Fitness Club Uster", "musica"]);
     L.check("nessun errore JS (Indietro, Annulla, tipo)", p.errors.length === 0, p.errors);
@@ -305,7 +310,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     const daCatalogo = async (nome) => { await apriCat(p); await p.fill("#catCerca", nome); await p.click("#catElenco .voce >> nth=0"); await p.waitForTimeout(400); };
     const leggiE = async (testo) => { await apriInc(p); await p.waitForTimeout(400); await incolla(p, testo); return esito(p); };
     const usa = async () => { await p.click("#incollaUsa"); await p.waitForTimeout(400); return modulo(p); };
-    const chiudi = async () => { await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" }); await p.click('button[aria-label="Nuovo abbonamento"]'); await p.waitForSelector("#fName"); };
+    const chiudi = async () => { await L.annulla(p); await p.waitForSelector("#sheet", { state: "hidden" }); await p.click('button[aria-label="Nuovo abbonamento"]'); await p.waitForSelector("#fName"); };
     await nuovo(p);
     await daCatalogo("microsoft"); await p.selectOption('select[aria-label="Mese del rinnovo"]', "11");
     let es = await leggiE("Totale CHF 99.00"), m = await usa();
@@ -383,7 +388,7 @@ const CHIAVI = ["Scegli dal catalogo", "Incolla una ricevuta", "‹ Indietro", "
     L.eq("cambio lingua con l'incolla aperta: pannello aperto, testo incollato e riquadro intatti", await p.evaluate(() => [!!document.getElementById("incollaTesto"), document.getElementById("incollaTesto").value.includes("ZXQMARKER7731"), !!document.getElementById("incollaUsa")]), [true, true, true]);
     await p.click("#incollaUsa"); await p.waitForTimeout(100);
     L.check("dopo il cambio lingua 'Usa' compila lo stesso il modulo (Spotify)", (await modulo(p)).nome === "Spotify");
-    await p.click("#shCancel"); await p.waitForSelector("#sheet", { state: "hidden" });
+    await L.annulla(p); await p.waitForSelector("#sheet", { state: "hidden" });
     L.check("chiuso il foglio la lingua scelta si applica (tedesco) e niente del testo resta", await p.evaluate(() => document.documentElement.lang === "de") && !(await dati(p)).includes(MARCATORE));
     L.check("nessun errore JS (lingua)", p.errors.length === 0, p.errors);
     await p.ctx.close();

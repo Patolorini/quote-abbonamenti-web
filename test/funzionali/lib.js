@@ -56,6 +56,8 @@ async function scegli(page, sel, v, o) {
   await page.waitForFunction(() => ![...document.querySelectorAll("select")].some((s) => s.__rinvio), null, { timeout: 3000 });
   await page.waitForTimeout(50);
 }
+/** Chiude il foglio con "Annulla": con modifiche non salvate il primo tocco avvisa soltanto, il secondo (non a ridosso: un doppio tocco non conta) chiude. */
+async function annulla(page) { await page.click("#shCancel"); if (await page.locator("#sheet").isVisible()) { await page.waitForTimeout(450); await page.click("#shCancel"); } }
 /** Imposta lo stato base e ricarica. */
 async function seedAndReload(page, state) { await page.evaluate((s) => localStorage.setItem("qa.data.v1", JSON.stringify(s)), state); await page.reload(); await enter(page); }
 const base = (extra = {}) => ({ v: 1, subs: [], payments: {}, reminders: [], contacts: {}, settings: { theme: "predefinito", accent: "#0F8A7A", back: "tinta", mode: "chiaro", twint: "", sign: "", fu: 5, lock: false, lockDelay: 0, tutorialSeen: true, webNoteSeen: true, lockMode: "nessuno", pinHash: "", pinSalt: "", webauthnId: "" }, ...extra });
@@ -74,4 +76,4 @@ function legacyHashPin(pin, salt) {
 /** Dati con codice (formato vecchio) già impostato. */
 const withOldPin = (pin, extra = {}) => { const salt = "c2FsdFNhbHQ="; const d = base(extra); Object.assign(d.settings, { lockMode: "pin", lock: true, pinSalt: salt, pinHash: legacyHashPin(pin, salt) }); return d; };
 async function launch() { return chromium.launch(); }
-module.exports = { scegli, legacyHashPin, withOldPin, serve, check, eq, summary, open, enter, S, tab, txt, seedAndReload, base, sub, launch, ROOT };
+module.exports = { annulla, scegli, legacyHashPin, withOldPin, serve, check, eq, summary, open, enter, S, tab, txt, seedAndReload, base, sub, launch, ROOT };

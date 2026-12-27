@@ -32,8 +32,8 @@ blocco(1, "tutto pagato: nessuna voce per quel mese", async (b, url) => {
   L.eq("1: notificationText torna null", await p.evaluate(() => notificationText(S.subs, 2026, 5)), null);
   L.eq("1: notificationText torna null anche con gli importi nascosti", await p.evaluate(() => notificationText(S.subs, 2026, 5, true)), null);
   await L.tab(p, "Promemoria"); await p.click('#view .grow.tap:has-text("Il 20 del mese")');
-  const prev = await p.locator("#shBody .notif").innerText();
-  L.check("1: anteprima in app: dice che in questo mese non c'è niente da chiedere", /In questo mese non c'è niente da chiedere\./.test(prev) && !/Marco|Da incassare|Rinnovo abbonamenti/.test(prev), prev);
+  const foglio = await p.locator("#shBody").innerText(), prev = foglio.slice(foglio.search(/Come arriverà la notifica/i)); // 4.0.5: solo la frase, senza riquadro
+  L.check("1: anteprima in app: dice che in questo mese non c'è niente da chiedere", /In questo mese non c'è niente da chiedere\./.test(prev) && !/Marco|Da incassare|Rinnovo abbonamenti/.test(prev) && (await p.locator("#shBody .notif").count()) === 0, prev);
   L.check("1: nessun errore JS", p.errors.length === 0, p.errors);
   await p.ctx.close();
 });

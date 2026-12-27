@@ -83,7 +83,9 @@ function aiuti(p, errori, nome, reg = null) {
     /** Tastierino del codice dentro il contenitore `host`. */
     async codice(host, cifre) { for (const c of cifre) await h.clic(`${host} .pad button:text-is("${c}")`, { attesa: 40 }); await p.waitForTimeout(450); },
     foglioAperto: () => p.locator("#sheet:not([hidden])").count().then((n) => n > 0),
-    async chiudiFoglio() { if (await h.foglioAperto()) await h.clic("#shCancel", { attesa: 200 }); },
+    /** "Annulla" fino a chiudere: con modifiche non salvate il primo tocco avvisa soltanto, il secondo (non subito: un doppio tocco non conta) chiude. */
+    async annulla() { await h.clic("#shCancel", { attesa: 250 }); if (await h.foglioAperto()) { await p.waitForTimeout(450); await h.clic("#shCancel", { attesa: 250 }); } },
+    async chiudiFoglio() { if (await h.foglioAperto()) await h.annulla(); },
     /** Registra il testo visibile della pagina (o di `pagina`) con il nome del momento; senza registrazione non fa nulla. */
     async registra(momento, pagina = p) { if (reg) metti(reg, `${nome} · ${momento}`, await catturaPagina(pagina)); },
     /** Registra un testo qualsiasi (per esempio un toast ancora visibile). */
@@ -191,7 +193,7 @@ passo("nuovo abbonamento: annulla", "foglio:nuovo-abbonamento", async (p, h) => 
   await h.clic("#top .iconbtn"); await h.aspetta("#sheet:not([hidden])");
   await h.compila("#fName", "Da annullare");
   await h.registra("nuovo abbonamento");
-  await h.clic("#shCancel", { attesa: 250 }); await h.aspetta("#sheet", "hidden");
+  await h.annulla(); await h.aspetta("#sheet", "hidden");
 });
 
 // ---------------------------------------------------------------- 3. dati di esempio (da Impostazioni) e modifica
@@ -220,7 +222,7 @@ passo("modifica abbonamento", "foglio:modifica-abbonamento", async (p, h) => {
   await h.registra("modifica: avviso");
   await h.clic("#shBody .danger", { attesa: 100 }); // "Elimina": primo tocco, chiede conferma (non si conferma)
   await h.registra("modifica: elimina, chiede conferma");
-  await h.clic("#shCancel", { attesa: 250 }); await h.aspetta("#sheet", "hidden");
+  await h.annulla(); await h.aspetta("#sheet", "hidden");
 });
 passo("modifica abbonamento: salva ed elimina", "foglio:modifica-abbonamento", async (p, h) => {
   await h.clic(RIGA_ABB("iCloud+ 2 TB"), { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
@@ -363,7 +365,7 @@ passo("Promemoria: nuovo, ripetizioni, fine, fine settimana, ora, abbonamenti", 
 passo("Promemoria: modifica ed elimina", "foglio:promemoria", async (p, h) => {
   await h.clic("#view .group >> nth=1 >> .row .grow >> nth=0", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
   await h.registra("modifica promemoria");
-  await h.clic("#shCancel", { attesa: 250 });
+  await h.annulla();
   await h.clic("#view .group >> nth=1 >> .row .grow >> nth=-1", { attesa: 250 }); await h.aspetta("#sheet:not([hidden])");
   await h.clic("#shBody .danger", { attesa: 100 }); await h.clic("#shBody .danger", { attesa: 300 });
   await h.aspetta("#sheet", "hidden");
@@ -413,7 +415,7 @@ passo("Impostazioni: cambia codice (conferma)", "blocco-pin", async (p, h) => {
   await h.codice("#shBody", PIN_OK);
   await h.aspetta("#sheet:not([hidden]) .pad"); // ora il foglio "scegli un codice"
   await h.registra("cambia codice: scegli il nuovo");
-  await h.clic("#shCancel", { attesa: 250 }); await h.aspetta("#sheet", "hidden");
+  await h.annulla(); await h.aspetta("#sheet", "hidden");
 });
 passo("Backup: esporta e CSV", "csv", async (p, h) => {
   await h.tab(5);

@@ -208,7 +208,6 @@
   "Inserisci il codice attuale": "Aktuellen Code eingeben",
   "Inserisci prima il costo e almeno un nome": "Gib zuerst den Preis und mindestens einen Namen ein",
   "Internet e telefono": "Internet und Telefon",
-  "L'abbonamento scade il": "Abo läuft ab am",
   "L'addebito è il {0} di ogni mese.": "Die Abbuchung erfolgt am {0}. jedes Monats.",
   "L'addebito è il {0} di ogni rinnovo.": "Die Abbuchung erfolgt bei jeder Verlängerung am {0}.",
   "L'app si apre direttamente.": "Die App öffnet sich direkt.",
@@ -526,5 +525,10 @@
   "Continua": "Weiter",
   "Cambia nome": "Namen ändern",
   "Con la prova, {0} mese non pagato non verrà più chiesto.": "Mit der Testphase wird {0} unbezahlter Monat nicht mehr eingefordert.",
-  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "Mit der Testphase werden {0} unbezahlte Monate nicht mehr eingefordert."
+  "Con la prova, {0} mesi non pagati non verranno più chiesti.": "Mit der Testphase werden {0} unbezahlte Monate nicht mehr eingefordert.",
+  "Prossimo rinnovo: {0}. Il termine per disdirlo era {1}: è passato. Per il rinnovo di {2}: entro {3}.": "Nächste Verlängerung: {0}. Kündigen ging bis {1}: Die Frist ist vorbei. Für die Verlängerung am {2}: bis {3}.",
+  "La prova finisce {0}.": "Die Testphase endet am {0}.",
+  "Ultimo avviso entro il": "Letzter Hinweis bis",
+  "Numero non valido: controlla le cifre": "Ungültige Nummer: Prüfe die Ziffern",
+  "Hai modifiche non salvate: tocca di nuovo «Annulla» per scartarle": "Nicht gespeicherte Änderungen: Tippe nochmals auf «Abbrechen», um sie zu verwerfen"
 }

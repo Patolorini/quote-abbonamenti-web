@@ -39,10 +39,10 @@ const offenders = (page) => page.evaluate(() => {
       let o = await offenders(p); L.check(`${tag} · Questo mese con arretrati aperti`, o.scrollW <= o.W && o.out.length === 0, o);
       // fogli
       await L.tab(p, "Abbonamenti"); await p.click(".row.tap >> nth=0"); await p.waitForTimeout(60);
-      o = await offenders(p); L.check(`${tag} · foglio Modifica abbonamento`, o.scrollW <= o.W && o.out.length === 0, o); await p.click("#shCancel");
-      await p.click('button[aria-label="Nuovo abbonamento"]'); await p.click('#shBody .seg button:text-is("Anno")'); o = await offenders(p); L.check(`${tag} · foglio Nuovo abbonamento (annuale)`, o.scrollW <= o.W && o.out.length === 0, o); await p.click("#shCancel");
+      o = await offenders(p); L.check(`${tag} · foglio Modifica abbonamento`, o.scrollW <= o.W && o.out.length === 0, o); await L.annulla(p);
+      await p.click('button[aria-label="Nuovo abbonamento"]'); await p.click('#shBody .seg button:text-is("Anno")'); o = await offenders(p); L.check(`${tag} · foglio Nuovo abbonamento (annuale)`, o.scrollW <= o.W && o.out.length === 0, o); await L.annulla(p);
       await L.tab(p, "Promemoria"); await p.click(".row .tap >> nth=0"); await p.waitForTimeout(60);
-      o = await offenders(p); L.check(`${tag} · foglio Modifica promemoria`, o.scrollW <= o.W && o.out.length === 0, o); await p.click("#shCancel");
+      o = await offenders(p); L.check(`${tag} · foglio Modifica promemoria`, o.scrollW <= o.W && o.out.length === 0, o); await L.annulla(p);
       // pulsanti principali raggiungibili: tab bar interamente visibile
       const tb = await p.evaluate(() => { const r = document.getElementById("tabbar").getBoundingClientRect(); return [Math.round(r.bottom), innerHeight, [...document.querySelectorAll("#tabbar button")].every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.height >= 40; })]; });
       L.check(`${tag} · barra schede visibile e con target >= 40px`, tb[0] <= tb[1] && tb[2], tb);
