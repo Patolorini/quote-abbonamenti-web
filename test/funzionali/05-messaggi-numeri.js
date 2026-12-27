@@ -24,7 +24,7 @@ const D = (y, m, d, h = 9) => new Date(y, m, d, h).toISOString();
   L.eq("messaggio riga 1", lines[0], "Ciao Marco! Quote abbonamenti di giugno 2026:");
   L.check("messaggio contiene le due voci con importi", lines.includes("• Netflix: CHF 10.00") && lines.includes("• Spotify: CHF 5.00"), lines);
   L.check("messaggio: Totale CHF 15.00", lines.includes("Totale: CHF 15.00."));
-  L.check("messaggio: scadenza 'Era da pagare entro lun 1 giu'", lines.includes("Era da pagare entro lun 1 giu."), lines);
+  L.check("messaggio: scadenza 'Era da pagare entro il 1° giugno'", lines.includes("Era da pagare entro il 1° giugno."), lines);
   L.check("messaggio: con valore 'dove ricevere i soldi' e firma", lines.includes("Puoi mandarmeli qui: 079 111 22 33. Grazie!") && lines[lines.length - 1] === "Piero" && !/twint/i.test(msg), lines.slice(-3));
   const msgEmpty = await p.evaluate(() => { const o = S.settings.twint; S.settings.twint = "   "; const pe = peopleFor(2026, 5).find((x) => x.key === "marco"); const r = messageFor(pe, pe.items, 2026, 5, []); S.settings.twint = o; return r; });
   L.check("messaggio: campo vuoto -> 'quando riesci'", msgEmpty.split("\n").includes("Puoi mandarmeli quando riesci? Grazie!") && !/twint/i.test(msgEmpty), msgEmpty.split("\n").slice(-2));

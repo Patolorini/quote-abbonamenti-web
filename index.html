@@ -22,6 +22,7 @@
   --late: #c42e26; --ok: #157a47; --warn: #a64c08; --switch-off: #e3e3e8; --banner: rgb(245 245 247 / .96);
   --fs-title: 1.6rem; --fs-hero: 2rem; --fs-body: 1rem; --fs-sub: .8rem; --fs-min: .7rem;
   --track: color-mix(in srgb, var(--accent) 35%, var(--cell));
+  --accent-mark: var(--accent); --edge: transparent; /* bordi e barre: cambiano solo con un colore scelto molto chiaro (applyTheme) */
   --f: system-ui, -apple-system, "Roboto", "Segoe UI", sans-serif;
   color-scheme: light;
 }
@@ -36,7 +37,7 @@ button, input, select { font: inherit; color: inherit }
 .top { padding: calc(14px + env(safe-area-inset-top, 0px)) var(--sr) 4px var(--sl); display: flex; align-items: center; gap: 8px; flex: none }
 .top h1 { font-size: var(--fs-title); font-weight: 800; margin: 0; flex: 1; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden }
 .iconbtn { border: 0; background: none; color: var(--accent-ink); font-size: 1rem; padding: 8px 6px; cursor: pointer; border-radius: 8px; white-space: nowrap; min-width: 0 }
-html.has-deco .iconbtn { background: color-mix(in srgb, var(--cell) 80%, transparent) } /* sopra petali e luci del tema il tasto resta leggibile */
+html.has-deco .iconbtn { background: var(--cell) } /* sopra petali e luci del tema il tasto resta leggibile: fondo pieno */
 .iconbtn.big { font-size: 1.7rem; line-height: 1; padding: 2px 8px }
 .view { flex: 1; overflow-y: auto; padding: 4px var(--sr) 24px var(--sl); overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch }
 .view > * { flex-shrink: 0 }
@@ -49,6 +50,9 @@ html.has-deco .iconbtn { background: color-mix(in srgb, var(--cell) 80%, transpa
 .row + .row::before, .row + .acts::before, .acts + .row::before, .pastdrop + .row::before, .settled + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep) }
 .row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere }
 .row > label:not(.grow) { min-width: 0; max-width: 55%; overflow: hidden; white-space: nowrap } /* nomi lunghi senza spazi: scorrono nella casella (.scorri), il campo del numero resta nello schermo */
+.row.col { flex-direction: column; align-items: stretch; gap: 4px } /* campo lungo sotto la sua etichetta */
+.row.col > label { max-width: none }
+textarea.multi { display: block; width: 100%; flex: none; resize: none; padding: 0; text-align: left; font: inherit; color: var(--accent-ink) }
 .sub { font-size: var(--fs-sub); color: var(--ink2) }
 .sub.one { white-space: nowrap; overflow: hidden }
 .hero { display: block; font-size: var(--fs-hero); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1 }
@@ -108,7 +112,7 @@ select.in { appearance: none; -webkit-appearance: none; text-align-last: right; 
 .summary { padding: 16px; display: flex; flex-direction: column }
 .summary .hero { margin-top: 2px }
 .summary .allok { font-size: 1.1rem; font-weight: 600; color: var(--ok); margin: 2px 0 8px }
-.bar { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; margin: 10px 0 8px }
+.bar { height: 4px; border-radius: 2px; background: var(--track); box-shadow: 0 0 0 1px var(--edge); overflow: hidden; margin: 10px 0 8px }
 .bar i { display: block; height: 100%; background: var(--ok) }
 .pastdrop, .settled { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; border: 0; border-top: 0.5px solid var(--sep); background: none; padding: 12px 16px; text-align: left; color: var(--fg); font-weight: 400; cursor: pointer }
 .settled:first-child { border-top: 0 }
@@ -257,7 +261,7 @@ html.privacy body { background: var(--bg) }
 .swatches .sel { box-shadow: 0 0 0 2px var(--cell), 0 0 0 4px var(--fg) }
 .swatches label { background: conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44) }
 .swatches label input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer }
-.theme.sel { box-shadow: 0 0 0 2px var(--accent); font-weight: 700 }
+.theme.sel { box-shadow: 0 0 0 2px var(--accent-mark); font-weight: 700 }
 
 /* barra schede */
 .tabbar { display: flex; border-top: 0.5px solid var(--sep); background: var(--cell); padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px)); flex: none }
@@ -718,7 +722,8 @@ en:{
 "Elimina abbonamento {0}":"Delete subscription {0}",
 "Elimina promemoria":"Delete reminder",
 "Entra":"Enter",
-"Era da pagare entro {0}.":"It was due by {0}.",
+"Era da pagare entro il {0}.":"It was due by {0}.",
+"Era da pagare entro l'{0}.":"It was due by {0}.",
 "Es. numero di telefono, IBAN o link di pagamento":"e.g. phone number, IBAN or payment link",
 "Esporta backup":"Export backup",
 "Esporta pagamenti per Excel (CSV)":"Export payments for Excel (CSV)",
@@ -786,6 +791,7 @@ en:{
 "In tutto ≈ {0} al mese":"In total ≈ {0} per month",
 "In una data":"On a date",
 "In uso: {0}":"In use: {0}",
+"In {0} nessuno deve pagare niente.":"Nobody has to pay anything in {0}.",
 "Incassati {0}":"Collected {0}",
 "Incassati {0} su {1}":"{0} of {1} collected",
 "Incassato":"Collected",
@@ -933,7 +939,7 @@ en:{
 "Quota":"Share",
 "Quote da incassare":"Shares to collect",
 "Remabo per Android · versione {0}":"Remabo for Android · version {0}",
-"Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · web version {0} · works offline too · screen {1}",
+"Remabo · versione web {0} · funziona anche senza internet":"Remabo · web version {0} · works offline too",
 "Richiedi":"Require",
 "Ricordamelo domani":"Remind me tomorrow",
 "Rimuovi persona":"Remove person",
@@ -1252,7 +1258,8 @@ de:{
 "Elimina abbonamento {0}":"Abo {0} löschen",
 "Elimina promemoria":"Erinnerung löschen",
 "Entra":"Öffnen",
-"Era da pagare entro {0}.":"War bis {0} fällig.",
+"Era da pagare entro il {0}.":"War bis zum {0} fällig.",
+"Era da pagare entro l'{0}.":"War bis zum {0} fällig.",
 "Es. numero di telefono, IBAN o link di pagamento":"Z. B. Telefonnummer, IBAN oder Zahlungslink",
 "Esporta backup":"Backup exportieren",
 "Esporta pagamenti per Excel (CSV)":"Zahlungen für Excel exportieren (CSV)",
@@ -1320,6 +1327,7 @@ de:{
 "In tutto ≈ {0} al mese":"Total ≈ {0} pro Monat",
 "In una data":"Bis Datum",
 "In uso: {0}":"In Verwendung: {0}",
+"In {0} nessuno deve pagare niente.":"Im {0} muss niemand etwas zahlen.",
 "Incassati {0}":"{0} eingegangen",
 "Incassati {0} su {1}":"{0} von {1} eingegangen",
 "Incassato":"Eingegangen",
@@ -1467,7 +1475,7 @@ de:{
 "Quota":"Anteil",
 "Quote da incassare":"Offene Anteile",
 "Remabo per Android · versione {0}":"Remabo für Android · Version {0}",
-"Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · Web-Version {0} · funktioniert auch ohne Internet · Bildschirm {1}",
+"Remabo · versione web {0} · funziona anche senza internet":"Remabo · Web-Version {0} · funktioniert auch ohne Internet",
 "Richiedi":"Verlangen",
 "Ricordamelo domani":"Morgen erinnern",
 "Rimuovi persona":"Person entfernen",
@@ -1786,7 +1794,8 @@ fr:{
 "Elimina abbonamento {0}":"Supprimer l'abonnement {0}",
 "Elimina promemoria":"Supprimer le rappel",
 "Entra":"Entrer",
-"Era da pagare entro {0}.":"Il fallait payer au plus tard le {0}.",
+"Era da pagare entro il {0}.":"Il fallait payer au plus tard le {0}.",
+"Era da pagare entro l'{0}.":"Il fallait payer au plus tard le {0}.",
 "Es. numero di telefono, IBAN o link di pagamento":"p. ex. numéro de téléphone, IBAN ou lien de paiement",
 "Esporta backup":"Exporter une sauvegarde",
 "Esporta pagamenti per Excel (CSV)":"Exporter les paiements pour Excel (CSV)",
@@ -1854,6 +1863,7 @@ fr:{
 "In tutto ≈ {0} al mese":"Au total ≈ {0} par mois",
 "In una data":"À une date",
 "In uso: {0}":"Langue utilisée : {0}",
+"In {0} nessuno deve pagare niente.":"En {0}, personne ne doit rien payer.",
 "Incassati {0}":"{0} encaissés",
 "Incassati {0} su {1}":"{0} encaissés sur {1}",
 "Incassato":"Encaissé",
@@ -2001,7 +2011,7 @@ fr:{
 "Quota":"Part",
 "Quote da incassare":"Parts à encaisser",
 "Remabo per Android · versione {0}":"Remabo pour Android · version {0}",
-"Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · version web {0} · fonctionne aussi sans internet · écran {1}",
+"Remabo · versione web {0} · funziona anche senza internet":"Remabo · version web {0} · fonctionne aussi sans internet",
 "Richiedi":"Exiger",
 "Ricordamelo domani":"Me le rappeler demain",
 "Rimuovi persona":"Retirer la personne",
@@ -2320,7 +2330,8 @@ es:{
 "Elimina abbonamento {0}":"Eliminar suscripción {0}",
 "Elimina promemoria":"Eliminar recordatorio",
 "Entra":"Entrar",
-"Era da pagare entro {0}.":"Había que pagar a más tardar el {0}.",
+"Era da pagare entro il {0}.":"Había que pagar a más tardar el {0}.",
+"Era da pagare entro l'{0}.":"Había que pagar a más tardar el {0}.",
 "Es. numero di telefono, IBAN o link di pagamento":"p. ej. número de teléfono, IBAN o enlace de pago",
 "Esporta backup":"Exportar copia de seguridad",
 "Esporta pagamenti per Excel (CSV)":"Exportar pagos para Excel (CSV)",
@@ -2388,6 +2399,7 @@ es:{
 "In tutto ≈ {0} al mese":"En total ≈ {0} al mes",
 "In una data":"En una fecha",
 "In uso: {0}":"En uso: {0}",
+"In {0} nessuno deve pagare niente.":"En {0} nadie debe pagar nada.",
 "Incassati {0}":"Cobrado {0}",
 "Incassati {0} su {1}":"{0} cobrados de {1}",
 "Incassato":"Cobrado",
@@ -2535,7 +2547,7 @@ es:{
 "Quota":"Parte",
 "Quote da incassare":"Partes por cobrar",
 "Remabo per Android · versione {0}":"Remabo para Android · versión {0}",
-"Remabo · versione web {0} · funziona anche senza internet · schermo {1}":"Remabo · versión web {0} · también funciona sin internet · pantalla {1}",
+"Remabo · versione web {0} · funziona anche senza internet":"Remabo · versión web {0} · también funciona sin internet",
 "Richiedi":"Pedir",
 "Ricordamelo domani":"Recuérdamelo mañana",
 "Rimuovi persona":"Quitar persona",
@@ -2820,6 +2832,8 @@ function subStart(s) {
 }
 /** Valori da salvare per una data d'inizio: giorno (nuovo, senza fuso) e istante a mezzogiorno locale (compatibile con Android e iPhone). */
 const startFields = (day) => ({ startDay: isoDay(day), createdAt: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).toISOString() });
+/** Il giorno di `d` a mezzogiorno locale, in ISO: così fine prova e fine promemoria restano lo stesso giorno anche leggendole in un altro fuso (come l'iPhone). */
+const noonISO = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString();
 const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / 86400000);
 
 // ---------- icone ----------
@@ -3423,7 +3437,9 @@ function applyTheme() {
   const late = fitContrast(dark ? "#FF6961" : "#D7372F", to, (k) => [...surf, tint(k)]);
   const ok = fitContrast(dark ? "#5FD38D" : "#1F9D5C", to, (k) => [...surf, tint(k)]);
   const warn = fitContrast(dark ? "#F0A35A" : "#B4540A", to, (k) => [...surf, tint(k)]);
-  const v = { "--bg": bg, "--cell": cell, "--accent": accent, "--accent-ink": accentInk, "--accent-soft": soft,
+  // colore su misura molto chiaro (sul bianco non arriva a 3:1): bordo del tema scelto e barre "Incassato" in una tinta che si vede, e un contorno al fondo delle barre
+  const faint = !t.light && contrast(st.accent || ACCENTS[0][0], "#FFFFFF") < 3, mark = faint ? fitContrast(accent, to, [cell, bg], 3) : accent;
+  const v = { "--accent-mark": mark, "--edge": faint ? mark : "transparent", "--bg": bg, "--cell": cell, "--accent": accent, "--accent-ink": accentInk, "--accent-soft": soft,
     "--on-accent": t.onAccent || onColor(accent), "--on-ok": onColor(ok), "--fg": dark ? "#F2F2F7" : "#14201E", "--sep": dark ? mix(cell, "#FFFFFF", .8) : "#DCDFE0",
     "--ink2": ink2, "--late": late, "--ok": ok,
     "--warn": warn, "--switch-off": dark ? "#39393D" : "#E3E3E8", "--banner": dark ? "rgb(44 44 46 / .96)" : "rgb(245 245 247 / .96)" };
@@ -3900,12 +3916,17 @@ function arrearsBefore(y, m) {
   }
   return out;
 }
+/** La riga "Era da pagare entro …" con il mese per esteso: "il 1° dicembre", "l'8 dicembre", "l'11 dicembre"; in francese "le 1er décembre". */
+function dueLine(d) {
+  const g = d.getDate(), num = g === 1 && calL() === CAL.it ? "1°" : g === 1 && calL() === CAL.fr ? "1er" : dayNum(d), day = `${num} ${calL().di}${months()[d.getMonth()]}`;
+  return g === 8 || g === 11 ? T("Era da pagare entro l'{0}.", day) : T("Era da pagare entro il {0}.", day);
+}
 function messageFor(p, owed, y, m, past = []) {
   const lines = [T("Ciao {0}! Quote abbonamenti di {1} {2}:", p.name, months()[m], y), ...owed.map((i) => `• ${i.sub.name}: ${chf(i.share)}`)];
   if (!owed.length) lines[0] = T("Ciao {0}! Quote abbonamenti ancora da pagare:", p.name);
   if (past.length) { if (owed.length) lines.push(T("Mesi passati ancora da pagare:")); past.forEach((i) => lines.push(`• ${i.sub.name} (${months()[i.m]}${i.y !== y ? " " + i.y : ""}): ${chf(i.share)}`)); }
   lines.push(T("Totale: {0}.", chf([...owed, ...past].reduce((a, i) => a + i.share, 0))));
-  if (owed.some((i) => i.late > 0)) lines.push(T("Era da pagare entro {0}.", fmtShort(new Date(Math.min(...owed.map((i) => i.due))))));
+  if (owed.some((i) => i.late > 0)) lines.push(dueLine(new Date(Math.min(...owed.map((i) => i.due)))));
   const t = S.settings.twint.trim();
   lines.push(t ? T("Puoi mandarmeli qui: {0}. Grazie!", t) : T("Puoi mandarmeli quando riesci? Grazie!"));
   if (S.settings.sign.trim()) lines.push(S.settings.sign.trim());
@@ -4240,7 +4261,7 @@ function renderMonth(v) {
   const all = people.flatMap((p) => p.items);
   const total = all.reduce((a, i) => a + i.share, 0), paid = all.filter((i) => i.paid).reduce((a, i) => a + i.share, 0);
   const lateCount = people.filter((p) => p.items.some((i) => i.late > 0) || arr.has(p.key)).length;
-  if (!people.length || (total < .005 && !pastTotal)) { v.append(el("div", "secfoot", T("Questo mese nessuno deve pagare niente."))); return; }
+  if (!people.length || (total < .005 && !pastTotal)) { v.append(el("div", "secfoot", isCur ? T("Questo mese nessuno deve pagare niente.") : T("In {0} nessuno deve pagare niente.", months()[m]))); return; }
   // card riassunto
   const sum = el("div", "group summary"), due = Math.max(0, total - paid);
   if (due < .005 && !pastTotal) sum.innerHTML = `<small class="sub">${cap(months()[m])}</small><div class="allok">✓ ${T("Tutti in pari")}</div><div class="sub">${T("Incassati {0}", chf(paid))}</div>`;
@@ -4562,7 +4583,7 @@ function editSub(sub) {
   const titolo = isNew ? T("Nuovo abbonamento") : T("Modifica");
   // quello che "Salva" scriverebbe (le righe persona vuote non contano): per avvisare prima di scartare le modifiche
   const stato = () => JSON.stringify([d.name.trim(), d.cat, d.total, d.cycle, d.cycle > 1 && [d.renewal, d.split], d.members.map((x) => [x.name.trim(), round2(x.share)]).filter((x) => x[0] || x[1]),
-    d.trialEnd || null, d.renewalAlert, d.alertDays, d.notice, isoDay(startDate), pastPaid, termsChanged() && eff, rem.on && [rem.day, rem.h, rem.m]]);
+    d.trialEnd && isoDay(new Date(d.trialEnd)), d.renewalAlert, d.alertDays, d.notice, isoDay(startDate), pastPaid, termsChanged() && eff, rem.on && [rem.day, rem.h, rem.m]]);
   openSheet(titolo, (body) => {
     const drawModulo = (into = body) => {
       into.textContent = "";
@@ -4662,11 +4683,11 @@ function editSub(sub) {
       d.billingDay = billing(); // l'addebito è il giorno d'inizio (ricalcolato solo se cambi la data)
       const rt = el("div", "row"); const lt = el("label", "grow", T("È una prova gratuita")); lt.htmlFor = "swTrial";
       const st = el("input", "switch"); st.type = "checkbox"; st.id = "swTrial"; st.checked = !!d.trialEnd;
-      st.addEventListener("change", () => { d.trialEnd = st.checked ? new Date(now().getFullYear(), now().getMonth(), now().getDate() + 30).toISOString() : null; renewalAfterTrial(); draw(); });
+      st.addEventListener("change", () => { d.trialEnd = st.checked ? noonISO(new Date(now().getFullYear(), now().getMonth(), now().getDate() + 30)) : null; renewalAfterTrial(); draw(); });
       rt.append(lt, st); gr.append(rt);
       if (d.trialEnd) {
         const re = el("div", "row"); const le = el("label", "grow", T("La prova finisce il")); le.htmlFor = "trialEnd";
-        const de = dateInput("trialEnd", new Date(d.trialEnd), (day, inp) => { d.trialEnd = day.toISOString(); renewalAfterTrial(); keepFocus(inp); });
+        const de = dateInput("trialEnd", new Date(d.trialEnd), (day, inp) => { d.trialEnd = noonISO(day); renewalAfterTrial(); keepFocus(inp); });
         re.append(le, de); gr.append(re);
         // come sarà salvato: con il "Dal giorno" del modulo; i mesi aggiunti e segnati come pagati non contano
         const from = newPast && pastPaid ? new Date(now().getFullYear(), now().getMonth() - origStart, 1) : startDate;
@@ -4976,12 +4997,12 @@ function renderStats(v) {
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T("Incassi degli ultimi 6 mesi"))}">`;
   for (let val = 0, nl = 0; val <= top && nl < 12; val += step, nl++) { const yy = H - B - (val / top) * (H - B - PAD); svg += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width=".6"/><text x="${L - 5}" y="${yy + 3}" text-anchor="end" font-size="8.5" fill="var(--ink2)">${val}</text>`; }
   data.forEach((d, i) => { const x = L + i * bw + bw * .2, w = bw * .6, hp = d.paid / top * (H - B - PAD), hm = d.miss / top * (H - B - PAD), base = H - B;
-    svg += `<rect x="${x}" y="${base - hp}" width="${w}" height="${hp}" rx="2" fill="var(--accent)"/>`;
-    if (hm > .5) svg += `<rect x="${x}" y="${base - hp - hm}" width="${w}" height="${hm}" rx="2" fill="var(--track)"/>`;
+    svg += `<rect x="${x}" y="${base - hp}" width="${w}" height="${hp}" rx="2" fill="var(--accent-mark)"/>`;
+    if (hm > .5) svg += `<rect x="${x}" y="${base - hp - hm}" width="${w}" height="${hm}" rx="2" fill="var(--track)" stroke="var(--edge)"/>`;
     svg += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--ink2)">${monthsShort()[d.m]}</text>`; });
   v.append(el("div", "sechead", T("Incassi degli ultimi 6 mesi (CHF)")));
   const g3 = el("div", "group"); const ch = el("div", "chart"); ch.innerHTML = svg + "</svg>"; g3.append(ch);
-  g3.insertAdjacentHTML("beforeend", `<div class="key"><span><i style="background:var(--accent)"></i>${esc(T("Incassato"))}</span><span><i style="background:var(--track)"></i>${esc(T("Mancante"))}</span></div>`);
+  g3.insertAdjacentHTML("beforeend", `<div class="key"><span><i style="background:var(--accent-mark)"></i>${esc(T("Incassato"))}</span><span><i style="background:var(--track);box-shadow:0 0 0 1px var(--edge)"></i>${esc(T("Mancante"))}</span></div>`);
   v.append(g3);
   // puntualità
   const st = new Map();
@@ -4994,7 +5015,8 @@ function renderStats(v) {
     v.append(el("div", "sechead", T("Puntualità")));
     const g4 = el("div", "group");
     elencoATendina(g4, "puntualita", [...st.values()].map((e) => ({ ...e, avg: e.delays.length ? e.delays.reduce((a, b) => a + b, 0) / e.delays.length : 0 }))
-      .sort((a, b) => a.unpaid - b.unpaid || a.avg - b.avg).map((x) => {
+      // dal peggiore: più scaduti non pagati, poi il ritardo medio più alto; chi non ha ancora dati (niente pagato e niente di scaduto) in fondo
+      .sort((a, b) => !!(b.delays.length || b.unpaid) - !!(a.delays.length || a.unpaid) || b.unpaid - a.unpaid || b.avg - a.avg).map((x) => {
         const r = el("div", "row"), gg = el("div", "grow"); gg.append(el("div", null, x.name)); gg.firstChild.style.fontWeight = "700";
         gg.append(el("div", "sub" + (x.unpaid ? " late" : ""), Tn(x.delays.length, "{0} pagamento", "{0} pagamenti") + (x.unpaid ? " · " + Tn(x.unpaid, "{0} scaduto non pagato", "{0} scaduti non pagati") : "")));
         const dd = Math.round(x.avg);
@@ -5099,8 +5121,8 @@ function renderReminders(v) {
 function editReminder(rem) {
   const isNew = !rem, n = now();
   const d = rem ? JSON.parse(JSON.stringify(rem)) :
-    { id: uid(), day: n.getDate() > 28 ? 1 : n.getDate(), h: 9, m: 0, we: "no", rep: "mese", onceY: n.getFullYear(), onceM: n.getMonth(), endMode: "mai", endCount: 12, endDate: new Date(n.getFullYear() + 1, n.getMonth(), n.getDate()).toISOString(), start: n.toISOString(), label: "", all: true, subs: [], on: true };
-  if (!d.endDate) d.endDate = new Date(n.getFullYear() + 1, n.getMonth(), n.getDate()).toISOString();
+    { id: uid(), day: n.getDate() > 28 ? 1 : n.getDate(), h: 9, m: 0, we: "no", rep: "mese", onceY: n.getFullYear(), onceM: n.getMonth(), endMode: "mai", endCount: 12, endDate: noonISO(new Date(n.getFullYear() + 1, n.getMonth(), n.getDate())), start: n.toISOString(), label: "", all: true, subs: [], on: true };
+  if (!d.endDate) d.endDate = noonISO(new Date(n.getFullYear() + 1, n.getMonth(), n.getDate()));
   const cv = (() => { const x = rem ? (nextOcc(rem, 1)[0] || lastOcc(rem) || n) : n; return { y: x.getFullYear(), m: x.getMonth() }; })();
   let delConfirm = false;
   const spec = () => ({ ...d, endDate: d.endMode === "data" ? d.endDate : null });
@@ -5158,7 +5180,7 @@ function editReminder(rem) {
         }
         if (d.endMode === "data") {
           const rd = el("div", "row"), ld = el("label", "grow", T("Ultimo avviso entro il")); ld.htmlFor = "endDate";
-          const de = dateInput("endDate", new Date(d.endDate), (day, inp) => { d.endDate = day.toISOString(); redrawAround(body, inp, draw); setSaveEnabled(d.all || d.subs.length > 0); scorriPresto(); });
+          const de = dateInput("endDate", new Date(d.endDate), (day, inp) => { d.endDate = noonISO(day); redrawAround(body, inp, draw); setSaveEnabled(d.all || d.subs.length > 0); scorriPresto(); });
           rd.append(ld, de); ge.append(rd);
         }
         into.append(ge);
@@ -5233,6 +5255,8 @@ function editReminder(rem) {
 }
 
 // ---------- Impostazioni ----------
+/** Il campo su più righe è alto quanto serve al suo testo (o, da vuoto, al suggerimento), e mai meno delle righe di partenza. */
+function fitHeight(t) { const v = t.value; if (!v) t.value = t.placeholder; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; if (!v) t.value = ""; }
 let phonesOpen = false; // sezione "Numeri di telefono" in Impostazioni: solo in memoria (chiusa all'avvio, non nei dati ne' nel backup)
 function renderSettings(v) {
   setTop(T("Impostazioni"));
@@ -5314,9 +5338,12 @@ function renderSettings(v) {
   v.append(el("div", "sechead", T("Messaggi")));
   const g5 = el("div", "group");
   for (const [k, lab, ph, type] of [["twint", T("Dove ricevere i soldi"), T("Es. numero di telefono, IBAN o link di pagamento"), "text"], ["sign", T("Firma"), T("Il tuo nome"), "text"]]) {
-    const r = el("div", "row"), l = el("label", null, lab); l.htmlFor = "set-" + k;
-    const i = el("input", "in link"); i.id = "set-" + k; i.type = type; i.placeholder = ph; i.value = st[k]; if (k === "twint") i.maxLength = 120;
-    i.addEventListener("change", () => { st[k] = k === "twint" ? i.value.trim().slice(0, 120) : i.value.trim(); if (k === "twint") i.value = st[k]; save(); }); r.append(l, i); g5.append(r);
+    const long = k === "twint"; // il suggerimento e un IBAN sono lunghi: il campo sta sotto l'etichetta e va su più righe
+    const r = el("div", long ? "row col" : "row"), l = el("label", null, lab); l.htmlFor = "set-" + k;
+    const i = el(long ? "textarea" : "input", long ? "in link multi" : "in link"); i.id = "set-" + k; i.placeholder = ph;
+    if (long) { i.rows = 2; i.maxLength = 120; i.spellcheck = false; i.autocapitalize = "off"; i.enterKeyHint = "done"; i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); i.addEventListener("input", () => fitHeight(i)); } else i.type = type;
+    i.value = st[k];
+    i.addEventListener("change", () => { st[k] = long ? i.value.replace(/\s*[\r\n]+\s*/g, " ").trim().slice(0, 120) : i.value.trim(); if (long) i.value = st[k]; save(); }); r.append(l, i); g5.append(r);
   }
   // un numero per ogni persona nota (contatti salvati e persone degli abbonamenti)
   const known = new Map();
@@ -5343,6 +5370,7 @@ function renderSettings(v) {
     g5.append(hb, box); fill();
   }
   v.append(g5, el("div", "secfoot", T("Quello che scrivi in “Dove ricevere i soldi” finisce nei messaggi di promemoria. I numeri delle persone servono per WhatsApp e SMS.")));
+  fitHeight($("set-twint"));
   // sollecito (solo dove ci sono le notifiche)
   if (A) {
   v.append(el("div", "sechead", T("Sollecito automatico")));
@@ -5379,7 +5407,7 @@ function renderSettings(v) {
     const before = beforeErase(), keep = S.settings; S = DEFAULT(); S.settings = keep; settledSnap.key = ""; save(); render(); offerUndo(T("Dati cancellati"), before);
   });
   g8.append(r9);
-  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.4") : T("Remabo · versione web {0} · funziona anche senza internet · schermo {1}", "4.0.4", Math.round(Math.max(screen.width, screen.height)) + "/" + window.innerHeight + "/" + document.documentElement.clientHeight)));
+  v.append(g8, el("div", "secfoot", A ? T("Remabo per Android · versione {0}", "4.0.5") : T("Remabo · versione web {0} · funziona anche senza internet", "4.0.5")));
 }
 /* Il blocco (codice, Face ID) appartiene al telefono: non va nel backup e importandone uno restano quelli attuali. */
 const LOCK_KEYS = ["lock", "lockMode", "lockDelay", "pinHash", "pinSalt", "webauthnId", "hideNotif"];
@@ -5394,11 +5422,16 @@ async function exportBackup() {
 }
 function paymentsCSV() {
   const names = Object.fromEntries(S.subs.map((s) => [s.id, s.name]));
+  // i nomi come sono scritti (i pagamenti tengono solo la chiave minuscola): prima quelli di quell'abbonamento (di oggi, poi dello storico dal più recente), poi di un altro
+  const written = new Map();
+  const learn = (sid, members) => { for (const mm of members || []) for (const k of [`${sid}|${personKey(mm.name)}`, personKey(mm.name)]) if (!written.has(k)) written.set(k, mm.name.trim()); };
+  for (const s of S.subs) learn(s.id, s.members);
+  for (const s of S.subs) for (const h of [...(s.history || [])].sort((a, b) => (a.from < b.from ? 1 : -1))) learn(s.id, h.members);
   const cell = (x) => { let t = String(x); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }; // niente formule in Excel
   const lines = ["Mese;Persona;Abbonamento;Importo CHF;Pagato il"];
   for (const mk of Object.keys(S.payments).sort()) for (const [k, p] of Object.entries(S.payments[mk])) {
     const bar = k.indexOf("|"), sid = k.slice(0, bar), pk = k.slice(bar + 1), d = new Date(p.on);
-    lines.push([cell(mk), cell(cap(pk)), cell(names[sid] || "(eliminato)"), p.amount.toFixed(2), `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`].join(";"));
+    lines.push([cell(mk), cell(written.get(k) || written.get(pk) || cap(pk)), cell(names[sid] || "(eliminato)"), p.amount.toFixed(2), `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`].join(";"));
   }
   return "﻿" + lines.join("\r\n");
 }
@@ -5432,7 +5465,7 @@ function loadSample() {
   S.subs = [
     sub("ex-spotify", "Spotify Family", "musica", 22.95, [["Marco", 5.75], ["Giulia", 5.75]], { billingDay: 5, renewalAlert: true }),
     sub("ex-netflix", "Netflix", "video", 20.90, [["Marco", 10.45]]),
-    sub("ex-disney", "Disney+", "video", 12.90, [["Luca", 6.45]], { trialEnd: D(0, Math.min(28, n.getDate() + 16)) }),
+    sub("ex-disney", "Disney+", "video", 12.90, [["Luca", 6.45]], { trialEnd: noonISO(new Date(n.getFullYear(), n.getMonth(), Math.min(28, n.getDate() + 16))) }),
     sub("ex-icloud", "iCloud+ 2 TB", "cloud", 14.85, [["Giulia", 4.95], ["Luca", 4.95]]),
     sub("ex-m365", "Microsoft 365 Family", "software", 99, [["Giulia", 16.5], ["Luca", 16.5], ["Marco", 16.5]], { cycle: 12, renewal: 3, billingDay: 15, renewalAlert: true, notice: 30 }),
   ];
@@ -5580,7 +5613,7 @@ function verifyLock(ok) {
   openSheet(T("Conferma"), (body) => {
     const box = el("div", "pinsheet"), sub = el("div", "psub"), host = el("div");
     box.append(el("div", "ptitle", T("Inserisci il codice attuale")), sub, host); body.append(box); $("shSave").hidden = true;
-    pinPad(host, async (pin) => { if (!(await checkPin(pin))) { sub.textContent = T("Codice sbagliato"); return false; } $("shSave").hidden = false; closeSheet(); ok(); return true; },
+    pinPad(host, async (pin) => { const r = await tryPin(pin); if (r !== true) { sub.textContent = r; return false; } $("shSave").hidden = false; closeSheet(); ok(); return true; },
       mode === "bio" ? { label: BIO_NAME === "Face ID" ? "Face ID" : T("Dito"), onClick: () => authenticate((r) => { if (r) { $("shSave").hidden = false; closeSheet(); ok(); } }) } : null);
   }, () => true);
 }
@@ -5627,13 +5660,19 @@ function showLock() {
 }
 /** Il focus entra nella schermata di blocco (pulsante o tastierino). */
 function focusLock() { const L = $("lock"), t = !$("unlockBtn").hidden ? $("unlockBtn") : L.querySelector(".pad button:not([style*=hidden])"); try { if (t) t.focus({ preventScroll: true }); } catch (e) {} }
+/** Un tentativo di codice, con lo stesso conteggio e la stessa attesa per la schermata di blocco e per il foglio "Conferma". true = giusto; altrimenti il messaggio da mostrare. */
+async function tryPin(pin) {
+  pinClockGuard();
+  if (Date.now() < pinWaitUntil) return T("Troppi tentativi: aspetta {0}.", waitText(pinWaitUntil - Date.now()));
+  if (!(await checkPin(pin))) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + pinWaitMs(); savePinFails(); return pinFails % 5 === 0 ? T("Troppi tentativi: aspetta {0}.", waitText(pinWaitMs())) : T("Codice sbagliato"); }
+  pinFails = 0; pinWaitUntil = 0; savePinFails(); return true;
+}
 function showPinOnLock() {
   const L = $("lock"); L.classList.add("pinmode"); $("lockPin").hidden = false; $("unlockBtn").hidden = true; $("usePinBtn").hidden = true;
   pinPad($("lockPin"), async (pin) => {
-    pinClockGuard();
-    if (Date.now() < pinWaitUntil) { $("lockErr").textContent = T("Troppi tentativi: aspetta {0}.", waitText(pinWaitUntil - Date.now())); $("lockErr").hidden = false; return false; }
-    if (!(await checkPin(pin))) { pinFails++; if (pinFails % 5 === 0) pinWaitUntil = Date.now() + pinWaitMs(); savePinFails(); $("lockErr").textContent = pinFails % 5 === 0 ? T("Troppi tentativi: aspetta {0}.", waitText(pinWaitMs())) : T("Codice sbagliato"); $("lockErr").hidden = false; return false; }
-    pinFails = 0; pinWaitUntil = 0; savePinFails(); openLock(); return true;
+    const r = await tryPin(pin);
+    if (r !== true) { $("lockErr").textContent = r; $("lockErr").hidden = false; return false; }
+    openLock(); return true;
   }, lockMode() === "bio" && !A ? { label: BIO_NAME === "Face ID" ? "Face ID" : T("Dito"), onClick: tryUnlock } : null);
 }
 /** Senza blocco: all'apertura mostra comunque la schermata d'entrata, poi entra da sola (o toccando). */
@@ -5740,8 +5779,9 @@ window.onFileSaved = (ok) => { const iso = backupDate; backupDate = null; toast(
 window.onNotificationsChanged = () => render();
 window.onNightModeChanged = () => applyTheme();
 window.toast = toast;
-/** Tasto Indietro di Android: chiude il foglio aperto (con modifiche non salvate, al secondo tocco); altrimenti lascia uscire. */
-window.onBack = () => { if (!$("tut").hidden) { if (tutClose) tutClose(); return true; } if (!$("sheet").hidden) { annullaFoglio(); return true; } if (tab !== "mese") { tab = "mese"; render(); return true; } return false; };
+/** Tasto Indietro di Android: chiude il foglio aperto (con modifiche non salvate, al secondo tocco); altrimenti lascia uscire.
+    Con il blocco sullo schermo non tocca niente di quello che c'è sotto: lascia uscire solo se non c'è nulla di aperto (uscendo, l'app si chiude e un modulo andrebbe perso). */
+window.onBack = () => { if (lockInert) return !$("sheet").hidden || !$("tut").hidden; /* blocco vero: la schermata d'entrata senza codice non conta */ if (!$("tut").hidden) { if (tutClose) tutClose(); return true; } if (!$("sheet").hidden) { annullaFoglio(); return true; } if (tab !== "mese") { tab = "mese"; render(); return true; } return false; };
 
 // ---------- avvio ----------
 if (!A) {

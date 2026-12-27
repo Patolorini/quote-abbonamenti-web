@@ -89,7 +89,7 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.setting
   L.check("CSV: importo con 2 decimali e data gg.mm.aaaa", /;0\.05;31\.12\.2025$/.test(lines[1]), lines[1]);
   L.check("CSV: nome che inizia con '=' reso innocuo (apostrofo)", lines.some((l) => l.includes(`"'=cmd|' /C calc'!A0"`)), lines);
   L.check("CSV: virgolette e punto e virgola nel nome gestiti", lines.some((l) => l.includes('"Bob ""il;boss"""')) , lines.filter((l) => /bob/i.test(l)));
-  L.check("CSV: accenti OK", lines.some((l) => l.includes("Ünï çode")), lines);
+  L.check("CSV: accenti OK, nome come è scritto", lines.some((l) => l.includes("Ünï Çode")), lines);
   L.check("CSV: ogni riga ha 5 colonne (con campi tra virgolette)", lines.slice(1).every((l) => (l.match(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/g) || []).length === 4), lines);
   // data in fuso orario: pagamento alle 23:00 locali del 31 dic -> 31.12.2025 (UTC darebbe stesso giorno qui)
 
